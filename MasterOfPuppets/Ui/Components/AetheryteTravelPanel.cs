@@ -31,7 +31,7 @@ internal static class AetheryteTravelPanel {
     /// <summary>Aethernet destination hovered during the last <see cref="DrawAethernet"/> call (null = none).</summary>
     public static AethernetCatalog.AethernetEntry? HoveredAethernet { get; private set; }
 
-    //  Aethernet
+    // Aethernet
 
     /// <summary>
     /// Draws the aethernet destinations. With a <paramref name="ctx"/> the current shard is disabled;
@@ -97,15 +97,15 @@ internal static class AetheryteTravelPanel {
     private static string GetAethernetLabel(AethernetCatalog.AethernetEntry entry) =>
         $"{(entry.IsMaster ? "* " : "")}{entry.Name}";
 
-    //  Residential
-
+    // Residential
     public static void DrawResidential(Plugin plugin, int columns, float buttonWidth = FillWidth) {
         columns = Math.Max(1, columns);
+        var currentWard = GameDoorManager.GetCurrentWard();
 
         // fixed width (overlay): plain grid, no table (nested tables clip inside auto-fit parents)
         if (buttonWidth > 0) {
             for (var ward = 1; ward <= 30; ward++) {
-                DrawWardButton(plugin, ward, buttonWidth);
+                DrawWardButton(plugin, ward, currentWard, buttonWidth);
                 if (ward % columns != 0) ImGui.SameLine();
             }
             return;
@@ -116,20 +116,24 @@ internal static class AetheryteTravelPanel {
 
         for (var ward = 1; ward <= 30; ward++) {
             ImGui.TableNextColumn();
-            DrawWardButton(plugin, ward, buttonWidth);
+            DrawWardButton(plugin, ward, currentWard, buttonWidth);
         }
     }
 
-    private static void DrawWardButton(Plugin plugin, int ward, float buttonWidth) {
-        if (ImGui.Button($"{ward:D2}##Ward{ward}", new Vector2(buttonWidth, 0))) {
-            plugin.IpcProvider.ExecuteTeleportToWard(ward);
-            MarkActionTriggered();
+    private static void DrawWardButton(Plugin plugin, int ward, int? currentWard, float buttonWidth) {
+        // never disabled: the click is broadcast and other clients may be in another ward
+        var isCurrent = ward == currentWard;
+        using (PushCurrentLocationColors(isCurrent)) {
+            if (ImGui.Button($"{ward:D2}##Ward{ward}", new Vector2(buttonWidth, 0))) {
+                plugin.IpcProvider.ExecuteTeleportToWard(ward);
+                MarkActionTriggered();
+            }
         }
-        ImGuiUtil.ToolTip($"/mop ward {ward}");
+        var command = $"/mop ward {ward}";
+        ImGuiUtil.ToolTip(isCurrent ? $"Current ward\n{command}" : command);
     }
 
-    //  World Visit
-
+    // World Visit
     /// <summary>
     /// Draws the worlds reachable from the current logical DC, one column per display DC
     /// (keeps Elemental / Gaia / Mana / Meteor apart even though JP is a single logical DC).
@@ -215,8 +219,7 @@ internal static class AetheryteTravelPanel {
         }
     }
 
-    //  Location styles
-
+    // Location styles
     private static IDisposable PushCurrentLocationColors(bool isCurrent) =>
         ImRaii.PushColor(ImGuiCol.Button, Style.Components.ButtonSuccessNormal, isCurrent)
             .Push(ImGuiCol.ButtonHovered, Style.Components.ButtonSuccessHovered, isCurrent)

@@ -68,16 +68,14 @@ public static class GameDoorManager {
         StartDoorFlow(plugin, DoorKind.InnExit);
     }
 
-    public static unsafe void InteractWithNearestHouseExit(Plugin plugin) {
-        if (!HousingManager.Instance()->IsInside()) return;
+    public static void InteractWithNearestHouseExit(Plugin plugin) {
+        if (!IsInsideHouse()) return;
         StartDoorFlow(plugin, DoorKind.HouseExit);
     }
 
     public static unsafe void MoveToFrontDoor() {
-        var housingManager = HousingManager.Instance();
-        if (!housingManager->IsInside()) return;
-
-        housingManager->MoveToEntry();
+        if (!IsInsideHouse()) return;
+        HousingManager.Instance()->MoveToEntry();
     }
 
     // sensor
@@ -89,7 +87,18 @@ public static class GameDoorManager {
         return use is TerritoryUseHousingOutdoor or TerritoryUseHousingIndoor;
     }
 
-    public static unsafe bool IsInsideHouse() => HousingManager.Instance()->IsInside();
+    public static unsafe bool IsInsideHouse() {
+        var housingManager = HousingManager.Instance();
+        return housingManager != null && housingManager->IsInside();
+    }
+
+    /// <summary>Current residential ward, 1-based (null when not in a housing ward).</summary>
+    public static unsafe int? GetCurrentWard() {
+        var housingManager = HousingManager.Instance();
+        if (housingManager == null) return null;
+        var ward = housingManager->GetCurrentWard(); // 0-based, -1 outside housing
+        return ward >= 0 ? ward + 1 : null;
+    }
 
     public static bool IsInnTerritory() => InnTerritories.Contains(DalamudApi.ClientState.TerritoryType);
 
