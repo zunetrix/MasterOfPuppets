@@ -6,7 +6,7 @@ using FFXIVClientStructs.FFXIV.Component.GUI;
 namespace MasterOfPuppets;
 
 internal static unsafe partial class GameDialogManager {
-    //  HousingSelectBlock
+    // HousingSelectBlock
     /// <summary>Selects ward (1-indexed) in the <c>HousingSelectBlock</c> addon.</summary>
     public static bool SelectWardInHousingBlock(int ward) {
         if (!IsAddonVisible(AddonName.HousingSelectBlock)) return false;
@@ -14,7 +14,7 @@ internal static unsafe partial class GameDialogManager {
         return FireCallback(AddonName.HousingSelectBlock, 1, ward - 1); // arg0=type, arg1=0-indexed ward
     }
 
-    //  TeleportHousingFriend
+    // TeleportHousingFriend
     /// <summary>Clicks the teleport option at zero-based <paramref name="optionIndex"/> in the <c>TeleportHousingFriend</c> addon.</summary>
     public static bool ClickEstateTeleportOption(int optionIndex) {
         var addon = GetAddonByName(AddonName.TeleportHousingFriend);
@@ -49,7 +49,7 @@ internal static unsafe partial class GameDialogManager {
         return false;
     }
 
-    //  WorldTravelSelect
+    // WorldTravelSelect
     /// <summary>Selects world at zero-based <paramref name="index"/> in the <c>WorldTravelSelect</c> addon.</summary>
     public static bool SelectWorldTravelEntry(int index) {
         // var addon = GetAddonByName(AddonName.WorldTravelSelect);
@@ -68,8 +68,8 @@ internal static unsafe partial class GameDialogManager {
         return FireCallback(AddonName.WorldTravelSelect, 1, tab);
     }
 
-    //  TelepotTown (aethernet list)
-    //  AtkValues layout (from Lifestream ReaderTelepotTown):
+    // TelepotTown (aethernet list)
+    // AtkValues layout (from Lifestream ReaderTelepotTown):
     //    [0] entry count, [6 + 4*i .. 9 + 4*i] = type/state/icon/callbackData, [262 + i] = destination name
     private const int TelepotTownDataOffset = 6;
     private const int TelepotTownNameOffset = 262;

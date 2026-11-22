@@ -55,7 +55,7 @@ internal static class EstateTeleportManager {
         });
     }
 
-    //  checks
+    // checks
     private static bool CanTeleport(out string reason) {
         reason = string.Empty;
         if (!DalamudApi.PlayerState.IsLoaded || DalamudApi.ObjectTable.LocalPlayer is not { } player) {
@@ -78,7 +78,7 @@ internal static class EstateTeleportManager {
         return string.Equals(contentIdOrName.Trim(), state.CharacterName, StringComparison.OrdinalIgnoreCase);
     }
 
-    //  own estate: direct teleport, no menu
+    // own estate: direct teleport, no menu
     private static unsafe void TeleportToOwnEstate(int index) {
         var type = (EstateType)index;
         var entry = DalamudApi.AetheryteList.FirstOrDefault(x => x != null && type switch {
@@ -97,9 +97,9 @@ internal static class EstateTeleportManager {
             DalamudApi.PluginLog.Warning($"{LogTag} own {type} teleport rejected (aetheryte {entry.AetheryteId}, sub {entry.SubIndex})");
     }
 
-    //  friend estate
-    //  Step 1
-    //  Friend list is empty until requested (no friend list window opened yet): request it and wait for entries.
+    // friend estate
+    // Step 1
+    // Friend list is empty until requested (no friend list window opened yet): request it and wait for entries.
     private static unsafe void Step_WaitForFriendList(string contentIdOrFriendName, int index) {
         var requested = false;
         Coroutine.StartRunOnFramework(
@@ -175,8 +175,8 @@ internal static class EstateTeleportManager {
         return true;
     }
 
-    //  Step 2
-    //  Wait for TeleportHousingFriend and click the option.
+    // Step 2
+    // Wait for TeleportHousingFriend and click the option.
     private static void Step_SelectTeleportOption(int index) {
         var ok = false;
         Coroutine.StartRunOnFramework(
@@ -189,7 +189,7 @@ internal static class EstateTeleportManager {
             timeoutMs: 3000);
     }
 
-    //  helpers
+    // helpers
     public static unsafe void RequestFriedsData(ulong contentId) {
         if (!DalamudApi.PlayerState.IsLoaded) return;
         var agent = AgentFriendlist.Instance();

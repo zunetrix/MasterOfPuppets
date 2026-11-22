@@ -97,8 +97,8 @@ internal static class AethernetTeleportManager {
             timeoutMs: 30000);
     }
 
-    //  Step 1
-    //  Wait until the nearest aetheryte is targeted, then interact.
+    // Step 1
+    // Wait until the nearest aetheryte is targeted, then interact.
     private static void Step_WaitForAetheryteTarget(Action onWindowOpen, CancellationToken cancellationToken = default) {
         var ok = false;
         Coroutine.StartRunOnFramework(
@@ -114,9 +114,9 @@ internal static class AethernetTeleportManager {
             cancellationToken: cancellationToken);
     }
 
-    //  Step 2
-    //  Main aetheryte opens SelectString first ("Aethernet."), aethernet shards open TelepotTown directly.
-    //  Residential menus have other entries: match by text only
+    // Step 2
+    // Main aetheryte opens SelectString first ("Aethernet."), aethernet shards open TelepotTown directly.
+    // Residential menus have other entries: match by text only
     private static void Step_WaitForAethernetMenu(Action onWindowOpen, CancellationToken cancellationToken = default) {
         var ok = false;
         var fallbackIndex = AethernetCatalog.IsInResidentialZone() ? -1 : AetheryteMenuText.IndexAethernet;
@@ -135,9 +135,9 @@ internal static class AethernetTeleportManager {
             cancellationToken: cancellationToken);
     }
 
-    //  Step 3
-    //  Wait for TelepotTown destinations, fire the destination callback, retry until the addon closes.
-    //  Ls: Callback.Fire(telep, true, 11, callbackData)
+    // Step 3
+    // Wait for TelepotTown destinations, fire the destination callback, retry until the addon closes.
+    // Ls: Callback.Fire(telep, true, 11, callbackData)
     private static void Step_SelectDestination(string destination) {
         var ok = false;
         var attempts = 0;

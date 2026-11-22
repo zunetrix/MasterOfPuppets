@@ -74,7 +74,7 @@ public unsafe partial class GearSetWidget : Widget {
     // Deferred action (avoids modifying game state inside table draw)
     private System.Action? _pendingAction = null;
 
-    //  Move mode configuration
+    // Move mode configuration
     /// <summary>How to resolve the target slot when moving a gearset item → Armoury.</summary>
     private enum ArmouryMoveMode {
         /// <summary>Move to the first empty armoury slot for this item type.</summary>
@@ -110,8 +110,6 @@ public unsafe partial class GearSetWidget : Widget {
         _resetScrollPosition = true;
         base.OnShow();
     }
-
-    //  Main Draw
 
     public override void Draw() {
         DrawHeader();
@@ -528,23 +526,26 @@ public unsafe partial class GearSetWidget : Widget {
     }
 
     private static void DrawGearsetTooltip(GearsetEntry* gearset, GearsetItemIndex[] slotIndices) {
-        using var tooltip = ImRaii.Tooltip();
-        ImGui.Text($"[{gearset->Id + 1}] {gearset->NameString}");
+        using (ImRaii.PushColor(ImGuiCol.Border, Style.Components.TooltipBorderColor))
+        using (ImRaii.PushStyle(ImGuiStyleVar.PopupBorderSize, 1))
+        using (ImRaii.Tooltip()) {
+            ImGui.Text($"[{gearset->Id + 1}] {gearset->NameString}");
 
-        if (gearset->GlamourSetLink != 0)
-            ImGui.Text($"{TextService.GetAddonText(3185)}: {gearset->GlamourSetLink}");
+            if (gearset->GlamourSetLink != 0)
+                ImGui.Text($"{TextService.GetAddonText(3185)}: {gearset->GlamourSetLink}");
 
-        var (_, inInventory, missing) = GetGearsetItemStatus(gearset, slotIndices);
-        if (inInventory > 0 || missing > 0) {
-            ImGui.Separator();
-            if (inInventory > 0)
-                ImGui.TextColored(new Vector4(1f, 0.65f, 0f, 1f),
-                    $"{inInventory} item(s) in Inventory (not Armoury)");
-            if (missing > 0)
-                ImGui.TextColored(new Vector4(1f, 0.3f, 0.3f, 1f),
-                    $"{missing} item(s) not found anywhere");
-        } else {
-            ImGui.TextColored(new Vector4(0.4f, 0.9f, 0.4f, 1f), "All items in Armoury / Equipped");
+            var (_, inInventory, missing) = GetGearsetItemStatus(gearset, slotIndices);
+            if (inInventory > 0 || missing > 0) {
+                ImGui.Separator();
+                if (inInventory > 0)
+                    ImGui.TextColored(new Vector4(1f, 0.65f, 0f, 1f),
+                        $"{inInventory} item(s) in Inventory (not Armoury)");
+                if (missing > 0)
+                    ImGui.TextColored(new Vector4(1f, 0.3f, 0.3f, 1f),
+                        $"{missing} item(s) not found anywhere");
+            } else {
+                ImGui.TextColored(new Vector4(0.4f, 0.9f, 0.4f, 1f), "All items in Armoury / Equipped");
+            }
         }
     }
 
@@ -580,13 +581,16 @@ public unsafe partial class GearSetWidget : Widget {
         ImGui.Selectable($"{displayName}##GsSelectable_{gsIdx}", false, ImGuiSelectableFlags.None, new Vector2(availWidth, ImGui.GetTextLineHeight()));
 
         if (ImGui.IsItemHovered()) {
-            using var tt = ImRaii.Tooltip();
-            ImGui.TextUnformatted($"[{gsIdx + 1}] {name}");
-            if (isBc) {
-                ImGui.TextColored(new Vector4(0.4f, 1f, 0.5f, 1f), "[Broadcast Mode Active]");
-                ImGui.TextDisabled("Drag to reorder gearsets on all clients");
-            } else {
-                ImGui.TextDisabled("Drag to reorder gearsets Locally");
+            using (ImRaii.PushColor(ImGuiCol.Border, Style.Components.TooltipBorderColor))
+            using (ImRaii.PushStyle(ImGuiStyleVar.PopupBorderSize, 1))
+            using (ImRaii.Tooltip()) {
+                ImGui.TextUnformatted($"[{gsIdx + 1}] {name}");
+                if (isBc) {
+                    ImGui.TextColored(new Vector4(0.4f, 1f, 0.5f, 1f), "[Broadcast Mode Active]");
+                    ImGui.TextDisabled("Drag to reorder gearsets on all clients");
+                } else {
+                    ImGui.TextDisabled("Drag to reorder gearsets Locally");
+                }
             }
         }
 
@@ -947,48 +951,50 @@ public unsafe partial class GearSetWidget : Widget {
         bool isEquipped,
         bool inInventory) {
 
-        using var _ = ImRaii.Tooltip();
+        using (ImRaii.PushColor(ImGuiCol.Border, Style.Components.TooltipBorderColor))
+        using (ImRaii.PushStyle(ImGuiStyleVar.PopupBorderSize, 1))
+        using (ImRaii.Tooltip()) {
+            // Item name
+            ImGui.TextColored(GetItemRarityColor(item), GetItemName(item).ToString());
 
-        // Item name
-        ImGui.TextColored(GetItemRarityColor(item), GetItemName(item).ToString());
+            if (itemRow.ItemUICategory.IsValid) {
+                ImGui.SetCursorPosY(ImGui.GetCursorPosY() - ImGui.GetStyle().ItemSpacing.Y);
+                ImGui.Text(itemRow.ItemUICategory.Value.Name.ToString() ?? string.Empty);
+            }
 
-        if (itemRow.ItemUICategory.IsValid) {
-            ImGui.SetCursorPosY(ImGui.GetCursorPosY() - ImGui.GetStyle().ItemSpacing.Y);
-            ImGui.Text(itemRow.ItemUICategory.Value.Name.ToString() ?? string.Empty);
-        }
-
-        // Location indicator
-        ImGui.Separator();
-        if (inArmoury) {
-            ImGui.TextColored(new Vector4(0.4f, 0.9f, 0.4f, 1f), "In Armoury Chest");
-        } else if (isEquipped) {
-            ImGui.TextColored(new Vector4(0.4f, 0.9f, 0.4f, 1f), "Currently Equipped");
-        } else if (inInventory) {
-            ImGui.TextColored(new Vector4(1f, 0.65f, 0f, 1f), "In Inventory (not in Armoury Chest)");
-            ImGui.TextDisabled("Right-click → Move to Armoury Chest");
-        } else {
-            ImGui.TextColored(new Vector4(1f, 0.3f, 0.3f, 1f), "Item not found in Inventory or Armoury");
-        }
-
-        // Glamour + dye info
-        var glamourItem = new ItemHandle(slotItem.GlamourId);
-        bool hasGlamourOrDye = !glamourItem.IsEmpty || slotItem.Stain0Id != 0 || slotItem.Stain1Id != 0;
-        if (hasGlamourOrDye) ImGui.Separator();
-
-        if (!glamourItem.IsEmpty) {
-            ImGui.Text("Glamour:");
-            ImGui.SameLine();
-            ImGui.TextColored(GetItemRarityColor(glamourItem), GetItemName(glamourItem).ToString());
-        }
-
-        DrawDyeTooltipLine("Dye 1:", slotItem.Stain0Id);
-        DrawDyeTooltipLine("Dye 2:", slotItem.Stain1Id);
-
-        // "Also used in" gearset list
-        var usedInGearsets = GetItemInGearsetsList(slotItem.ItemId, slotIndex);
-        if (usedInGearsets.Count > 1) {
+            // Location indicator
             ImGui.Separator();
-            DrawSharedGearsetsList(gearset->Id, usedInGearsets);
+            if (inArmoury) {
+                ImGui.TextColored(new Vector4(0.4f, 0.9f, 0.4f, 1f), "In Armoury Chest");
+            } else if (isEquipped) {
+                ImGui.TextColored(new Vector4(0.4f, 0.9f, 0.4f, 1f), "Currently Equipped");
+            } else if (inInventory) {
+                ImGui.TextColored(new Vector4(1f, 0.65f, 0f, 1f), "In Inventory (not in Armoury Chest)");
+                ImGui.TextDisabled("Right-click → Move to Armoury Chest");
+            } else {
+                ImGui.TextColored(new Vector4(1f, 0.3f, 0.3f, 1f), "Item not found in Inventory or Armoury");
+            }
+
+            // Glamour + dye info
+            var glamourItem = new ItemHandle(slotItem.GlamourId);
+            bool hasGlamourOrDye = !glamourItem.IsEmpty || slotItem.Stain0Id != 0 || slotItem.Stain1Id != 0;
+            if (hasGlamourOrDye) ImGui.Separator();
+
+            if (!glamourItem.IsEmpty) {
+                ImGui.Text("Glamour:");
+                ImGui.SameLine();
+                ImGui.TextColored(GetItemRarityColor(glamourItem), GetItemName(glamourItem).ToString());
+            }
+
+            DrawDyeTooltipLine("Dye 1:", slotItem.Stain0Id);
+            DrawDyeTooltipLine("Dye 2:", slotItem.Stain1Id);
+
+            // "Also used in" gearset list
+            var usedInGearsets = GetItemInGearsetsList(slotItem.ItemId, slotIndex);
+            if (usedInGearsets.Count > 1) {
+                ImGui.Separator();
+                DrawSharedGearsetsList(gearset->Id, usedInGearsets);
+            }
         }
     }
 

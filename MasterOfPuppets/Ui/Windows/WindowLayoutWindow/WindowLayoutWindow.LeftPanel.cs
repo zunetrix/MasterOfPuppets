@@ -14,7 +14,7 @@ namespace MasterOfPuppets;
 
 public partial class WindowLayoutWindow {
     private void DrawLeftPanel() {
-        //  Header row: [+] button + search
+        // Header row: [+] button + search
         using (ImRaii.Group()) {
 
             ImGui.SameLine();
@@ -62,7 +62,7 @@ public partial class WindowLayoutWindow {
             ImGui.Separator();
         }
 
-        //  Layout list
+        // Layout list
         var layouts = Plugin.Config.WindowLayouts;
         float btnW = ImGui.GetFrameHeight();
         float spc = ImGui.GetStyle().ItemSpacing.X + 3 * ImGuiHelpers.GlobalScale;

@@ -116,7 +116,7 @@ public static class WindowsApi {
     [DllImport("user32.dll")]
     public static extern int GetSystemMetrics(int nIndex);
 
-    //  Desktop Window Manager Window Attribute
+    // Desktop Window Manager Window Attribute
     [DllImport("dwmapi.dll")]
     public static extern int DwmGetWindowAttribute(IntPtr hwnd, int dwAttribute, out RECT pvAttribute, int cbAttribute);
 

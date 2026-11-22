@@ -16,7 +16,7 @@ public partial class WindowLayoutWindow {
     private void DrawMiddlePanel() {
         var layout = SelectedLayout;
 
-        //  Toolbar
+        // Toolbar
         using (ImRaii.Disabled(layout == null)) {
             if (ImGuiUtil.IconButtonStyled(FontAwesomeIcon.Plus, ImGuiUtil.IconButtonStyle.Primary, "##wladdslot", "Add slot")) {
                 var slot = new WindowLayoutSlot { X = 0, Y = 0, Width = 960, Height = 540 };

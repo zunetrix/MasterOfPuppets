@@ -81,7 +81,7 @@ internal sealed class ErrorResponse {
     public ErrorResponse(string code, string message) { Code = code; Message = message; }
 }
 
-//  WebSocket - Messages
+// WebSocket - Messages
 
 /// <summary>Message received from a WebSocket client.</summary>
 internal sealed class WsIncoming {

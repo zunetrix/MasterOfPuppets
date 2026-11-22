@@ -19,7 +19,7 @@ public class BroadcastSettingsWidget : Widget {
 
     private string _characterName = string.Empty;
 
-    //  keyboard filter popup
+    // keyboard filter popup
     private const string KbFilterPopupId = "Key Filter##KbFilter";
 
     private readonly record struct KeyDef(int Vk, string Label, float W);

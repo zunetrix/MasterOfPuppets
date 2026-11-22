@@ -81,8 +81,7 @@ internal static class ThemeManager {
             BaseColors[i] = colors[i];
     }
 
-    //  style vars
-
+    // style vars
     /// <summary>Float style vars editable in the theme editor (label, min, max).</summary>
     public static readonly IReadOnlyList<(ImGuiStyleVar Var, string Label, float Min, float Max)> EditableStyleVars = [
         (ImGuiStyleVar.WindowRounding, "Window Rounding", 0f, 14f),
@@ -119,8 +118,7 @@ internal static class ThemeManager {
         };
     }
 
-    //  scope
-
+    // scope
     private sealed class ThemeScope : IDisposable {
         private readonly ImRaii.ColorDisposable _colors = new();
         private readonly ImRaii.StyleDisposable _styles = new();

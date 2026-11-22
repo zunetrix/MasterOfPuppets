@@ -277,8 +277,7 @@ internal sealed class RemoteControlServer : IDisposable {
         await WriteErrorAsync(resp, 404, "not_found", $"Unknown endpoint: {req.HttpMethod} {path}");
     }
 
-    //  Auth
-
+    // Auth
     private bool IsAuthorized(string? authHeader) {
         if (string.IsNullOrWhiteSpace(_token))
             return true; // no token configured → open
@@ -292,8 +291,7 @@ internal sealed class RemoteControlServer : IDisposable {
         return supplied.Length == expected.Length && CryptographicOperations.FixedTimeEquals(supplied, expected);
     }
 
-    //  HTTP helpers
-
+    // HTTP helpers
     private static async Task<T?> ReadJsonAsync<T>(HttpListenerRequest req) {
         try {
             using var ms = new System.IO.MemoryStream();
@@ -319,8 +317,7 @@ internal sealed class RemoteControlServer : IDisposable {
         await WriteJsonAsync(resp, status, new ErrorResponse(code, message));
     }
 
-    //  Lifecycle
-
+    // Lifecycle
     public void Dispose() {
         if (_cts?.IsCancellationRequested == true) return;
         IsListening = false;

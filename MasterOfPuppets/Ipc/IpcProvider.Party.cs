@@ -41,7 +41,7 @@ internal partial class IpcProvider {
         DalamudApi.Framework.RunOnTick(() => PartyManager.Invite(info.CharacterName, (ushort)info.HomeWorldId));
     }
 
-    //  Party management
+    // Party management
     // /partycmd breakup
     // /partycmd join
 

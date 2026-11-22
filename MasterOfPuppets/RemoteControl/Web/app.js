@@ -1,4 +1,4 @@
-//  State
+// State
 let ws = null;
 let token = '';
 let serverOrigin = ''; // e.g. "http://localhost:4782" or "https://xxxx.trycloudflare.com"
@@ -6,7 +6,7 @@ let macros = [];
 let favs = JSON.parse(localStorage.getItem('mop_favs') || '[]');
 let reconnectTimer = null;
 
-//  Init
+// Init
 window.addEventListener('DOMContentLoaded', () => {
     // 1) Read token from URL hash: http://host/#token=abc  OR  http://host/#server=https://x&token=abc
     const hash = new URLSearchParams(location.hash.slice(1));
@@ -42,7 +42,7 @@ window.addEventListener('DOMContentLoaded', () => {
     });
 });
 
-//  API helpers
+// API helpers
 async function apiFetch(method, path, body) {
     const headers = { 'Content-Type': 'application/json' };
     if (token) headers['Authorization'] = 'Bearer ' + token;
@@ -102,7 +102,7 @@ async function runMacro(name) {
     logEntry('commandResult', r.ok ? `▶ Run macro: ${name}` : `✗ ${r.error}`);
 }
 
-//  Command send
+// Command send
 function sendCommand() {
     const type = document.getElementById('cmdType').value;
     const inp = document.getElementById('cmdInput');
@@ -123,7 +123,7 @@ function sendCommand() {
     }
 }
 
-//  Favourites
+// Favourites
 function renderFavs() {
     const list = document.getElementById('favList');
     list.innerHTML = '';
@@ -179,7 +179,7 @@ function saveFavs() {
     renderFavs();
 }
 
-//  WebSocket
+// WebSocket
 function buildWsUrl() {
     // Derive WS URL from the configured server origin
     // http://...  → ws://...
@@ -249,7 +249,7 @@ function setWsStatus(cls) {
                 : 'Disconnected';
 }
 
-//  Log
+// Log
 function logEntry(cls, text) {
     const log = document.getElementById('eventLog');
     const ts = new Date().toLocaleTimeString();
@@ -260,7 +260,7 @@ function logEntry(cls, text) {
     log.scrollTop = log.scrollHeight;
 }
 
-//  Toast
+// Toast
 let toastTimer;
 function showToast(msg, ok) {
     const t = document.getElementById('toast');
@@ -270,7 +270,7 @@ function showToast(msg, ok) {
     toastTimer = setTimeout(() => { t.className = ok ? 'ok' : 'err'; }, 2500);
 }
 
-//  Util
+// Util
 function esc(s) {
     return String(s ?? '')
         .replace(/&/g, '&amp;')

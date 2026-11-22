@@ -5,7 +5,7 @@ namespace MasterOfPuppets.Ipc;
 
 internal partial class IpcProvider {
 
-    //  Apply Layout
+    // Apply Layout
 
     /// <summary>
     /// Broadcasts an apply-layout request to all connected clients (including self).
@@ -40,7 +40,7 @@ internal partial class IpcProvider {
     }
 
 
-    //  Request Window Info (Capture From Screen)
+    // Request Window Info (Capture From Screen)
 
     /// <summary>
     /// Asks all connected clients (including self) to report their current window size/position.

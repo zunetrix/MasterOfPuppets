@@ -196,7 +196,7 @@ public class AetheryteOverlayWindow : ThemedWindow {
         UpdateNativeMapPreview();
     }
 
-    //  helpers
+    // helpers
     private List<CategoryDef> GetVisibleCategories(AethernetCatalog.AetheryteContext ctx) {
         var config = Plugin.Config;
         var list = new List<CategoryDef>(Categories.Length);

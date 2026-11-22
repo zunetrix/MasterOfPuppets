@@ -51,7 +51,7 @@ public class MovementManager : IDisposable {
         }
     }
 
-    //  Frame update
+    // Frame update
 
     /// <summary>Called every frame. Applies a completed path query to FollowPath.</summary>
     public void Update() {
@@ -73,7 +73,7 @@ public class MovementManager : IDisposable {
     public async Task<List<Vector3>> QueryPath(List<Vector3> pathPoints) =>
         await Task.Run(() => pathPoints.ToList());
 
-    //  Internal movement entry points
+    // Internal movement entry points
     private bool EnqueueMove(Vector3 dest, bool fly = false, float range = 0, Angle? facing = null) {
         if (_pendingTask != null) return false;
         _pendingTask = QueryPath(default, dest, fly, range);
@@ -100,7 +100,7 @@ public class MovementManager : IDisposable {
         MoveToPath(offsets.Select(o => baseOrigin + o).ToList(), fly);
     }
 
-    //  Public movement API
+    // Public movement API
 
     /// <summary>Moves to an absolute world coordinate.</summary>
     public void MoveTo(Vector3 destination, Angle? facing = null) {
@@ -194,7 +194,7 @@ public class MovementManager : IDisposable {
     /// <summary>Stops the game's native follow mode.</summary>
     public static void StopFollow() => GameFunctions.StopFollow();
 
-    //  Walking control
+    // Walking control
     /// <summary>Enables or disables walk mode.</summary>
     public static unsafe void SetWalking(bool isWalking) {
         DalamudApi.Framework.RunOnFrameworkThread(() => {
@@ -224,7 +224,7 @@ public class MovementManager : IDisposable {
         });
     }
 
-    //  Object lookup
+    // Object lookup
     public static Vector3? GetObjectPosition(string objectName) {
         if (string.IsNullOrWhiteSpace(objectName)) return null;
 

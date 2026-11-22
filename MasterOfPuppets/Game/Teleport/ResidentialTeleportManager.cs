@@ -76,8 +76,8 @@ internal static class ResidentialTeleportManager {
             timeoutMs: 30000);
     }
 
-    //  Step 1
-    //  Wait until the nearest aetheryte is targeted, then interact.
+    // Step 1
+    // Wait until the nearest aetheryte is targeted, then interact.
     private static void Step_WaitForAetheryteTarget(int ward) {
         var ok = false;
         Coroutine.StartRunOnFramework(
@@ -91,9 +91,9 @@ internal static class ResidentialTeleportManager {
             timeoutMs: 3000);
     }
 
-    //  Step 2
-    //  Poll every frame until "Residential District Aethernet." is visible and clicked.
-    //  Text from quest dialogue transport/Aetheryte (locale-aware), index as fallback.
+    // Step 2
+    // Poll every frame until "Residential District Aethernet." is visible and clicked.
+    // Text from quest dialogue transport/Aetheryte (locale-aware), index as fallback.
     private static void Step_WaitForSelectStringMenu1(int ward) {
         var ok = false;
         Coroutine.StartRunOnFramework(
@@ -106,9 +106,9 @@ internal static class ResidentialTeleportManager {
             timeoutMs: 3000);
     }
 
-    //  Step 3
-    //  Poll every frame until the "Go to specified ward." entry appears and is clicked.
-    //  Text is read from the DataManager (locale-aware).
+    // Step 3
+    // Poll every frame until the "Go to specified ward." entry appears and is clicked.
+    // Text is read from the DataManager (locale-aware).
     private static void Step_WaitForSelectStringMenu2(int ward) {
         var ok = false;
         Coroutine.StartRunOnFramework(
@@ -121,8 +121,8 @@ internal static class ResidentialTeleportManager {
             timeoutMs: 3000);
     }
 
-    //  Step 4
-    //  Wait for HousingSelectBlock addon, select ward, then start confirm polling.
+    // Step 4
+    // Wait for HousingSelectBlock addon, select ward, then start confirm polling.
     private static void Step_WaitForHousingSelectBlock(int ward) {
         var ok = false;
         Coroutine.StartRunOnFramework(
@@ -136,9 +136,9 @@ internal static class ResidentialTeleportManager {
             timeoutMs: 5000);
     }
 
-    //  Step 5
-    //  Every frame: if the confirm button is enabled, click it.
-    //  HousingSelectBlock stays open while SelectYesno is shown on top - stop when YesNo appears.
+    // Step 5
+    // Every frame: if the confirm button is enabled, click it.
+    // HousingSelectBlock stays open while SelectYesno is shown on top - stop when YesNo appears.
     private static void Step_WaitForConfirmButton() {
         var ok = false;
         Coroutine.StartRunOnFramework(
@@ -154,8 +154,8 @@ internal static class ResidentialTeleportManager {
             timeoutMs: 5000);
     }
 
-    //  Step 6
-    //  Wait for the "Travel to Ward X?" SelectYesno, then click Yes.
+    // Step 6
+    // Wait for the "Travel to Ward X?" SelectYesno, then click Yes.
     private static void Step_WaitForYesNoAndConfirm() {
         var ok = false;
         Coroutine.StartRunOnFramework(

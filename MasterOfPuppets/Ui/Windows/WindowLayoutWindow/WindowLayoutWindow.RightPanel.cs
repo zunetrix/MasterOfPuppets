@@ -18,7 +18,7 @@ public partial class WindowLayoutWindow {
 
         var slot = SelectedSlot;
 
-        //  Slots list
+        // Slots list
         ImGui.SetNextItemOpen(true, ImGuiCond.Appearing);
         if (ImGui.CollapsingHeader($"Slots ({layout.Slots.Count})##wlslots")) {
             if (layout.Slots.Count == 0) {
@@ -176,7 +176,7 @@ public partial class WindowLayoutWindow {
             if (ImGui.IsItemHovered()) ImGui.SetTooltip("Ctrl+Click to clear all slots");
         }
 
-        //  Selected slot detail
+        // Selected slot detail
         if (slot == null) {
             ImGui.Spacing();
             ImGui.TextDisabled("Select a slot to edit associations");
@@ -285,7 +285,7 @@ public partial class WindowLayoutWindow {
             }
         }
 
-        //  Quick apply selected slot
+        // Quick apply selected slot
         // ImGui.Spacing();
         // ImGui.Separator();
         // ImGui.Spacing();

@@ -166,7 +166,7 @@ internal static unsafe partial class GameDialogManager {
     public static bool ClickContentsFinderConfirm() => ClickAddonButton<AddonContentsFinderConfirm>(AddonName.ContentsFinderConfirm, a => a->CommenceButton);
     // ContentsFinderConfirm // addon->ReceiveEvent(AtkEventType.ButtonClick, 8, &eventData, &inputData);
 
-    //  Private
+    // Private
     private static AtkUnitBase* GetAddonByName(string name) {
         var addon = RaptureAtkUnitManager.Instance()->GetAddonByName(name);
         return addon != null && addon->IsVisible ? addon : null;

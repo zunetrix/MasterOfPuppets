@@ -34,7 +34,7 @@ public class PeerMonitorWindow : ThemedWindow {
 
         var onlineCount = peers.Count(p => IpcProvider.GetPeerStatus(p, now) == PeerStatus.Online);
 
-        //  Toolbar
+        // Toolbar
         if (ImGui.Button("Request Data"))
             Plugin.IpcProvider.RequestCharacterData();
         ImGuiUtil.ToolTip("Peers already send a heartbeat every few seconds, use this to force an update");
@@ -58,7 +58,7 @@ public class PeerMonitorWindow : ThemedWindow {
 
         ImGui.Separator();
 
-        //  Table
+        // Table
         using var table = ImRaii.Table(
             "##peers", 5,
             ImGuiTableFlags.Borders | ImGuiTableFlags.RowBg | ImGuiTableFlags.ScrollY | ImGuiTableFlags.SizingFixedFit,

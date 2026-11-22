@@ -76,8 +76,8 @@ internal static class WorldTravelManager {
             timeoutMs: 30000);
     }
 
-    //  Step 1
-    //  Wait until the nearest aetheryte is targeted, then interact.
+    // Step 1
+    // Wait until the nearest aetheryte is targeted, then interact.
     private static void Step_WaitForAetheryteTarget(string world) {
         var ok = false;
         Coroutine.StartRunOnFramework(
@@ -91,9 +91,9 @@ internal static class WorldTravelManager {
             timeoutMs: 3000);
     }
 
-    //  Step 2
-    //  Poll every frame until "Visit Another World Server." is clicked in SelectString.
-    //  Text from quest dialogue transport/Aetheryte (locale-aware), index as fallback.
+    // Step 2
+    // Poll every frame until "Visit Another World Server." is clicked in SelectString.
+    // Text from quest dialogue transport/Aetheryte (locale-aware), index as fallback.
     private static void Step_WaitForVisitAnotherWorldOption(string world) {
         var ok = false;
         Coroutine.StartRunOnFramework(
@@ -106,10 +106,10 @@ internal static class WorldTravelManager {
             timeoutMs: 7000);
     }
 
-    //  Step 3
-    //  Wait for WorldTravelSelect addon AND its world list to be populated, then fire selection.
-    //  Addon becomes visible before worlds load - poll until list has entries.
-    //  Ls: Callback.Fire(addon, true, 0, index + 2) / tab: Callback.Fire(addon, true, 1, tab)
+    // Step 3
+    // Wait for WorldTravelSelect addon AND its world list to be populated, then fire selection.
+    // Addon becomes visible before worlds load - poll until list has entries.
+    // Ls: Callback.Fire(addon, true, 0, index + 2) / tab: Callback.Fire(addon, true, 1, tab)
     private static void Step_WaitForWorldTravelSelect(string world) {
         const long TabSwitchIntervalMs = 400;
 
@@ -156,8 +156,8 @@ internal static class WorldTravelManager {
             timeoutMs: 5000);
     }
 
-    //  Step 4
-    //  Wait for SelectYesno confirmation and click Yes.
+    // Step 4
+    // Wait for SelectYesno confirmation and click Yes.
     private static void Step_WaitForYesNoAndConfirm() {
         var ok = false;
         Coroutine.StartRunOnFramework(

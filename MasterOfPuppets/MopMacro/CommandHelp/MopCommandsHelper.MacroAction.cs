@@ -5,7 +5,7 @@ namespace MasterOfPuppets;
 public static partial class MopCommandsHelper {
     private static List<MopAction> GetMacroActions() =>
     [
-        //  Flow Control
+        // Flow Control
         new MopAction {
             Category = MopActionCategory.MacroAction,
             SubCategory = MopActionSubCategory.FlowControl,
@@ -201,7 +201,7 @@ public static partial class MopCommandsHelper {
             """
         },
 
-        //  Variables
+        // Variables
         new MopAction {
             Category = MopActionCategory.MacroAction,
             SubCategory = MopActionSubCategory.Variables,
@@ -257,7 +257,7 @@ public static partial class MopCommandsHelper {
             """
         },
 
-        //  Variables
+        // Variables
         new MopAction {
             Category = MopActionCategory.MacroAction,
             SubCategory = MopActionSubCategory.Variables,
@@ -279,7 +279,7 @@ public static partial class MopCommandsHelper {
             """
         },
 
-        //  Variables
+        // Variables
         new MopAction {
             Category = MopActionCategory.MacroAction,
             SubCategory = MopActionSubCategory.Variables,
@@ -324,7 +324,7 @@ public static partial class MopCommandsHelper {
             """
         },
 
-        //  Variables
+        // Variables
         new MopAction {
             Category = MopActionCategory.MacroAction,
             SubCategory = MopActionSubCategory.Variables,
@@ -379,7 +379,7 @@ public static partial class MopCommandsHelper {
             """
         },
 
-        //  Target
+        // Target
         new MopAction {
             Category = MopActionCategory.MacroAction,
             SubCategory = MopActionSubCategory.Target,
@@ -447,7 +447,7 @@ public static partial class MopCommandsHelper {
             """
         },
 
-        //  Movement
+        // Movement
         new MopAction {
             Category = MopActionCategory.MacroAction,
             SubCategory = MopActionSubCategory.Movement,
@@ -686,7 +686,7 @@ public static partial class MopCommandsHelper {
             """
         },
 
-        //  General
+        // General
         new MopAction {
             Category = MopActionCategory.MacroAction,
             TextCommand = "/mophotbar <bar number 1-10> <slot number 1-12>",

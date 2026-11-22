@@ -12,7 +12,7 @@ namespace MasterOfPuppets.Movement;
 public class FollowPath : IDisposable {
     private Plugin Plugin { get; }
 
-    //  Movement config
+    // Movement config
     public bool MovementAllowed = true;
     public bool IgnoreDeltaY = false;
 
@@ -25,7 +25,7 @@ public class FollowPath : IDisposable {
     /// </summary>
     public float DestinationTolerance = 0;
 
-    //  Precision mode
+    // Precision mode
     /// <summary>
     /// When enabled, the last waypoint is approached in small steps for accurate stopping.
     /// Activated via <see cref="Move"/> with <c>precisionMode: true</c>.
@@ -38,7 +38,7 @@ public class FollowPath : IDisposable {
     /// <summary>Maximum movement step per frame when approaching the final waypoint in precision mode.</summary>
     public float FinalStepSize = 0.1f;
 
-    //  Facing after arrival
+    // Facing after arrival
     /// <summary>
     /// When set, the character rotates to face this direction (radians) after reaching the destination.
     /// Cleared automatically once the player's rotation is within <see cref="FacingTolerance"/>.
@@ -73,7 +73,7 @@ public class FollowPath : IDisposable {
         var player = DalamudApi.ObjectTable.LocalPlayer;
         if (player == null) return;
 
-        //  Advance past waypoints already traversed
+        // Advance past waypoints already traversed
         // Requires a previous frame position to have a valid movement vector.
         // Stops at Count == 1 so the final waypoint is handled by precision/facing logic below.
         while (Waypoints.Count > 1 && _posPreviousFrame.HasValue) {
@@ -94,7 +94,7 @@ public class FollowPath : IDisposable {
             Waypoints.RemoveAt(0);
         }
 
-        //  Waypoints exhausted: rotate to face direction or stop fully
+        // Waypoints exhausted: rotate to face direction or stop fully
         if (Waypoints.Count == 0) {
             _posPreviousFrame = player.Position;
             if (DesiredFacing.HasValue)
@@ -104,7 +104,7 @@ public class FollowPath : IDisposable {
             return;
         }
 
-        //  Stuck detection
+        // Stuck detection
         if (Plugin.Config.StopOnStuck && _posPreviousFrame.HasValue) {
             float dt = Math.Max(fwk.UpdateDelta.Milliseconds / 1000f, 0.0001f);
             float speed = Vector3.Distance(player.Position, _posPreviousFrame.Value) / dt;
@@ -124,13 +124,13 @@ public class FollowPath : IDisposable {
 
         _posPreviousFrame = player.Position;
 
-        //  Cancel movement if player pressed a key
+        // Cancel movement if player pressed a key
         if (Plugin.Config.CancelMoveOnUserInput && _movement.UserInput) {
             Stop();
             return;
         }
 
-        //  Compute next desired position
+        // Compute next desired position
         var target = Waypoints[0];
 
         if (PrecisionMode && Waypoints.Count == 1) {
@@ -170,22 +170,22 @@ public class FollowPath : IDisposable {
             _movement.DesiredPosition = target;
         }
 
-        //  Flying: spam jump to take off from mount if needed
+        // Flying: spam jump to take off from mount if needed
         // if (_movement.DesiredPosition.Y > player.Position.Y
-        //     && !DalamudApi.Condition[ConditionFlag.InFlight]
-        //     && !DalamudApi.Condition[ConditionFlag.Diving]
-        //     && !IgnoreDeltaY) {
-        //     if (DalamudApi.Condition[ConditionFlag.Mounted])
-        //         ExecuteJump();
-        //     else {
-        //         _movement.Enabled = false;
-        //         return;
-        //     }
+        //    && !DalamudApi.Condition[ConditionFlag.InFlight]
+        //    && !DalamudApi.Condition[ConditionFlag.Diving]
+        //    && !IgnoreDeltaY) {
+        //    if (DalamudApi.Condition[ConditionFlag.Mounted])
+        //        ExecuteJump();
+        //    else {
+        //        _movement.Enabled = false;
+        //        return;
+        //    }
         // }
 
         _movement.Enabled = MovementAllowed;
 
-        //  Align camera toward movement direction
+        // Align camera toward movement direction
         _camera.Enabled = Plugin.Config.AlignCameraToMovement;
         _camera.SpeedH = _camera.SpeedV = 360.Degrees();
         // facing north = 0, facing west = pi/4, facing south = +-pi/2, facing east = -pi/4

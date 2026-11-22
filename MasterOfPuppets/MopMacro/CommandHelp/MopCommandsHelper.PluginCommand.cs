@@ -5,7 +5,7 @@ namespace MasterOfPuppets;
 public static partial class MopCommandsHelper {
     private static List<MopAction> GetPluginCommands() =>
     [
-        //  General
+        // General
         new MopAction {
             Category = MopActionCategory.PluginCommand,
             TextCommand = "/mop run <\"Macro Name\" | macro number> [-var=$name=value;...]",
@@ -164,7 +164,7 @@ public static partial class MopCommandsHelper {
             """
         },
 
-        //  Target
+        // Target
         new MopAction {
             Category = MopActionCategory.PluginCommand,
             SubCategory = MopActionSubCategory.Target,
@@ -233,7 +233,7 @@ public static partial class MopCommandsHelper {
             """
         },
 
-        //  Party
+        // Party
         new MopAction {
             Category = MopActionCategory.PluginCommand,
             SubCategory = MopActionSubCategory.Party,
@@ -303,7 +303,7 @@ public static partial class MopCommandsHelper {
             """
         },
 
-        //  Movement
+        // Movement
         new MopAction {
             Category = MopActionCategory.PluginCommand,
             SubCategory = MopActionSubCategory.Movement,
@@ -486,7 +486,7 @@ public static partial class MopCommandsHelper {
             """
         },
 
-        //  Housing & Travel
+        // Housing & Travel
         new MopAction {
             Category = MopActionCategory.PluginCommand,
             SubCategory = MopActionSubCategory.HousingAndTravel,
@@ -637,7 +637,7 @@ public static partial class MopCommandsHelper {
             """
         },
 
-        //  Broadcast
+        // Broadcast
         new MopAction {
             Category = MopActionCategory.PluginCommand,
             SubCategory = MopActionSubCategory.Broadcast,
@@ -691,7 +691,7 @@ public static partial class MopCommandsHelper {
             """
         },
 
-        //  Settings
+        // Settings
         new MopAction {
             Category = MopActionCategory.PluginCommand,
             TextCommand = "/mop keybroadcast on|off|toggle",
@@ -882,7 +882,7 @@ public static partial class MopCommandsHelper {
             """
         },
 
-        //  Exit Actions
+        // Exit Actions
         new MopAction {
             Category = MopActionCategory.PluginCommand,
             SubCategory = MopActionSubCategory.Party,
