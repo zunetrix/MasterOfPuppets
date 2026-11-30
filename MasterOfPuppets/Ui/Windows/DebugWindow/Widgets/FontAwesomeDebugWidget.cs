@@ -12,7 +12,6 @@ using MasterOfPuppets.Extensions;
 namespace MasterOfPuppets.Debug;
 
 public sealed class FontAwesomeDebugWidget : Widget {
-    public override string Title => "Font Awesome";
     private static int iconSize = 30;
 
     static readonly (FontAwesomeIcon icon, string name)[] glyphs =
@@ -24,8 +23,7 @@ public sealed class FontAwesomeDebugWidget : Widget {
     private static (FontAwesomeIcon icon, string name)[] searchedGlyphs = glyphs;
     private static string searchedString = string.Empty;
 
-    public FontAwesomeDebugWidget(WidgetContext ctx) : base(ctx) {
-    }
+    internal FontAwesomeDebugWidget() { }
 
     public override void Draw() {
         DrawFontAwesomeIconBrowser();

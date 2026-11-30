@@ -13,18 +13,24 @@ using MasterOfPuppets.Extensions.Dalamud;
 using MasterOfPuppets.Resources;
 using MasterOfPuppets.Util.ImGuiExt;
 
+using MasterOfPuppets.Ipc;
+
 namespace MasterOfPuppets.Actions;
 
 public class MinionsWidget : Widget {
-    public override string Title => "Minions";
-    public override FontAwesomeIcon Icon => FontAwesomeIcon.Cat;
+    public override string? Subtitle => "Click an icon to broadcast it, right-click to copy the command";
 
     private readonly List<ExecutableAction> UnlockedActions = new();
     private string _searchString = string.Empty;
     private readonly List<int> ListSearchedIndexes = new();
     private bool _filterCommonItems = false;
 
-    public MinionsWidget(WidgetContext ctx) : base(ctx) {
+    private IpcProvider IpcProvider { get; }
+    private Configuration Config { get; }
+
+    internal MinionsWidget(IpcProvider ipcProvider, Configuration config) {
+        IpcProvider = ipcProvider;
+        Config = config;
     }
 
     public override void OnShow() {
@@ -64,7 +70,7 @@ public class MinionsWidget : Widget {
                     return false;
 
                 if (_filterCommonItems) {
-                    var common = Context.Plugin.IpcProvider.CommonMinions;
+                    var common = IpcProvider.CommonMinions;
 
                     if (common.Count > 0 && !common.Contains(x.item.ActionId))
                         return false;
@@ -77,14 +83,6 @@ public class MinionsWidget : Widget {
     }
 
     private void DrawHeader() {
-        ImGui.Text($"{Language.MinionTitle} (unlocked)");
-        ImGui.SameLine();
-        ImGuiUtil.HelpMarker("""
-        Click on icon to execute (broadcast)
-        Right click to copy command
-        """);
-
-        ImGui.Spacing();
         if (ImGuiUtil.IconButton(FontAwesomeIcon.Sync, $"##MinionReloadDataBtn", "Reload")) {
             ReloadData();
         }
@@ -92,10 +90,10 @@ public class MinionsWidget : Widget {
         ImGui.SameLine();
         if (ImGuiUtil.IconButtonStyled(
             FontAwesomeIcon.SatelliteDish,
-            Context.Plugin.IpcProvider.CommonMinions.Count > 0 ? ImGuiUtil.IconButtonStyle.Success : ImGuiUtil.IconButtonStyle.Danger,
+            IpcProvider.CommonMinions.Count > 0 ? ImGuiUtil.IconButtonStyle.Success : ImGuiUtil.IconButtonStyle.Danger,
             "##MinionSyncPeersBtn",
             "Request peers unlocked data (emotes, facewear, fashion, items, minions, mounts)")) {
-            Context.Plugin.IpcProvider.RequestUnlockedState();
+            IpcProvider.RequestUnlockedState();
         }
 
         ImGui.SameLine();
@@ -110,21 +108,21 @@ public class MinionsWidget : Widget {
         ImGui.SameLine();
         ImGui.Text("Size:");
         ImGui.SameLine();
-        int minionIconSize = (int)Context.Plugin.Config.ActionIconSize;
+        int minionIconSize = (int)Config.ActionIconSize;
         ImGui.SetNextItemWidth(70 * ImGuiHelpers.GlobalScale);
         if (ImGui.DragInt("##MinionIconSize", ref minionIconSize, 1, 20, 150)) {
-            Context.Plugin.Config.ActionIconSize = Math.Clamp(minionIconSize, 20, 150);
-            Context.Plugin.IpcProvider.SyncConfiguration();
+            Config.ActionIconSize = Math.Clamp(minionIconSize, 20, 150);
+            IpcProvider.SyncConfiguration();
         }
         if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) {
-            Context.Plugin.Config.ActionIconSize = 48;
-            Context.Plugin.IpcProvider.SyncConfiguration();
+            Config.ActionIconSize = 48;
+            IpcProvider.SyncConfiguration();
         }
         ImGuiUtil.ToolTip("Icon size (drag or double-click to type)");
 
         ImGui.SameLine();
         if (ImGui.Button(Language.DismissBtn)) {
-            Context.Plugin.IpcProvider.ExecuteTextCommand("/minion");
+            IpcProvider.ExecuteTextCommand("/minion");
         }
 
         ImGui.Spacing();
@@ -151,7 +149,7 @@ public class MinionsWidget : Widget {
     }
 
     public void DrawMinionGird() {
-        float iconSize = Context.Plugin.Config.ActionIconSize * ImGuiHelpers.GlobalScale;
+        float iconSize = Config.ActionIconSize * ImGuiHelpers.GlobalScale;
 
         if (ImGui.BeginTable("##MinionTable", 1, ImGuiTableFlags.Resizable)) {
             ImGui.TableSetupColumn("Icons", ImGuiTableColumnFlags.WidthStretch);
@@ -195,7 +193,7 @@ public class MinionsWidget : Widget {
                 ImGui.SetClipboardText(minion.TextCommand);
                 DalamudApi.ShowNotification(Language.ClipboardCopyMessage, NotificationType.Info, 5000);
             } else if (ImGui.IsItemClicked(ImGuiMouseButton.Left)) {
-                Context.Plugin.IpcProvider.ExecuteTextCommand(minion.TextCommand);
+                IpcProvider.ExecuteTextCommand(minion.TextCommand);
             }
         }, columns, lineHeight);
     }

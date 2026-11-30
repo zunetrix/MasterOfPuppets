@@ -14,8 +14,6 @@ using MasterOfPuppets.Util.ImGuiExt;
 namespace MasterOfPuppets.Debug;
 
 public sealed class UiElementDebugWidget : Widget {
-    public override string Title => "Ui Element";
-
     private uint _macroIconId = 60042;
 
     private readonly TextAnimator _textAnimator = new TextAnimator();
@@ -25,8 +23,11 @@ public sealed class UiElementDebugWidget : Widget {
     private readonly ImGuiInputTextMultiline? _inputTextMultiline;
     private static string _inputMacroContent = string.Empty;
 
-    public UiElementDebugWidget(WidgetContext ctx) : base(ctx) {
-        _inputTextMultiline = new ImGuiInputTextMultiline(ctx.Plugin);
+    private WindowManager Windows { get; }
+
+    internal UiElementDebugWidget(Plugin plugin, WindowManager windows) {
+        Windows = windows;
+        _inputTextMultiline = new ImGuiInputTextMultiline(plugin);
     }
 
     public override void Draw() {
@@ -78,7 +79,7 @@ public sealed class UiElementDebugWidget : Widget {
     private void DrawIconPicker() {
         DalamudApi.TextureProvider.DrawIcon(_macroIconId, ImGuiHelpers.ScaledVector2(50, 50));
         if (ImGui.IsItemClicked()) {
-            Context.Plugin.Ui.IconPickerDialogWindow.Open(_macroIconId, selectedIconId => {
+            Windows.Get<IconPickerDialogWindow>().Open(_macroIconId, selectedIconId => {
                 _macroIconId = selectedIconId;
                 DalamudApi.PluginLog.Warning($"selectedIconId: {selectedIconId}");
             });

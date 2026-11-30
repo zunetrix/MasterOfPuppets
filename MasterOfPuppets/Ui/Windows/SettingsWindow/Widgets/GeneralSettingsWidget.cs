@@ -1,9 +1,5 @@
-using System;
-
 using Dalamud.Bindings.ImGui;
-using Dalamud.Interface;
 using Dalamud.Interface.Utility;
-using Dalamud.Interface.Utility.Raii;
 
 using MasterOfPuppets.Resources;
 using MasterOfPuppets.Util;
@@ -12,15 +8,13 @@ using MasterOfPuppets.Util.ImGuiExt;
 namespace MasterOfPuppets;
 
 public class GeneralSettingsWidget : Widget {
-    public override string Title => Language.SettingsGeneralTab;
-    public override FontAwesomeIcon Icon => FontAwesomeIcon.Cog;
+    private Plugin Plugin { get; }
 
-    public GeneralSettingsWidget(WidgetContext ctx) : base(ctx) {
+    internal GeneralSettingsWidget(Plugin plugin) {
+        Plugin = plugin;
     }
 
     public override void Draw() {
-        var Plugin = Context.Plugin;
-
         using (ImGuiGroupPanel.BeginGroupPanel(Language.SettingsGeneralTab)) {
             var syncClients = Plugin.Config.SyncClients;
             if (ImGui.Checkbox(Language.SettingsWindowSyncClients, ref syncClients)) {

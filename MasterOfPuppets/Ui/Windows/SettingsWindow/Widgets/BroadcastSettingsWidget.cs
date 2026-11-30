@@ -14,9 +14,6 @@ using MasterOfPuppets.Extensions.Dalamud;
 namespace MasterOfPuppets;
 
 public class BroadcastSettingsWidget : Widget {
-    public override string Title => "Broadcast";
-    public override FontAwesomeIcon Icon => FontAwesomeIcon.BroadcastTower;
-
     private string _characterName = string.Empty;
 
     // keyboard filter popup
@@ -48,12 +45,13 @@ public class BroadcastSettingsWidget : Widget {
          K(0xA5,"RAlt",1.25f),K(0x5C,"Win",1.25f),K(0x5D,"Menu",1.25f),K(0xA3,"RCtrl",1.5f)],
     ];
 
-    public BroadcastSettingsWidget(WidgetContext ctx) : base(ctx) {
+    private Plugin Plugin { get; }
+
+    internal BroadcastSettingsWidget(Plugin plugin) {
+        Plugin = plugin;
     }
 
     public override void Draw() {
-        var Plugin = Context.Plugin;
-
         using (ImGuiGroupPanel.BeginGroupPanel("Keyboard Broadcast")) {
             var kbEnabled = Plugin.Config.KeyboardBroadcastEnabled;
             if (ImGui.Checkbox("Enabled for all clients", ref kbEnabled)) {
@@ -66,7 +64,7 @@ public class BroadcastSettingsWidget : Widget {
 
             ImGui.SameLine();
             if (ImGuiUtil.IconButton(FontAwesomeIcon.Users, $"##ShowCharactersBtn", Language.ShowCharactersBtn)) {
-                Plugin.Ui.CharactersWindow.Toggle();
+                Plugin.Windows.OpenPage(Pages.Characters);
             }
 
             bool isCapturing = Plugin.KeyboardBroadcastManager.IsCapturing;

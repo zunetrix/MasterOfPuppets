@@ -1,129 +1,46 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Numerics;
-
 using Dalamud.Bindings.ImGui;
+using Dalamud.Interface;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
-
-using MasterOfPuppets.Resources;
-using MasterOfPuppets.Util.ImGuiExt;
 
 namespace MasterOfPuppets.Debug;
 
 public class DebugWindow : ThemedWindow {
-    private Plugin Plugin { get; }
+    private readonly WidgetManager _widgetManager;
+    private readonly SidebarNav _nav = new("Debug", 200f);
 
-    private int SelectedItemIndex = 0;
-
-    private string _searchString = string.Empty;
-    private readonly List<int> ListSearchedIndexes = new();
-
-    private readonly WidgetContext? _widgetContext;
-    private readonly WidgetManager _widgetManager = new();
-
-    public DebugWindow(Plugin plugin) : base($"{Plugin.Name} Debug###DebugWindow") {
-        Plugin = plugin;
-
-        _widgetContext = new WidgetContext(plugin);
-
+    public DebugWindow(Plugin plugin, WindowManager windows) : base($"{Plugin.Name} Debug###DebugWindow") {
         Size = ImGuiHelpers.ScaledVector2(550, 450);
         SizeCondition = ImGuiCond.FirstUseEver;
-        // SizeCondition = ImGuiCond.Always;
-        // Flags = ImGuiWindowFlags.NoResize;
 
-        _widgetManager.Add(() => new GeneralDebugWidget(_widgetContext));
-        _widgetManager.Add(() => new ActionsDebugWidget(_widgetContext));
-        _widgetManager.Add(() => new HotbarDebugWidget(_widgetContext));
-        _widgetManager.Add(() => new HotbarPetDebugWidget(_widgetContext));
-        _widgetManager.Add(() => new MovementDebugWidget(_widgetContext));
-        _widgetManager.Add(() => new TargetDebugWidget(_widgetContext));
-        _widgetManager.Add(() => new InventoryDebugWidget(_widgetContext));
-        _widgetManager.Add(() => new UiElementDebugWidget(_widgetContext));
-        _widgetManager.Add(() => new UiAnimationDebugWidget(_widgetContext));
-        _widgetManager.Add(() => new GameUiDebugWidget(_widgetContext));
-        _widgetManager.Add(() => new DragAndDropDebugWidget(_widgetContext));
-        _widgetManager.Add(() => new ConflictingPluginDebugWidget(_widgetContext));
-        _widgetManager.Add(() => new FontAwesomeDebugWidget(_widgetContext));
+        _widgetManager = new WidgetManager(nameof(DebugWindow), windows);
+        _widgetManager.Add("General", "General", FontAwesomeIcon.InfoCircle, () => new GeneralDebugWidget(plugin.Config, plugin.ChatWatcher, plugin.IpcProvider));
+        _widgetManager.Add("Actions", "Actions", FontAwesomeIcon.Bolt, () => new ActionsDebugWidget(plugin.IpcProvider));
+        _widgetManager.Add("Hotbar", "Hotbar", FontAwesomeIcon.Th, () => new HotbarDebugWidget());
+        _widgetManager.Add("HotbarPet", "Hotbar Pet", FontAwesomeIcon.Paw, () => new HotbarPetDebugWidget());
+        _widgetManager.Add("Movement", "Movement", FontAwesomeIcon.Running, () => new MovementDebugWidget(plugin.MovementManager));
+        _widgetManager.Add("Target", "Target", FontAwesomeIcon.Crosshairs, () => new TargetDebugWidget(plugin.IpcProvider));
+        _widgetManager.Add("Inventory", "Inventory", FontAwesomeIcon.BoxOpen, () => new InventoryDebugWidget(plugin));
+        _widgetManager.Add("UiElement", "Ui Element", FontAwesomeIcon.Shapes, () => new UiElementDebugWidget(plugin, windows));
+        _widgetManager.Add("UiAnimation", "Ui Animation", FontAwesomeIcon.Film, () => new UiAnimationDebugWidget());
+        _widgetManager.Add("GameUi", "Game Ui Debug", FontAwesomeIcon.Gamepad, () => new GameUiDebugWidget(plugin.GameRenderManager));
+        _widgetManager.Add("DragAndDrop", "Drag And Drop", FontAwesomeIcon.HandPaper, () => new DragAndDropDebugWidget());
+        _widgetManager.Add("ConflictingPlugin", "Conflicting Plugin", FontAwesomeIcon.ExclamationTriangle, () => new ConflictingPluginDebugWidget());
+        _widgetManager.Add("FontAwesome", "Font Awesome", FontAwesomeIcon.Font, () => new FontAwesomeDebugWidget());
+    }
+
+    public override void OnClose() {
+        _widgetManager.HideCurrent();
+        base.OnClose();
     }
 
     public override void Draw() {
-        ImGui.BeginGroup();
-        DrawHeader();
-        ImGui.EndGroup();
+        var clicked = _nav.Draw(_widgetManager.ToNavItems(), _widgetManager.CurrentId);
+        if (clicked != null)
+            _widgetManager.Show(clicked);
 
-        ImGui.BeginChild("##DebugScrollableContent", new Vector2(-1, 0), false, ImGuiWindowFlags.HorizontalScrollbar);
-        DrawDebugTypeList();
-
-        ImGui.SameLine();
-        DrawTypeContent(SelectedItemIndex);
-        ImGui.EndChild();
-    }
-
-    private void DrawDebugTypeList() {
-        var isFiltered = !string.IsNullOrEmpty(_searchString);
-        var indices = isFiltered ? ListSearchedIndexes : Enumerable.Range(0, _widgetManager.Widgets.Count).ToList();
-
-        // left pane
-        ImGui.BeginChild("##DebugTypeList", ImGuiHelpers.ScaledVector2(200, 0), true);
-        for (int i = 0; i < indices.Count; i++) {
-            int realIndex = indices[i];
-            var widget = _widgetManager.Widgets[realIndex];
-            bool isSelected = SelectedItemIndex == realIndex;
-
-            using (ThemeManager.PushSelectionColors(isSelected)) {
-                if (ImGui.Selectable(widget.Instance.Title, isSelected)) {
-                    SelectedItemIndex = realIndex;
-                    _widgetManager.Show(realIndex);
-                }
-            }
-        }
-
-        ImGui.Spacing();
-        ImGui.Separator();
-        ImGui.Spacing();
-
-        ImGui.EndChild();
-    }
-
-    private void DrawTypeContent(int itemIndex) {
-        if (_widgetManager.Widgets.Count == 0) return;
-        var widget = _widgetManager.Widgets[itemIndex];
-
-        ImGui.BeginGroup();
-        ImGui.BeginChild("##DebugContent", new Vector2(0, -ImGui.GetFrameHeightWithSpacing()));
-        ImGuiUtil.DrawColoredBanner($"{widget.Instance.Title}", ThemeManager.Resolve(ImGuiCol.Header, Style.Components.ButtonBlueHovered));
-
-        ImGui.Spacing();
-
-        _widgetManager.Draw();
-
-        ImGui.EndChild();
-        ImGui.EndGroup();
-    }
-
-    private void DrawHeader() {
-        ImGui.Spacing();
-
-        if (ImGui.InputTextWithHint("##DebugSearchInput", Language.SearchInputLabel, ref _searchString, 255, ImGuiInputTextFlags.AutoSelectAll)) {
-            Search();
-        }
-
-        ImGui.Spacing();
-        ImGui.Separator();
-        ImGui.Spacing();
-    }
-
-    private void Search() {
-        ListSearchedIndexes.Clear();
-
-        ListSearchedIndexes.AddRange(
-             _widgetManager.Widgets
-            .Select((fragment, index) => new { fragment, index })
-            .Where(x => x.fragment.Instance.Title.Contains(_searchString, StringComparison.OrdinalIgnoreCase))
-            .Select(x => x.index)
-            .ToList()
-        );
+        using var content = ImRaii.Child("##DebugContent", default, false, ImGuiWindowFlags.HorizontalScrollbar);
+        if (content)
+            _widgetManager.DrawCurrent();
     }
 }

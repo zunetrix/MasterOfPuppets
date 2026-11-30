@@ -15,10 +15,7 @@ using MasterOfPuppets.Util.ImGuiExt;
 namespace MasterOfPuppets.Debug;
 
 public sealed class HotbarDebugWidget : Widget {
-    public override string Title => "Hotbar";
-
-    public HotbarDebugWidget(WidgetContext ctx) : base(ctx) {
-    }
+    internal HotbarDebugWidget() { }
 
     public override unsafe void Draw() {
         var raptureHotbarModule = RaptureHotbarModule.Instance();

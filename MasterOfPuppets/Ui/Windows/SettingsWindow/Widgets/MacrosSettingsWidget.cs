@@ -14,15 +14,14 @@ namespace MasterOfPuppets;
 public class MacrosSettingsWidget : Widget {
     private string _globalDelayExclusionInput = string.Empty;
     private readonly ImGuiComboSearch _loginMacroCombo = new();
-    public override string Title => "Macros";
-    public override FontAwesomeIcon Icon => FontAwesomeIcon.Scroll;
 
-    public MacrosSettingsWidget(WidgetContext ctx) : base(ctx) {
+    private Plugin Plugin { get; }
+
+    internal MacrosSettingsWidget(Plugin plugin) {
+        Plugin = plugin;
     }
 
     public override void Draw() {
-        var Plugin = Context.Plugin;
-
         using (ImGuiGroupPanel.BeginGroupPanel("General Macro Settings")) {
             var autoSaveMacro = Plugin.Config.AutoSaveMacro;
             if (ImGui.Checkbox(Language.SettingsWindowAutoSaveMacro, ref autoSaveMacro)) {

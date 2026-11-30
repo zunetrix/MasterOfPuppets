@@ -201,13 +201,13 @@ public class PluginCommandManager : IDisposable {
                     Plugin.IpcProvider.ExecuteTargetClear();
                     break;
                 case "macro":
-                    Plugin.Ui.MacroWindow.Toggle();
+                    Plugin.Windows.TogglePage(Pages.Macros);
                     break;
                 case "queue":
-                    Plugin.Ui.MacroQueueWindow.Toggle();
+                    Plugin.Windows.Toggle<MacroQueueWindow>();
                     break;
                 case "actions":
-                    Plugin.Ui.ActionsBroadcastWindow.Toggle();
+                    Plugin.Windows.Toggle<ActionsBroadcastWindow>();
                     break;
                 case "item": {
                         if (parsedArgs.Count < 2) {
@@ -508,7 +508,7 @@ public class PluginCommandManager : IDisposable {
                         if (!DalamudApi.ClientState.IsLoggedIn) return;
 
                         if (parsedArgs.Count < 2) {
-                            Plugin.Ui.FormationWindow.Toggle();
+                            Plugin.Windows.TogglePage(Pages.Formation);
                             return;
                         }
 
@@ -525,7 +525,7 @@ public class PluginCommandManager : IDisposable {
                     break;
                 case "layout": {
                         if (parsedArgs.Count < 2) {
-                            Plugin.Ui.WindowLayoutWindow.Toggle();
+                            Plugin.Windows.TogglePage(Pages.WindowLayout);
                             return;
                         }
                         Plugin.GameWindowManager.ApplyWindowLayout(parsedArgs[1]);
@@ -614,7 +614,7 @@ public class PluginCommandManager : IDisposable {
                     }
                     break;
                 case "settings":
-                    Plugin.Ui.SettingsWindow.Toggle();
+                    Plugin.Windows.TogglePage(Pages.Settings);
                     break;
                 case "abandonduty":
                 case "ad":
@@ -622,13 +622,13 @@ public class PluginCommandManager : IDisposable {
                     break;
                 case "monitor":
                 case "peer":
-                    Plugin.Ui.PeerMonitorWindow.Toggle();
+                    Plugin.Windows.TogglePage(Pages.PeerMonitor);
                     break;
                 case "launcher":
-                    Plugin.Ui.XivLauncherWindow.Toggle();
+                    Plugin.Windows.TogglePage(Pages.XivLauncher);
                     break;
                 case "gamesettings":
-                    Plugin.Ui.GameSettingsWindow.Toggle();
+                    Plugin.Windows.TogglePage(Pages.GameSettings);
                     break;
                 case "killxivlauncher":
                     XivLauncherManager.KillXivLauncher();
@@ -672,9 +672,9 @@ public class PluginCommandManager : IDisposable {
                     }
                     break;
                 case "resetwindow":
-                    Plugin.Ui.MainWindow.Position = new Vector2(10, 10);
+                    Plugin.Windows.Get<MainWindow>().Position = new Vector2(10, 10);
                     DalamudApi.Framework.RunOnTick(() => {
-                        Plugin.Ui.MainWindow.Position = null;
+                        Plugin.Windows.Get<MainWindow>().Position = null;
                     }, delayTicks: 3);
                     break;
                 default:
@@ -682,7 +682,7 @@ public class PluginCommandManager : IDisposable {
                     break;
             }
         } else {
-            Plugin.Ui.MainWindow.Toggle();
+            Plugin.Windows.Toggle<MainWindow>();
         }
     }
 

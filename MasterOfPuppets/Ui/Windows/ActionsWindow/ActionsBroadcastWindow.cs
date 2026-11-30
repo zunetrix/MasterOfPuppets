@@ -1,11 +1,9 @@
 using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Numerics;
 
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Utility;
+using Dalamud.Interface.Utility.Raii;
 
 using MasterOfPuppets.Actions;
 using MasterOfPuppets.Resources;
@@ -16,92 +14,41 @@ namespace MasterOfPuppets;
 public class ActionsBroadcastWindow : ThemedWindow {
     private Plugin Plugin { get; }
 
-    private int SelectedItemIndex = 0;
+    private readonly WidgetManager _widgetManager;
+    private readonly SidebarNav _nav = new("ActionsBroadcast", 200f);
 
-    private string _searchString = string.Empty;
-    private readonly List<int> ListSearchedIndexes = new();
-
-    private readonly WidgetContext? _widgetContext;
-
-    private readonly WidgetManager _widgetManager = new();
-
-    public ActionsBroadcastWindow(Plugin plugin) : base($"{Plugin.Name}###ActionsBroadcastWindow") {
+    public ActionsBroadcastWindow(Plugin plugin, WindowManager windows) : base($"{Plugin.Name}###ActionsBroadcastWindow") {
         Plugin = plugin;
-
-        _widgetContext = new WidgetContext(plugin);
 
         Size = ImGuiHelpers.ScaledVector2(550, 450);
         SizeCondition = ImGuiCond.FirstUseEver;
-        // SizeCondition = ImGuiCond.Always;
-        // Flags = ImGuiWindowFlags.NoResize;
 
-        _widgetManager.Add(() => new EmotesWidget(_widgetContext));
-        _widgetManager.Add(() => new FashionAccessoriesWidget(_widgetContext));
-        _widgetManager.Add(() => new FacewearWidget(_widgetContext));
-        _widgetManager.Add(() => new MountsWidget(_widgetContext));
-        _widgetManager.Add(() => new MinionsWidget(_widgetContext));
-        _widgetManager.Add(() => new ItemsWidget(_widgetContext));
-        // _widgetManager.Add(() => new GearSetWidget(_widgetContext));
-        // _widgetManager.Add(() => new GearSetListWidget(_widgetContext));
+        _widgetManager = new WidgetManager(nameof(ActionsBroadcastWindow), windows);
+        _widgetManager.Add("Emotes", "Emotes", FontAwesomeIcon.SmileWink, () => new EmotesWidget(plugin.IpcProvider, plugin.Config));
+        _widgetManager.Add("FashionAccessories", "Fashion Accessories", FontAwesomeIcon.Umbrella, () => new FashionAccessoriesWidget(plugin.IpcProvider, plugin.Config));
+        _widgetManager.Add("Facewear", "Facewear", FontAwesomeIcon.Glasses, () => new FacewearWidget(plugin.IpcProvider, plugin.Config));
+        _widgetManager.Add("Mounts", "Mounts", FontAwesomeIcon.Horse, () => new MountsWidget(plugin.IpcProvider, plugin.Config));
+        _widgetManager.Add("Minions", "Minions", FontAwesomeIcon.Cat, () => new MinionsWidget(plugin.IpcProvider, plugin.Config));
+        _widgetManager.Add("Items", "Items", FontAwesomeIcon.ShoppingBag, () => new ItemsWidget(plugin.IpcProvider, plugin.Config));
+    }
+
+    public override void OnClose() {
+        _widgetManager.HideCurrent();
+        base.OnClose();
     }
 
     public override void Draw() {
-        ImGui.BeginGroup();
         DrawHeader();
-        ImGui.EndGroup();
 
-        ImGui.BeginChild("##ActionsBroadcastScrollableContent", new Vector2(-1, 0), false, ImGuiWindowFlags.HorizontalScrollbar);
         if (Plugin.Config.ShowPanelActionsBroadcast) {
-            DrawActionsWidgetList();
+            var clicked = _nav.Draw(_widgetManager.ToNavItems(), _widgetManager.CurrentId);
+            if (clicked != null)
+                _widgetManager.Show(clicked);
         }
 
-        ImGui.SameLine();
-        DrawTypeContent();
-        ImGui.EndChild();
-    }
-
-    private void DrawActionsWidgetList() {
-        var isFiltered = !string.IsNullOrEmpty(_searchString);
-
-        var indices = isFiltered ? ListSearchedIndexes : Enumerable.Range(0, _widgetManager.Widgets.Count).ToList();
-
-        // left pane
-        ImGui.BeginChild("##ActionsTypeList", ImGuiHelpers.ScaledVector2(200, 0), true);
-        for (int i = 0; i < indices.Count; i++) {
-            int realIndex = indices[i];
-            var widget = _widgetManager.Widgets[realIndex];
-            bool isSelected = SelectedItemIndex == realIndex;
-
-            using (ThemeManager.PushSelectionColors(isSelected)) {
-                ImGuiUtil.IconButton(widget.Instance.Icon, $"##ActionsBroadcastWidget_{realIndex}");
-                ImGui.SameLine();
-                if (ImGui.Selectable(widget.Instance.Title, isSelected)) {
-                    SelectedItemIndex = realIndex;
-                    _widgetManager.Show(realIndex);
-                }
-            }
-        }
-
-        ImGui.Spacing();
-        ImGui.Separator();
-        ImGui.Spacing();
-
-        ImGui.EndChild();
-    }
-
-    private void DrawTypeContent() {
-        if (_widgetManager.Widgets.Count == 0) return;
-        // var widget = _widgetManager.Widgets[itemIndex];
-
-        ImGui.BeginGroup();
-        ImGui.BeginChild("##ActionsBroadcastContent", new Vector2(0, -ImGui.GetFrameHeightWithSpacing()));
-        // ImGuiUtil.DrawColoredBanner($"{widget.Instance.Title}", Style.Components.ButtonBlueHovered);
-        // ImGui.Spacing();
-
-        _widgetManager.Draw();
-
-        ImGui.EndChild();
-        ImGui.EndGroup();
+        using var content = ImRaii.Child("##ActionsBroadcastContent", default, false, ImGuiWindowFlags.HorizontalScrollbar);
+        if (content)
+            _widgetManager.DrawCurrent();
     }
 
     private void DrawHeader() {
@@ -113,21 +60,11 @@ public class ActionsBroadcastWindow : ThemedWindow {
         }
 
         ImGui.SameLine();
-        ImGui.SetNextItemWidth(400);
-        if (ImGui.InputTextWithHint("##ActionsBroadcastSearchInput", Language.SearchInputLabel, ref _searchString, 255, ImGuiInputTextFlags.AutoSelectAll)) {
-            Search();
-        }
-
-        ImGui.SameLine();
-        ImGui.Spacing();
-        ImGui.SameLine();
-
         ImGui.Text("Icon Size:");
 
         ImGui.SameLine();
         int actionsIconSize = (int)Plugin.Config.ActionIconSize;
         ImGui.SetNextItemWidth(100);
-        ImGui.SameLine();
         if (ImGui.DragInt("##ActionIconSizeDrag", ref actionsIconSize, 1, 20, 150)) {
             actionsIconSize = Math.Clamp(actionsIconSize, 20, 150);
             Plugin.Config.ActionIconSize = actionsIconSize;
@@ -138,17 +75,5 @@ public class ActionsBroadcastWindow : ThemedWindow {
         ImGui.Spacing();
         ImGui.Separator();
         ImGui.Spacing();
-    }
-
-    private void Search() {
-        ListSearchedIndexes.Clear();
-
-        ListSearchedIndexes.AddRange(
-            _widgetManager.Widgets
-            .Select((fragment, index) => new { fragment, index })
-            .Where(x => x.fragment.Instance.Title.Contains(_searchString, StringComparison.OrdinalIgnoreCase))
-            .Select(x => x.index)
-            .ToList()
-        );
     }
 }

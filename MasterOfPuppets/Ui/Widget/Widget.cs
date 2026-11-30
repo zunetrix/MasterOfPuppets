@@ -1,18 +1,11 @@
-using Dalamud.Interface;
-
 namespace MasterOfPuppets;
 
+/// <summary>
+/// A page of UI content. Title and icon live on <see cref="WidgetEntry"/>, so listing widgets never instantiates them.
+/// Dependencies are passed explicitly through the constructor by the factory that creates the widget.
+/// </summary>
 public abstract class Widget {
-    public abstract string Title { get; }
-    public virtual FontAwesomeIcon Icon => FontAwesomeIcon.None;
-
-    protected WidgetContext Context { get; }
-
     internal bool IsShown { get; private set; }
-
-    protected Widget(WidgetContext ctx) {
-        this.Context = ctx;
-    }
 
     internal void Show() {
         if (this.IsShown)
@@ -23,7 +16,7 @@ public abstract class Widget {
     }
 
     internal void Hide() {
-        if (!IsShown)
+        if (!this.IsShown)
             return;
 
         this.IsShown = false;
@@ -36,6 +29,9 @@ public abstract class Widget {
     }
 
     public abstract void Draw();
+
+    /// <summary>Optional second line under the page title.</summary>
+    public virtual string? Subtitle => null;
 
     public virtual void OnShow() { }
     public virtual void OnHide() { }

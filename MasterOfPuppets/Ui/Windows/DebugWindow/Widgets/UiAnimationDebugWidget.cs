@@ -3,13 +3,11 @@ using Dalamud.Bindings.ImGui;
 namespace MasterOfPuppets.Debug;
 
 public sealed class UiAnimationDebugWidget : Widget {
-    public override string Title => "Ui Animation";
-
     readonly SnowEffect snowEffect = new();
     readonly HeartEffect heartEffect = new();
     readonly FireworkEffect fireworkEffect = new();
 
-    public UiAnimationDebugWidget(WidgetContext ctx) : base(ctx) {
+    internal UiAnimationDebugWidget() {
         snowEffect.Enabled = false;
         heartEffect.Enabled = false;
         fireworkEffect.Enabled = false;

@@ -11,15 +11,22 @@ using MasterOfPuppets.Util.ImGuiExt;
 
 using MasterOfPuppets.Util;
 
+using MasterOfPuppets.Ipc;
+
 namespace MasterOfPuppets.Debug;
 
 public sealed class GeneralDebugWidget : Widget {
-    public override string Title => "General";
-
     private static int _macroIdx = 0;
     private bool _active = false;
 
-    public GeneralDebugWidget(WidgetContext ctx) : base(ctx) {
+    private Configuration Config { get; }
+    private ChatWatcher ChatWatcher { get; }
+    private IpcProvider IpcProvider { get; }
+
+    internal GeneralDebugWidget(Configuration config, ChatWatcher chatWatcher, IpcProvider ipcProvider) {
+        Config = config;
+        ChatWatcher = chatWatcher;
+        IpcProvider = ipcProvider;
     }
 
     public override void Draw() {
@@ -32,7 +39,7 @@ public sealed class GeneralDebugWidget : Widget {
         ImGui.InputInt("##MacroIndexInput", ref _macroIdx);
         ImGui.SameLine();
         if (ImGui.Button("Print Macro")) {
-            DalamudApi.PluginLog.Warning($"{Context.Plugin.Config.Macros[_macroIdx].JsonSerialize()}");
+            DalamudApi.PluginLog.Warning($"{Config.Macros[_macroIdx].JsonSerialize()}");
         }
 
         if (ImGui.Button("Get Object Quantity")) {
@@ -59,7 +66,7 @@ public sealed class GeneralDebugWidget : Widget {
         }
 
         if (ImGui.Button("Chat SendChatStopMacroExecution")) {
-            Context.Plugin.ChatWatcher.SendChatStopMacroExecution();
+            ChatWatcher.SendChatStopMacroExecution();
         }
 
         if (ImGui.Button("Chatbox Hi")) {
@@ -68,8 +75,8 @@ public sealed class GeneralDebugWidget : Widget {
 
         if (ImGui.Button("Resset all Config data (double click)")) {
             if (ImGui.IsItemHovered() && ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left)) {
-                Context.Plugin.Config.ResetData();
-                Context.Plugin.IpcProvider.SyncConfiguration();
+                Config.ResetData();
+                IpcProvider.SyncConfiguration();
             }
         }
 
@@ -112,12 +119,12 @@ public sealed class GeneralDebugWidget : Widget {
         }
 
         if (ImGui.Button("Reset Macros Color To White")) {
-            for (var i = 0; i < Context.Plugin.Config.Macros.Count; i++) {
-                Context.Plugin.Config.Macros[i].Color = new Vector4(1f, 1f, 1f, 1f);
+            for (var i = 0; i < Config.Macros.Count; i++) {
+                Config.Macros[i].Color = new Vector4(1f, 1f, 1f, 1f);
             }
 
-            Context.Plugin.Config.Save();
-            Context.Plugin.IpcProvider.SyncConfiguration();
+            Config.Save();
+            IpcProvider.SyncConfiguration();
         }
 
         ImGui.Checkbox("Log ObjectKind.CardStand", ref _active);

@@ -10,9 +10,11 @@ using MasterOfPuppets.Extensions.Dalamud;
 namespace MasterOfPuppets.Debug;
 
 public sealed class InventoryDebugWidget : Widget {
-    public override string Title => "Inventory";
     private static int _gearsetIndex = 0;
-    public InventoryDebugWidget(WidgetContext ctx) : base(ctx) {
+    private Plugin Plugin { get; }
+
+    internal InventoryDebugWidget(Plugin plugin) {
+        Plugin = plugin;
     }
 
     public override void Draw() {
@@ -24,7 +26,7 @@ public sealed class InventoryDebugWidget : Widget {
 
         ImGui.SameLine();
         if (ImGui.Button($"Change Gearset")) {
-            GearsetManager.ChangeGearset(Context.Plugin, _gearsetIndex + 1);
+            GearsetManager.ChangeGearset(Plugin, _gearsetIndex + 1);
         }
 
         var raptureGearSetModule = RaptureGearsetModule.Instance();

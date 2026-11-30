@@ -12,8 +12,6 @@ using MasterOfPuppets.Util.ImGuiExt;
 namespace MasterOfPuppets.Debug;
 
 public sealed class MovementDebugWidget : Widget {
-    public override string Title => "Movement";
-
     private float _xInput = 0;
     private float _yInput = 0;
     private float _zInput = 0;
@@ -23,12 +21,15 @@ public sealed class MovementDebugWidget : Widget {
     private readonly List<Vector3> _path = new();
     private List<Vector3> _pathOffset = new();
 
-    public MovementDebugWidget(WidgetContext ctx) : base(ctx) {
+    private MovementManager MovementManager { get; }
+
+    internal MovementDebugWidget(MovementManager movementManager) {
+        MovementManager = movementManager;
     }
 
     public override void Draw() {
         if (ImGui.Button("Stop Move")) {
-            Context.Plugin.MovementManager.StopMove();
+            MovementManager.StopMove();
         }
 
         ImGui.Spacing();
@@ -71,18 +72,18 @@ public sealed class MovementDebugWidget : Widget {
                 var offsetXYZ = new Vector3(_xInput, _yInput, _zInput);
 
                 if (!_targetNameMoveToRelative.IsNullOrEmpty()) {
-                    Context.Plugin.MovementManager.MoveTo(offsetXYZ, _targetNameMoveToRelative);
+                    MovementManager.MoveTo(offsetXYZ, _targetNameMoveToRelative);
                     return;
                 }
 
-                Context.Plugin.MovementManager.MoveTo(offsetXYZ);
+                MovementManager.MoveTo(offsetXYZ);
             }
 
             ImGui.SameLine();
             if (ImGui.Button("Move To Coord")) {
                 var offsetXYZ = new Vector3(_xInput, _yInput, _zInput);
 
-                Context.Plugin.MovementManager.MoveTo(offsetXYZ);
+                MovementManager.MoveTo(offsetXYZ);
             }
 
             ImGui.SameLine();
@@ -109,11 +110,11 @@ public sealed class MovementDebugWidget : Widget {
                 var targetObjectId = GameTargetManager.GetTargetObjectId();
                 if (targetObjectId == null) return;
 
-                Context.Plugin.MovementManager.MoveTo(targetObjectId.Value);
+                MovementManager.MoveTo(targetObjectId.Value);
             }
 
             if (ImGui.Button($"MoveToTargetPosition")) {
-                Context.Plugin.MovementManager.MoveToTarget();
+                MovementManager.MoveToTarget();
             }
 
             ImGui.Spacing();
@@ -144,7 +145,7 @@ public sealed class MovementDebugWidget : Widget {
 
             ImGui.SameLine();
             if (ImGui.Button("Move to Character")) {
-                Context.Plugin.MovementManager.MoveTo(_targetNameMoveTo);
+                MovementManager.MoveTo(_targetNameMoveTo);
             }
             ImGui.SameLine();
             if (ImGui.Button("Get Target Name##GetMoveToTargetName")) {
@@ -191,7 +192,7 @@ public sealed class MovementDebugWidget : Widget {
 
         ImGui.SameLine();
         if (ImGui.Button("Rotate")) {
-            Context.Plugin.MovementManager.FaceDirection(_angleInput.Degrees());
+            MovementManager.FaceDirection(_angleInput.Degrees());
         }
 
         ImGui.Spacing();
@@ -244,7 +245,7 @@ public sealed class MovementDebugWidget : Widget {
         }
 
         if (ImGui.Button("Move to Path")) {
-            Context.Plugin.MovementManager.MoveByOffsetPath(_pathOffset);
+            MovementManager.MoveByOffsetPath(_pathOffset);
         }
     }
 

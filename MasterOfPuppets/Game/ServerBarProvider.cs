@@ -1,7 +1,6 @@
 ﻿using System;
 
 using Dalamud.Game.Gui.Dtr;
-using Dalamud.Game.Text;
 // using Dalamud.Game.Text.SeStringHandling;
 // using Dalamud.Game.Text.SeStringHandling.Payloads;
 
@@ -34,7 +33,7 @@ internal sealed class ServerBarProvider : IDisposable {
             Plugin.IpcProvider.ToggleKeyboardBroadcast();
 
         } else if (ev.ClickType == MouseClickType.Right) {
-            Plugin.Ui.MainWindow.Toggle();
+            Plugin.Windows.Toggle<MainWindow>();
         }
         // if (ev.ModifierKeys.HasFlag(ClickModifierKeys.Ctrl))
     }

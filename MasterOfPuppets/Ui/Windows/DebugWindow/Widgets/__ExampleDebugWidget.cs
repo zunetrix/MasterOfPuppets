@@ -1,12 +1,13 @@
 namespace MasterOfPuppets.Debug;
 
 public sealed class ExampleDebugWidget : Widget {
-    public override string Title => "Example Debug Widget";
+    private Configuration Config { get; }
 
-    public ExampleDebugWidget(WidgetContext ctx) : base(ctx) {
+    internal ExampleDebugWidget(Configuration config) {
+        Config = config;
     }
 
     public override void Draw() {
-        DalamudApi.PluginLog.Debug($"{Context.Plugin.Config.AllowResize}");
+        DalamudApi.PluginLog.Debug($"{Config.AllowResize}");
     }
 }

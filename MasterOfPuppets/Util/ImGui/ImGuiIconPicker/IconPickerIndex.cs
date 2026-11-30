@@ -22,11 +22,14 @@ namespace MasterOfPuppets.Util.ImGuiIconPicker;
 /// The sheets for this index are hand-selected so it may not be exhaustive,
 /// but it covers most of the game icons.
 public class IconPickerIndex {
-    /// The full range of icons that we will try and explore.
-    private readonly List<int> iconRange = Enumerable.Range(0, 350_000).ToList();
+    /// The full range of icons that we will try and explore: [0, IconRangeEnd).
+    private const int IconRangeEnd = 350_000;
 
-    /// The range of icons within iconRange that should be ignored (because they cause exceptions).
-    private readonly HashSet<int> iconRangeNullValues = Enumerable.Range(170000, 9999).ToHashSet();
+    /// The range of icons that should be ignored (because they cause exceptions): [NullRangeStart, NullRangeEnd).
+    private const int NullRangeStart = 170_000;
+    private const int NullRangeEnd = NullRangeStart + 9_999;
+
+    private List<IconInfoCategoryGroup>? categoryRoots;
 
     private readonly SortedList<uint, IconInfo> iconInfos = new();
     private readonly SortedList<IconInfoCategory, IconInfoCategoryGroup> iconInfoGroupForCategory = new(IconInfoCategory.NameComparer);
@@ -59,7 +62,11 @@ public class IconPickerIndex {
         });
     }
 
-    public List<IconInfoCategoryGroup> CategoryRoots() => iconInfoGroupForCategory.Values.ToList();
+    /// Called every frame by the picker: built once after indexing.
+    public List<IconInfoCategoryGroup> CategoryRoots() {
+        if (State != IndexState.INDEXED) { return new(); }
+        return categoryRoots ??= iconInfoGroupForCategory.Values.ToList();
+    }
 
     public List<IconInfo> All(IconInfoCategory? category = null) {
         if (State != IndexState.INDEXED) { return new(); }
@@ -77,26 +84,50 @@ public class IconPickerIndex {
         if (needle.Length < 2) { return new(); }
 
         var searchNeedle = IconInfo.NormalizeForSearch(needle);
+        var needleId = uint.TryParse(searchNeedle, NumberStyles.None, CultureInfo.InvariantCulture, out var id) ? id : (uint?)null;
 
-        var searchHaystack = All(category);
+        // runs on every keystroke over the whole index: no per-icon allocations
+        // (SearchNames are already lower-case; score 0 = id, 1 = exact name, 2 = whole word, 3 = substring)
+        var buckets = new[] { new List<IconInfo>(), new List<IconInfo>(), new List<IconInfo>(), new List<IconInfo>() };
+        foreach (var icon in Haystack(category)) {
+            if (needleId == icon.IconId) { buckets[0].Add(icon); continue; }
 
-        IEnumerable<(IconInfo, int)> results = searchHaystack
-            .Select<IconInfo, (IconInfo, int)?>(icon => {
-                if (icon.IconId.ToString() == searchNeedle) { return (icon, 0); }
-                foreach (var searchName in icon.SearchNames) {
-                    if (searchName.ToLowerInvariant() == searchNeedle) { return (icon, 1); }
-                    if (searchName.Split(" ").Any(word => word == searchNeedle)) { return (icon, 2); }
-                    if (searchName.Contains(searchNeedle)) { return (icon, 3); }
-                }
+            var best = int.MaxValue;
+            foreach (var searchName in icon.SearchNames) {
+                var score = Score(searchName, searchNeedle);
+                if (score < best) best = score;
+                if (best == 1) break;
+            }
+            if (best != int.MaxValue) buckets[best].Add(icon);
+        }
 
-                return null;
-            })
-            .OfType<(IconInfo, int)>();
+        var results = new List<IconInfo>(buckets[0].Count + buckets[1].Count + buckets[2].Count + buckets[3].Count);
+        foreach (var bucket in buckets) results.AddRange(bucket);
+        return results;
+    }
 
-        return results
-            .OrderBy(iconAndScore => iconAndScore.Item2)
-            .Select(iconAndScore => iconAndScore.Item1)
-            .ToList();
+    private IEnumerable<IconInfo> Haystack(IconInfoCategory? category) {
+        if (category == null) { return iconInfos.Values; }
+        return (IEnumerable<IconInfo>?)iconInfoGroupForCategory.GetValueOrDefault(category)?.GetIconsForCategory(category) ?? Array.Empty<IconInfo>();
+    }
+
+    /// 1 = equal, 2 = needle is a whole space-separated word, 3 = substring, int.MaxValue = no match.
+    private static int Score(string name, string needle) {
+        if (name.Length == needle.Length) {
+            return name == needle ? 1 : int.MaxValue;
+        }
+
+        var index = name.IndexOf(needle, StringComparison.Ordinal);
+        if (index < 0) { return int.MaxValue; }
+
+        while (index >= 0) {
+            var startsWord = index == 0 || name[index - 1] == ' ';
+            var end = index + needle.Length;
+            var endsWord = end == name.Length || name[end] == ' ';
+            if (startsWord && endsWord) { return 2; }
+            index = name.IndexOf(needle, index + 1, StringComparison.Ordinal);
+        }
+        return 3;
     }
 
     private void AddOrMergeIconInfo(IconInfo iconInfo) {
@@ -111,8 +142,8 @@ public class IconPickerIndex {
     }
 
     private void ComputeValidIconIds() {
-        foreach (var iconId in iconRange) {
-            if (iconRangeNullValues.Contains(iconId)) { continue; }
+        for (var iconId = 0; iconId < IconRangeEnd; iconId++) {
+            if (iconId is >= NullRangeStart and < NullRangeEnd) { continue; }
 
             if (!DalamudApi.TextureProvider.TryGetIconPath((uint)iconId, out var _)) {
                 continue;

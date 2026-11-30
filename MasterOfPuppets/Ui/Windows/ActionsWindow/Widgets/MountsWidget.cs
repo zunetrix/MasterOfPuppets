@@ -13,18 +13,24 @@ using MasterOfPuppets.Extensions.Dalamud;
 using MasterOfPuppets.Resources;
 using MasterOfPuppets.Util.ImGuiExt;
 
+using MasterOfPuppets.Ipc;
+
 namespace MasterOfPuppets.Actions;
 
 public class MountsWidget : Widget {
-    public override string Title => "Mounts";
-    public override FontAwesomeIcon Icon => FontAwesomeIcon.Horse;
+    public override string? Subtitle => "Click an icon to broadcast it, right-click to copy the command";
 
     private readonly List<ExecutableAction> UnlockedActions = new();
     private string _searchString = string.Empty;
     private readonly List<int> ListSearchedIndexes = new();
     private bool _filterCommonItems = false;
 
-    public MountsWidget(WidgetContext ctx) : base(ctx) {
+    private IpcProvider IpcProvider { get; }
+    private Configuration Config { get; }
+
+    internal MountsWidget(IpcProvider ipcProvider, Configuration config) {
+        IpcProvider = ipcProvider;
+        Config = config;
     }
 
     public override void OnShow() {
@@ -64,7 +70,7 @@ public class MountsWidget : Widget {
                     return false;
 
                 if (_filterCommonItems) {
-                    var common = Context.Plugin.IpcProvider.CommonMounts;
+                    var common = IpcProvider.CommonMounts;
 
                     if (common.Count > 0 && !common.Contains(x.item.ActionId))
                         return false;
@@ -77,14 +83,6 @@ public class MountsWidget : Widget {
     }
 
     private void DrawHeader() {
-        ImGui.Text($"{Language.MountTitle} (unlocked)");
-        ImGui.SameLine();
-        ImGuiUtil.HelpMarker("""
-        Click on icon to execute (broadcast)
-        Right click to copy command
-        """);
-
-        ImGui.Spacing();
         if (ImGuiUtil.IconButton(FontAwesomeIcon.Sync, $"##MountReloadDataBtn", "Reload")) {
             ReloadData();
         }
@@ -92,10 +90,10 @@ public class MountsWidget : Widget {
         ImGui.SameLine();
         if (ImGuiUtil.IconButtonStyled(
             FontAwesomeIcon.SatelliteDish,
-            Context.Plugin.IpcProvider.CommonMounts.Count > 0 ? ImGuiUtil.IconButtonStyle.Success : ImGuiUtil.IconButtonStyle.Danger,
+            IpcProvider.CommonMounts.Count > 0 ? ImGuiUtil.IconButtonStyle.Success : ImGuiUtil.IconButtonStyle.Danger,
             "##MountSyncPeersBtn",
             "Request peers unlocked data (emotes, facewear, fashion, items, minions, mounts)")) {
-            Context.Plugin.IpcProvider.RequestUnlockedState();
+            IpcProvider.RequestUnlockedState();
         }
 
         ImGui.SameLine();
@@ -110,15 +108,15 @@ public class MountsWidget : Widget {
         ImGui.SameLine();
         ImGui.Text("Size:");
         ImGui.SameLine();
-        int mountIconSize = (int)Context.Plugin.Config.ActionIconSize;
+        int mountIconSize = (int)Config.ActionIconSize;
         ImGui.SetNextItemWidth(70 * ImGuiHelpers.GlobalScale);
         if (ImGui.DragInt("##MountIconSize", ref mountIconSize, 1, 20, 150)) {
-            Context.Plugin.Config.ActionIconSize = Math.Clamp(mountIconSize, 20, 150);
-            Context.Plugin.IpcProvider.SyncConfiguration();
+            Config.ActionIconSize = Math.Clamp(mountIconSize, 20, 150);
+            IpcProvider.SyncConfiguration();
         }
         if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) {
-            Context.Plugin.Config.ActionIconSize = 48;
-            Context.Plugin.IpcProvider.SyncConfiguration();
+            Config.ActionIconSize = 48;
+            IpcProvider.SyncConfiguration();
         }
         ImGuiUtil.ToolTip("Icon size (drag or double-click to type)");
 
@@ -126,7 +124,7 @@ public class MountsWidget : Widget {
         var unmount = GeneralActionHelper.GetExecutableAction(23);
         DalamudApi.TextureProvider.DrawIcon(unmount.IconId, ImGuiHelpers.ScaledVector2(30, 30));
         if (ImGui.IsItemClicked()) {
-            Context.Plugin.IpcProvider.ExecuteGeneralActionCommand(unmount.ActionId);
+            IpcProvider.ExecuteGeneralActionCommand(unmount.ActionId);
         }
         ImGuiUtil.ToolTip($"{Language.ClickToExecute} (unmount)");
 
@@ -155,7 +153,7 @@ public class MountsWidget : Widget {
 
 
     public void DrawMountGird() {
-        float iconSize = Context.Plugin.Config.ActionIconSize * ImGuiHelpers.GlobalScale;
+        float iconSize = Config.ActionIconSize * ImGuiHelpers.GlobalScale;
 
         if (ImGui.BeginTable("##MountTable", 1, ImGuiTableFlags.Resizable)) {
             ImGui.TableSetupColumn("Icons", ImGuiTableColumnFlags.WidthStretch);
@@ -199,7 +197,7 @@ public class MountsWidget : Widget {
                 ImGui.SetClipboardText(mount.TextCommand);
                 DalamudApi.ShowNotification(Language.ClipboardCopyMessage, NotificationType.Info, 5000);
             } else if (ImGui.IsItemClicked(ImGuiMouseButton.Left)) {
-                Context.Plugin.IpcProvider.ExecuteTextCommand(mount.TextCommand);
+                IpcProvider.ExecuteTextCommand(mount.TextCommand);
             }
         }, columns, lineHeight);
     }

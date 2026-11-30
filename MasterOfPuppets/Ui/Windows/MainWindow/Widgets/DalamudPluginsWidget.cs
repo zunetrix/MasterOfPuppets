@@ -14,12 +14,12 @@ using MasterOfPuppets.Resources;
 using MasterOfPuppets.Util;
 using MasterOfPuppets.Util.ImGuiExt;
 
+using MasterOfPuppets.Ipc;
+
 namespace MasterOfPuppets;
 
 public sealed class DalamudPluginsWidget : Widget
 {
-    public override string Title => "Plugins";
-    public override FontAwesomeIcon Icon => FontAwesomeIcon.PuzzlePiece;
 
     // plugin state changes asynchronously after enable/disable, so refresh the list periodically
     private const long RefreshIntervalMs = 1000;
@@ -32,8 +32,10 @@ public sealed class DalamudPluginsWidget : Widget
     private float _pluginBroadcastDelaySeconds = 0f;
     private bool _broadcastMode = false;
 
-    public DalamudPluginsWidget(WidgetContext ctx) : base(ctx)
-    {
+    private IpcProvider IpcProvider { get; }
+
+    internal DalamudPluginsWidget(IpcProvider ipcProvider) {
+        IpcProvider = ipcProvider;
     }
 
     public override void OnShow()
@@ -139,7 +141,7 @@ public sealed class DalamudPluginsWidget : Widget
         ImGui.SameLine();
         if (ImGuiUtil.IconButtonStyled(FontAwesomeIcon.SatelliteDish, ImGuiUtil.IconButtonStyle.Warning, "##PluginsFixLoadErrorBroadcastBtn", "Fix Plugin Load Error on all clients"))
         {
-            Context.Plugin.IpcProvider.ExecuteTextCommand("/mop plugin fixload");
+            IpcProvider.ExecuteTextCommand("/mop plugin fixload");
         }
 
         ImGui.SameLine();
@@ -189,7 +191,7 @@ public sealed class DalamudPluginsWidget : Widget
             {
                 if (_broadcastMode)
                 {
-                    Context.Plugin.IpcProvider.ExecuteTextCommand("/mop plugin checkupdate");
+                    IpcProvider.ExecuteTextCommand("/mop plugin checkupdate");
                 }
                 else
                 {
@@ -289,7 +291,7 @@ public sealed class DalamudPluginsWidget : Widget
             {
                 if (_broadcastMode)
                 {
-                    Context.Plugin.IpcProvider.ExecutePluginCommandStaggered(command, BroadcastDelayMs);
+                    IpcProvider.ExecutePluginCommandStaggered(command, BroadcastDelayMs);
                     DalamudApi.ShowNotification($"{label} broadcast to all clients", NotificationType.Info, 3000);
                 }
                 else

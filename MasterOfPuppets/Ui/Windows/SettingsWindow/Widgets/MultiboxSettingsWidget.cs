@@ -13,18 +13,16 @@ using MasterOfPuppets.Util.ImGuiExt;
 namespace MasterOfPuppets;
 
 public class MultiboxSettingsWidget : Widget {
-    public override string Title => "Multibox";
-    public override FontAwesomeIcon Icon => FontAwesomeIcon.Clone;
-
     private float _cameraYOffset = GameCameraManager.MaxYOffset;
     private string _vfxPathInput = string.Empty;
 
-    public MultiboxSettingsWidget(WidgetContext ctx) : base(ctx) {
+    private Plugin Plugin { get; }
+
+    internal MultiboxSettingsWidget(Plugin plugin) {
+        Plugin = plugin;
     }
 
     public override void Draw() {
-        var Plugin = Context.Plugin;
-
         using (ImGuiGroupPanel.BeginGroupPanel("Multibox")) {
             var multiboxEnabled = Plugin.Config.MultiboxEnabled;
             if (ImGui.Checkbox("Enable Multibox (Remove client mutex on startup)", ref multiboxEnabled)) {
@@ -130,7 +128,7 @@ public class MultiboxSettingsWidget : Widget {
             ImGuiUtil.HelpMarker("When enabled, dialogs for party invites are automatically confirmed. Per-character toggle available in Characters window.");
             ImGui.SameLine();
             if (ImGuiUtil.IconButton(FontAwesomeIcon.Users, "##ShowCharactersBtnParty", Language.ShowCharactersBtn))
-                Plugin.Ui.CharactersWindow.Toggle();
+                Plugin.Windows.OpenPage(Pages.Characters);
 
             using (ImRaii.PushIndent()) {
                 var onlyFromCharacters = Plugin.Config.AutoAcceptPartyInviteOnlyFromCharacters;
@@ -152,7 +150,7 @@ public class MultiboxSettingsWidget : Widget {
             ImGuiUtil.HelpMarker("When enabled, dialogs for teleport requests are automatically confirmed. Per-character toggle available in Characters window.");
             ImGui.SameLine();
             if (ImGuiUtil.IconButton(FontAwesomeIcon.Users, "##ShowCharactersBtnTP", Language.ShowCharactersBtn))
-                Plugin.Ui.CharactersWindow.Toggle();
+                Plugin.Windows.OpenPage(Pages.Characters);
         }
 
         DrawPreferredMountGroup(Plugin);

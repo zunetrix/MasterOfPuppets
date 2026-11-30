@@ -21,7 +21,7 @@ public class Plugin : IDalamudPlugin {
     internal static string Name => "Master Of Puppets";
 
     internal Configuration Config { get; }
-    internal PluginUi Ui { get; }
+    internal WindowManager Windows { get; }
     internal PluginCommandManager PluginCommandManager { get; }
     internal IpcProvider IpcProvider { get; }
     internal ChatWatcher ChatWatcher { get; }
@@ -65,7 +65,7 @@ public class Plugin : IDalamudPlugin {
         Config.Migrate();
         GameCameraManager.Initialize();
 
-        Ui = new PluginUi(this);
+        Windows = new WindowManager(this);
         // Dalamud.Utility.Util.IsWine()
         var platform = Dalamud.Utility.Util.GetHostPlatform();
         IIpcTransport ipcTransport =
@@ -101,13 +101,13 @@ public class Plugin : IDalamudPlugin {
 
         DalamudApi.ClientState.Login += OnLogin;
         DalamudApi.ClientState.Logout += OnLogout;
-        DalamudApi.PluginInterface.UiBuilder.Draw += Ui.Draw;
-        DalamudApi.PluginInterface.UiBuilder.OpenConfigUi += Ui.SettingsWindow.Toggle;
-        DalamudApi.PluginInterface.UiBuilder.OpenMainUi += Ui.MainWindow.Toggle;
+        DalamudApi.PluginInterface.UiBuilder.Draw += Windows.Draw;
+        DalamudApi.PluginInterface.UiBuilder.OpenConfigUi += ToggleSettingsUi;
+        DalamudApi.PluginInterface.UiBuilder.OpenMainUi += ToggleMainUi;
         DalamudApi.Framework.Update += OnFrameworkUpdate;
 
         if (Config.OpenOnStartup) {
-            Ui.MainWindow.IsOpen = true;
+            Windows.Open<MainWindow>(focus: false);
         }
 
         if (AutoLoginPlanner.HasEnabledCandidates(Config.Characters) && !DalamudApi.ClientState.IsLoggedIn) {
@@ -152,12 +152,15 @@ public class Plugin : IDalamudPlugin {
         MovementManager.StopMove();
     }
 
+    private void ToggleMainUi() => Windows.Toggle<MainWindow>();
+    private void ToggleSettingsUi() => Windows.TogglePage(Pages.Settings);
+
     private void OnLogin() {
         AutoLoginManager.Stop();
         IpcProvider.SendCharacterDataNow();
 
         if (Config.OpenOnLogin) {
-            Ui.MainWindow.IsOpen = true;
+            Windows.Open<MainWindow>(focus: false);
         }
 
         // if (Config.ApplyGameSettingsProfileOnLogin && !string.IsNullOrWhiteSpace(Config.LoginGameSettingsProfile)) {
@@ -180,7 +183,7 @@ public class Plugin : IDalamudPlugin {
 
     private void OnLogout(int type, int code) {
         IpcProvider.BroadcastPeerDisconnected();
-        Ui.MainWindow.IsOpen = false;
+        Windows.Close<MainWindow>();
 
         // block-all also redirects the title/lobby VFX and slows down the next login; the login macro can turn it back on
         if (GameVfxManager.Enabled) GameVfxManager.SetBlocking(false);
@@ -257,9 +260,9 @@ public class Plugin : IDalamudPlugin {
     }
 
     public void Dispose() {
-        DalamudApi.PluginInterface.UiBuilder.OpenConfigUi -= Ui.SettingsWindow.Toggle;
-        DalamudApi.PluginInterface.UiBuilder.OpenMainUi -= Ui.MainWindow.Toggle;
-        DalamudApi.PluginInterface.UiBuilder.Draw -= Ui.Draw;
+        DalamudApi.PluginInterface.UiBuilder.OpenConfigUi -= ToggleSettingsUi;
+        DalamudApi.PluginInterface.UiBuilder.OpenMainUi -= ToggleMainUi;
+        DalamudApi.PluginInterface.UiBuilder.Draw -= Windows.Draw;
         DalamudApi.ClientState.Logout -= OnLogout;
         DalamudApi.ClientState.Login -= OnLogin;
         DalamudApi.PluginInterface.LanguageChanged -= OnLanguageChange;
@@ -286,6 +289,6 @@ public class Plugin : IDalamudPlugin {
         TunnelService?.Dispose();
         RemoteControlServer?.Dispose();
         RemoteControlClient?.Dispose();
-        Ui.Dispose();
+        Windows.Dispose();
     }
 }

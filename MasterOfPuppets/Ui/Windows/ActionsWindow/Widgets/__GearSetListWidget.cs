@@ -13,11 +13,11 @@ using MasterOfPuppets.Extensions.Dalamud;
 using MasterOfPuppets.Resources;
 using MasterOfPuppets.Util.ImGuiExt;
 
+using MasterOfPuppets.Ipc;
+
 namespace MasterOfPuppets.Actions;
 
 public class GearSetListWidget : Widget {
-    public override string Title => "Gear Set";
-    public override FontAwesomeIcon Icon => FontAwesomeIcon.Briefcase;
     private readonly List<ExecutableAction> UnlockedActions = new();
     private string _searchString = string.Empty;
     private readonly List<int> ListSearchedIndexes = new();
@@ -25,7 +25,10 @@ public class GearSetListWidget : Widget {
     private string _gersetName = string.Empty;
     private bool _openRenamePopup = false;
 
-    public GearSetListWidget(WidgetContext ctx) : base(ctx) {
+    private IpcProvider IpcProvider { get; }
+
+    internal GearSetListWidget(IpcProvider ipcProvider) {
+        IpcProvider = ipcProvider;
     }
 
     public override void OnShow() {
@@ -147,7 +150,7 @@ public class GearSetListWidget : Widget {
                         int offset = gearsetId - originalIndex;
                         if (offset != 0 && originalIndex + offset >= 0) {
                             if (originalIndex < 0 || gearsetId < 0) return;
-                            Context.Plugin.IpcProvider.ReorderGearset(originalIndex, gearsetId);
+                            IpcProvider.ReorderGearset(originalIndex, gearsetId);
                         }
                     }
                 }
@@ -164,12 +167,12 @@ public class GearSetListWidget : Widget {
 
         ImGui.SameLine();
         if (ImGuiUtil.IconButtonStyled(FontAwesomeIcon.Play, ImGuiUtil.IconButtonStyle.Success, $"##EquipGearsetLocal_{gearsetId}", "Equip Gearset Locally")) {
-            Context.Plugin.IpcProvider.ExecuteTextCommand(gearset.TextCommand);
+            IpcProvider.ExecuteTextCommand(gearset.TextCommand);
         }
 
         ImGui.SameLine();
         if (ImGuiUtil.IconButton(FontAwesomeIcon.Briefcase, $"##EquipGearsetInventory_{gearsetId}", "Broadcast Equip Gearset From Inventory")) {
-            Context.Plugin.IpcProvider.ChangeGearset(gearsetId);
+            IpcProvider.ChangeGearset(gearsetId);
         }
         ImGuiUtil.ToolTip("""
         Try equip gearset from inventory
@@ -179,7 +182,7 @@ public class GearSetListWidget : Widget {
 
         ImGui.SameLine();
         if (ImGuiUtil.IconButtonStyled(FontAwesomeIcon.BroadcastTower, ImGuiUtil.IconButtonStyle.Success, $"##EquipGearsetBroadcast_{gearsetId}", "Broadcast Equip Gearset")) {
-            Context.Plugin.IpcProvider.ExecuteTextCommand($"/mopbr {gearset.TextCommand}");
+            IpcProvider.ExecuteTextCommand($"/mopbr {gearset.TextCommand}");
         }
 
         ImGui.PopID();
@@ -206,7 +209,7 @@ public class GearSetListWidget : Widget {
     }
 
     private void RenameGearset(int gearsetId, string gersetNewName) {
-        Context.Plugin.IpcProvider.RenameGearset(gearsetId, gersetNewName);
+        IpcProvider.RenameGearset(gearsetId, gersetNewName);
     }
 
     private void DrawGearSetTable(float iconSize = 30) {

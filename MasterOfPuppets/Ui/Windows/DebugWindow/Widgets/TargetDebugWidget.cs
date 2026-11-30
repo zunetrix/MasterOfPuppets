@@ -1,13 +1,16 @@
 using Dalamud.Bindings.ImGui;
 
+using MasterOfPuppets.Ipc;
+
 namespace MasterOfPuppets.Debug;
 
 public sealed class TargetDebugWidget : Widget {
-    public override string Title => "Target";
-
     private static string _targetName = string.Empty;
 
-    public TargetDebugWidget(WidgetContext ctx) : base(ctx) {
+    private IpcProvider IpcProvider { get; }
+
+    internal TargetDebugWidget(IpcProvider ipcProvider) {
+        IpcProvider = ipcProvider;
     }
 
     public override void Draw() {
@@ -23,11 +26,11 @@ public sealed class TargetDebugWidget : Widget {
         }
 
         if (ImGui.Button("Target Clear Broadcast")) {
-            Context.Plugin.IpcProvider.ExecuteTargetClear();
+            IpcProvider.ExecuteTargetClear();
         }
 
         if (ImGui.Button("Target My Target")) {
-            Context.Plugin.IpcProvider.ExecuteTargetMyTarget();
+            IpcProvider.ExecuteTargetMyTarget();
         }
 
         if (ImGui.Button("Target My Minion")) {

@@ -13,14 +13,15 @@ using MasterOfPuppets.Util.ImGuiExt;
 namespace MasterOfPuppets.Debug;
 
 public sealed class GameUiDebugWidget : Widget {
-    public override string Title => "Game Ui Debug";
-
     private bool _enableCamHack = false;
     private bool _showWorldMark = false;
     private float _cameraYOffset = 10000;
     private bool _disableRendering = false;
 
-    public GameUiDebugWidget(WidgetContext ctx) : base(ctx) {
+    private GameRenderManager GameRenderManager { get; }
+
+    internal GameUiDebugWidget(GameRenderManager gameRenderManager) {
+        GameRenderManager = gameRenderManager;
     }
 
     //TODO: create a world drawer to render markers on main Draw before windows system
@@ -58,7 +59,7 @@ public sealed class GameUiDebugWidget : Widget {
 
         using (ImGuiGroupPanel.BeginGroupPanel("Render")) {
             if (ImGui.Checkbox("Disable Rendering", ref _disableRendering)) {
-                Context.Plugin.GameRenderManager.DisableRendering(_disableRendering);
+                GameRenderManager.DisableRendering(_disableRendering);
             }
         }
     }

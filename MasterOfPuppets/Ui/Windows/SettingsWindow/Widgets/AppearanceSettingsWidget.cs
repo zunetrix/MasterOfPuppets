@@ -20,9 +20,6 @@ namespace MasterOfPuppets;
 /// colors without an override show the Dalamud style and the reset button removes the override.
 /// </summary>
 public class AppearanceSettingsWidget : Widget {
-    public override string Title => "Appearance";
-    public override FontAwesomeIcon Icon => FontAwesomeIcon.PaintBrush;
-
     private static readonly (string Title, ImGuiCol[] Colors)[] ColorGroups = [
         ("Texts & Highlights", [ImGuiCol.Text, ImGuiCol.TextDisabled, ImGuiCol.TextSelectedBg]),
         ("Windows & Panels", [
@@ -62,9 +59,11 @@ public class AppearanceSettingsWidget : Widget {
     private string _editingName = string.Empty;
     private string? _editingId;
 
-    public AppearanceSettingsWidget(WidgetContext ctx) : base(ctx) { }
+    private Plugin Plugin { get; }
 
-    private Plugin Plugin => Context.Plugin;
+    internal AppearanceSettingsWidget(Plugin plugin) {
+        Plugin = plugin;
+    }
 
     public override void Draw() {
         using (ImGuiGroupPanel.BeginGroupPanel("Theme")) {

@@ -13,11 +13,12 @@ using MasterOfPuppets.Extensions.Dalamud;
 using MasterOfPuppets.Resources;
 using MasterOfPuppets.Util.ImGuiExt;
 
+using MasterOfPuppets.Ipc;
+
 namespace MasterOfPuppets.Actions;
 
 public sealed class EmotesWidget : Widget {
-    public override string Title => "Emotes";
-    public override FontAwesomeIcon Icon => FontAwesomeIcon.SmileWink;
+    public override string? Subtitle => "Click an icon to broadcast it, right-click to copy the command";
 
     private readonly List<ExecutableAction> UnlockedActions = new();
     private string _searchString = string.Empty;
@@ -27,7 +28,12 @@ public sealed class EmotesWidget : Widget {
     private bool _showInternalEmotes = true;
     private bool _filterCommonItems = false;
 
-    public EmotesWidget(WidgetContext ctx) : base(ctx) {
+    private IpcProvider IpcProvider { get; }
+    private Configuration Config { get; }
+
+    internal EmotesWidget(IpcProvider ipcProvider, Configuration config) {
+        IpcProvider = ipcProvider;
+        Config = config;
     }
 
     public override void OnShow() {
@@ -81,7 +87,7 @@ public sealed class EmotesWidget : Widget {
                     // Filter to emotes all peers have in common (using new global unlocked state).
                     // Internal emotes are hardcoded and always available on every client - skip them.
                     if (_filterCommonItems && !isInternalEmote) {
-                        var common = Context.Plugin.IpcProvider.CommonEmotes;
+                        var common = IpcProvider.CommonEmotes;
                         if (common.Count > 0 && !common.Contains(x.item.ActionId))
                             return false;
                     }
@@ -96,14 +102,6 @@ public sealed class EmotesWidget : Widget {
     }
 
     private void DrawHeader() {
-        ImGui.Text($"{Language.EmotesTitle} (unlocked)");
-        ImGui.SameLine();
-        ImGuiUtil.HelpMarker("""
-        Click on icon to execute (broadcast)
-        Right click to copy command
-        """);
-
-        ImGui.Spacing();
         if (ImGuiUtil.IconButton(FontAwesomeIcon.Sync, $"##EmotesReloadDataBtn", "Reload")) {
             ReloadData();
         }
@@ -111,10 +109,10 @@ public sealed class EmotesWidget : Widget {
         ImGui.SameLine();
         if (ImGuiUtil.IconButtonStyled(
             FontAwesomeIcon.SatelliteDish,
-            Context.Plugin.IpcProvider.CommonEmotes.Count > 0 ? ImGuiUtil.IconButtonStyle.Success : ImGuiUtil.IconButtonStyle.Danger,
+            IpcProvider.CommonEmotes.Count > 0 ? ImGuiUtil.IconButtonStyle.Success : ImGuiUtil.IconButtonStyle.Danger,
             "##EmotesSyncPeersBtn",
             "Request peers unlocked data (emotes, facewear, fashion, items, minions, mounts)")) {
-            Context.Plugin.IpcProvider.RequestUnlockedState();
+            IpcProvider.RequestUnlockedState();
         }
 
         ImGui.SameLine();
@@ -129,15 +127,15 @@ public sealed class EmotesWidget : Widget {
         ImGui.SameLine();
         ImGui.Text("Size:");
         ImGui.SameLine();
-        int emoteIconSize = (int)Context.Plugin.Config.ActionIconSize;
+        int emoteIconSize = (int)Config.ActionIconSize;
         ImGui.SetNextItemWidth(70 * ImGuiHelpers.GlobalScale);
         if (ImGui.DragInt("##EmoteIconSize", ref emoteIconSize, 1, 20, 150)) {
-            Context.Plugin.Config.ActionIconSize = Math.Clamp(emoteIconSize, 20, 150);
-            Context.Plugin.IpcProvider.SyncConfiguration();
+            Config.ActionIconSize = Math.Clamp(emoteIconSize, 20, 150);
+            IpcProvider.SyncConfiguration();
         }
         if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) {
-            Context.Plugin.Config.ActionIconSize = 48;
-            Context.Plugin.IpcProvider.SyncConfiguration();
+            Config.ActionIconSize = 48;
+            IpcProvider.SyncConfiguration();
         }
         ImGuiUtil.ToolTip("Icon size (drag or double-click to type)");
 
@@ -177,7 +175,7 @@ public sealed class EmotesWidget : Widget {
     }
 
     public void DrawEmoteGird() {
-        float iconSize = Context.Plugin.Config.ActionIconSize * ImGuiHelpers.GlobalScale;
+        float iconSize = Config.ActionIconSize * ImGuiHelpers.GlobalScale;
 
         if (ImGui.BeginTable("##EmoteTable", 1, ImGuiTableFlags.Resizable)) {
             ImGui.TableSetupColumn("Icons", ImGuiTableColumnFlags.WidthStretch);
@@ -220,7 +218,7 @@ public sealed class EmotesWidget : Widget {
                 ImGui.SetClipboardText(emote.TextCommand);
                 DalamudApi.ShowNotification(Language.ClipboardCopyMessage, NotificationType.Info, 5000);
             } else if (ImGui.IsItemClicked(ImGuiMouseButton.Left)) {
-                Context.Plugin.IpcProvider.ExecuteTextCommand(emote.TextCommand);
+                IpcProvider.ExecuteTextCommand(emote.TextCommand);
             }
         }, columns, lineHeight);
     }

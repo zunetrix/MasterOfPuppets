@@ -8,16 +8,13 @@ using Dalamud.Interface.Utility.Raii;
 namespace MasterOfPuppets.Debug;
 
 public sealed class DragAndDropDebugWidget : Widget {
-    public override string Title => "Drag And Drop";
-
     private int? DragDropSelection;
     private readonly List<string> _items = Enumerable
         .Range(1, 10)
         .Select(i => $"Item {i}")
         .ToList();
 
-    public DragAndDropDebugWidget(WidgetContext ctx) : base(ctx) {
-    }
+    internal DragAndDropDebugWidget() { }
 
     public override void Draw() {
         ImGui.Text($"DND CS Payload Context");

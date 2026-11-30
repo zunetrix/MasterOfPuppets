@@ -1,12 +1,14 @@
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Utility;
+using Dalamud.Interface.Utility.Raii;
 using Dalamud.Interface.Windowing;
 
-using MasterOfPuppets.Actions;
+using MasterOfPuppets.Debug;
 using MasterOfPuppets.Util;
 using MasterOfPuppets.Util.ImGuiExt;
 
@@ -14,38 +16,30 @@ namespace MasterOfPuppets;
 
 public partial class MainWindow : ThemedWindow {
     private Plugin Plugin { get; }
-    private PluginUi Ui { get; }
+    private WindowManager Windows { get; }
 
     private static readonly Version Version = typeof(MainWindow).Assembly.GetName().Version;
 
-    private string _selectedSection = "Commands";
-    private string _sidebarSearch = string.Empty;
-    private bool _sidebarCollapsed = false;
-    private float _sidebarWidth = 200f;
+    private string _selectedSection = Pages.Commands;
+    private readonly SidebarNav _nav = new("MainWindow", 200f);
+    private readonly List<SidebarNav.Item> _navItems = new();
 
-    // Widget system for action sections
-    private readonly WidgetContext _widgetContext;
-    private readonly WidgetManager _widgetManager = new();
+    // one page per MainMenuRegistry entry (same ids)
+    private readonly WidgetManager _widgetManager;
 
-    internal MainWindow(Plugin plugin, PluginUi ui) : base($"{Plugin.Name} {Version}###MopMainWindow") {
+    internal MainWindow(Plugin plugin, WindowManager windows) : base($"{Plugin.Name} {Version}###MopMainWindow") {
         Plugin = plugin;
-        Ui = ui;
+        Windows = windows;
 
         Size = ImGuiHelpers.ScaledVector2(750, 500);
         SizeCondition = ImGuiCond.FirstUseEver;
 
-        _widgetContext = new WidgetContext(plugin);
-
-        // Register action widgets in sidebar order
-        _widgetManager.Add(() => new EmotesWidget(_widgetContext));              // idx 0 → Emotes
-        _widgetManager.Add(() => new MountsWidget(_widgetContext));              // idx 1 → Mounts
-        _widgetManager.Add(() => new MinionsWidget(_widgetContext));             // idx 2 → Minions
-        _widgetManager.Add(() => new FacewearWidget(_widgetContext));            // idx 3 → Facewear
-        _widgetManager.Add(() => new FashionAccessoriesWidget(_widgetContext));  // idx 4 → FashionAccessories
-        _widgetManager.Add(() => new ItemsWidget(_widgetContext));               // idx 5 → Items
-        _widgetManager.Add(() => new GearSetWidget(_widgetContext));             // idx 6 → GearSets
-        _widgetManager.Add(() => new DalamudPluginsWidget(_widgetContext));             // idx 7 → Plugins
-        // _widgetManager.Add(() => new GearSetListWidget(_widgetContext));         // idx 7 → GearSetList
+        _widgetManager = new WidgetManager(nameof(MainWindow), windows);
+        foreach (var def in MainMenuRegistry.AllItems) {
+            var create = def.Create;
+            _widgetManager.Add(def.Id, def.Label, def.Icon, () => create(plugin, windows), def.WindowSize);
+        }
+        windows.SetPageHandler(ShowPage);
 
         UpdateWindowConfig();
     }
@@ -58,39 +52,60 @@ public partial class MainWindow : ThemedWindow {
         base.PreDraw();
     }
 
+    public override void OnClose() {
+        _widgetManager.HideCurrent();
+        base.OnClose();
+    }
+
     public override void Draw() {
         DrawSidebar();
-        ImGui.SameLine();
-        DrawSidebarSplitter();
-        ImGui.SameLine();
         DrawContent();
     }
 
     private void DrawContent() {
-        ImGui.BeginChild("##MopHubContent", new Vector2(0, -1), false);
+        using var content = ImRaii.Child("##MopHubContent", new Vector2(0, -1), false);
+        if (!content) return;
 
-        if (MainMenuRegistry.TryGetDef(_selectedSection, out var def) && def.Kind == MenuItemKind.View) {
-            if (def.WidgetIndex.HasValue) {
-                _widgetManager.Show(def.WidgetIndex.Value);
-                _widgetManager.Draw();
-            } else {
-                switch (def.Id) {
-                    case "Commands": DrawCommandsSection(); break;
-                    case "Teleport": DrawTeleportSection(); break;
-                }
-            }
+        if (_widgetManager.Show(_selectedSection))
+            _widgetManager.DrawCurrent();
+    }
+
+    /// <summary>
+    /// <see cref="WindowManager.OpenPage"/> / <see cref="WindowManager.TogglePage"/>: a detached page (or one hidden from the
+    /// menu) opens in its own window, any other selects it in this window.
+    /// </summary>
+    private bool ShowPage(string pageId, bool toggle) {
+        var entry = _widgetManager.Find(pageId);
+        if (entry == null)
+            return false;
+
+        var inMenu = Plugin.Config.MainMenuItems.Exists(i => i.Enabled && i.Id.Equals(pageId, StringComparison.OrdinalIgnoreCase));
+        if (_widgetManager.IsDetached(entry) || !inMenu) {
+            if (toggle && _widgetManager.IsWindowOpen(entry))
+                _widgetManager.CloseWindow(entry);
+            else
+                _widgetManager.OpenWindow(entry);
+            return true;
         }
 
-        ImGui.EndChild();
+        if (toggle && IsOpen && _selectedSection.Equals(pageId, StringComparison.OrdinalIgnoreCase)) {
+            IsOpen = false;
+            return true;
+        }
+
+        SelectSection(pageId);
+        IsOpen = true;
+        BringToFront();
+        return true;
     }
 
     private void EnsureValidSelectedSection() {
         var items = Plugin.Config.MainMenuItems;
         var currentItem = items.Find(i => i.Id.Equals(_selectedSection, StringComparison.OrdinalIgnoreCase));
         if (currentItem == null || !currentItem.Enabled) {
-            var firstEnabledView = items.Find(i => i.Enabled && MainMenuRegistry.TryGetDef(i.Id, out var d) && d.Kind == MenuItemKind.View);
-            if (firstEnabledView != null) {
-                SelectSection(firstEnabledView.Id);
+            var firstEnabled = items.Find(i => i.Enabled && MainMenuRegistry.TryGetDef(i.Id, out _));
+            if (firstEnabled != null) {
+                SelectSection(firstEnabled.Id);
             }
         }
     }
@@ -104,7 +119,7 @@ public partial class MainWindow : ThemedWindow {
                 AvailableClickthrough = false,
                 Icon = FontAwesomeIcon.Cog,
                 ShowTooltip = () => ImGuiUtil.ToolTip("Settings"),
-                Click = _ => Ui.SettingsWindow.Toggle()
+                Click = _ => Windows.OpenPage(Pages.Settings)
             });
 
             TitleBarButtons.Add(new TitleBarButton() {
@@ -121,7 +136,7 @@ public partial class MainWindow : ThemedWindow {
                 Icon = FontAwesomeIcon.Bug,
                 IconColor = Style.Colors.Green,
                 ShowTooltip = () => ImGuiUtil.ToolTip("Debug"),
-                Click = _ => Ui.DebugWindow.Toggle()
+                Click = _ => Windows.Toggle<DebugWindow>()
             });
 #endif
         }

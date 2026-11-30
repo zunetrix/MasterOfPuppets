@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 
 using Dalamud.Bindings.ImGui;
-using Dalamud.Interface;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
@@ -12,17 +11,16 @@ using MasterOfPuppets.Util.ImGuiExt;
 namespace MasterOfPuppets;
 
 public class CommandsSettingsWidget : Widget {
-    public override string Title => "Commands";
-    public override FontAwesomeIcon Icon => FontAwesomeIcon.Terminal;
-
     // commandKey → { defaultAlias → current input text }
     private readonly Dictionary<string, Dictionary<string, string>> _aliasInputs = new();
 
-    public CommandsSettingsWidget(WidgetContext ctx) : base(ctx) {
+    private Plugin Plugin { get; }
+
+    internal CommandsSettingsWidget(Plugin plugin) {
+        Plugin = plugin;
     }
 
     public override void OnShow() {
-        var Plugin = Context.Plugin;
         foreach (var def in PluginCommandManager.Definitions) {
             _aliasInputs[def.Key] = new();
             foreach (var alias in def.DefaultAliases) {
@@ -34,8 +32,6 @@ public class CommandsSettingsWidget : Widget {
     }
 
     public override void Draw() {
-        var Plugin = Context.Plugin;
-
         ImGui.TextWrapped("Enable and rename aliases for built-in commands");
         ImGuiUtil.HelpMarker("Example: enable '/br' as alias for '/mopbr', or rename it to '/broadcast'");
 

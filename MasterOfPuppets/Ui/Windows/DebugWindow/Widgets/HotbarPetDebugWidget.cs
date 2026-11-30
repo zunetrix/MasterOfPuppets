@@ -11,10 +11,7 @@ using MasterOfPuppets.Util.ImGuiExt;
 namespace MasterOfPuppets.Debug;
 
 public sealed class HotbarPetDebugWidget : Widget {
-    public override string Title => "Hotbar Pet";
-
-    public HotbarPetDebugWidget(WidgetContext ctx) : base(ctx) {
-    }
+    internal HotbarPetDebugWidget() { }
 
     public unsafe override void Draw() {
 

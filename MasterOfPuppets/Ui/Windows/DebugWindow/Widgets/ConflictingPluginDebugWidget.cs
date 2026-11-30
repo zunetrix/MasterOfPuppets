@@ -7,10 +7,7 @@ using MasterOfPuppets.Util.ImGuiExt;
 namespace MasterOfPuppets.Debug;
 
 public sealed class ConflictingPluginDebugWidget : Widget {
-    public override string Title => "Conflicting Plugin";
-
-    public ConflictingPluginDebugWidget(WidgetContext ctx) : base(ctx) {
-    }
+    internal ConflictingPluginDebugWidget() { }
 
     public override void Draw() {
 

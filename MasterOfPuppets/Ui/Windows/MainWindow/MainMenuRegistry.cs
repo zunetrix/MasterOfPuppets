@@ -1,46 +1,68 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 
 using Dalamud.Interface;
 
+using MasterOfPuppets.Actions;
+
 namespace MasterOfPuppets;
 
-public enum MenuItemKind {
-    View,
-    Action
+/// <summary>Page ids of the main window, for <see cref="WindowManager.OpenPage"/> / <see cref="WindowManager.TogglePage"/>.</summary>
+public static class Pages {
+    public const string Macros = "Macros";
+    public const string Commands = "Commands";
+    public const string Teleport = "Teleport";
+    public const string Emotes = "Emotes";
+    public const string Mounts = "Mounts";
+    public const string Minions = "Minions";
+    public const string Facewear = "Facewear";
+    public const string FashionAccessories = "FashionAccessories";
+    public const string Items = "Items";
+    public const string GearSets = "GearSets";
+    public const string Characters = "Characters";
+    public const string Formation = "Formation";
+    public const string WindowLayout = "WindowLayout";
+    public const string GameSettings = "GameSettings";
+    public const string PeerMonitor = "PeerMonitor";
+    public const string XivLauncher = "XivLauncher";
+    public const string Plugins = "Plugins";
+    public const string Settings = "Settings";
+    public const string Help = "Help";
 }
 
-public record MainMenuItemDef(
+/// <summary>A main window page: menu entry plus how to create it.</summary>
+/// <param name="WindowSize">Initial size (unscaled) of its own window when detached.</param>
+internal record MainMenuItemDef(
     string Id,
     string Label,
     FontAwesomeIcon Icon,
-    MenuItemKind Kind,
-    int? WidgetIndex = null,
-    Action<PluginUi>? OnClick = null
+    Func<Plugin, WindowManager, Widget> Create,
+    Vector2? WindowSize = null
 );
 
-public static class MainMenuRegistry {
+internal static class MainMenuRegistry {
     public static readonly IReadOnlyList<MainMenuItemDef> AllItems = [
-        new("Macros", "Macros", FontAwesomeIcon.Scroll, MenuItemKind.Action, OnClick: ui => ui.MacroWindow.Toggle()),
-        new("Commands", "Commands", FontAwesomeIcon.Terminal, MenuItemKind.View),
-        new("Teleport", "Teleport", FontAwesomeIcon.MapMarkerAlt, MenuItemKind.View),
-        new("Emotes", "Emotes", FontAwesomeIcon.SmileWink, MenuItemKind.View, WidgetIndex: 0),
-        new("Mounts", "Mounts", FontAwesomeIcon.Horse, MenuItemKind.View, WidgetIndex: 1),
-        new("Minions", "Minions", FontAwesomeIcon.Cat, MenuItemKind.View, WidgetIndex: 2),
-        new("Facewear", "Facewear", FontAwesomeIcon.Glasses, MenuItemKind.View, WidgetIndex: 3),
-        new("FashionAccessories", "Fashion Accessories", FontAwesomeIcon.Umbrella, MenuItemKind.View, WidgetIndex: 4),
-        new("Items", "Items", FontAwesomeIcon.ShoppingBag, MenuItemKind.View, WidgetIndex: 5),
-        new("GearSets", "Gear Sets", FontAwesomeIcon.Tshirt, MenuItemKind.View, WidgetIndex: 6),
-        new("Characters", "Characters", FontAwesomeIcon.Users, MenuItemKind.Action, OnClick: ui => ui.CharactersWindow.Toggle()),
-        new("Formation", "Formation", FontAwesomeIcon.ArrowsDownToPeople, MenuItemKind.Action, OnClick: ui => ui.FormationWindow.Toggle()),
-        new("WindowLayout", "Windows Layout", FontAwesomeIcon.Display, MenuItemKind.Action, OnClick: ui => ui.WindowLayoutWindow.Toggle()),
-        new("GameSettings", "Game Settings Profile", FontAwesomeIcon.SlidersH, MenuItemKind.Action, OnClick: ui => ui.GameSettingsWindow.Toggle()),
-        new("PeerMonitor", "Peer Monitor", FontAwesomeIcon.UsersViewfinder, MenuItemKind.Action, OnClick: ui => ui.PeerMonitorWindow.Toggle()),
-        new("XivLauncher", "XIV Launcher", FontAwesomeIcon.Rocket, MenuItemKind.Action, OnClick: ui => ui.XivLauncherWindow.Toggle()),
-        new("Plugins", "Plugins", FontAwesomeIcon.PuzzlePiece, MenuItemKind.View, WidgetIndex: 7),
-        new("Settings", "Settings", FontAwesomeIcon.Cog, MenuItemKind.Action, OnClick: ui => ui.SettingsWindow.Toggle()),
-        new("Help", "Help", FontAwesomeIcon.QuestionCircle, MenuItemKind.Action, OnClick: ui => ui.HelpWindow.Toggle()),
+        new(Pages.Macros, "Macros", FontAwesomeIcon.Scroll, (p, w) => new MacrosWidget(p, w), new(600, 400)),
+        new(Pages.Commands, "Commands", FontAwesomeIcon.Terminal, (p, _) => new CommandsWidget(p)),
+        new(Pages.Teleport, "Teleport", FontAwesomeIcon.MapMarkerAlt, (p, _) => new TeleportWidget(p)),
+        new(Pages.Emotes, "Emotes", FontAwesomeIcon.SmileWink, (p, _) => new EmotesWidget(p.IpcProvider, p.Config)),
+        new(Pages.Mounts, "Mounts", FontAwesomeIcon.Horse, (p, _) => new MountsWidget(p.IpcProvider, p.Config)),
+        new(Pages.Minions, "Minions", FontAwesomeIcon.Cat, (p, _) => new MinionsWidget(p.IpcProvider, p.Config)),
+        new(Pages.Facewear, "Facewear", FontAwesomeIcon.Glasses, (p, _) => new FacewearWidget(p.IpcProvider, p.Config)),
+        new(Pages.FashionAccessories, "Fashion Accessories", FontAwesomeIcon.Umbrella, (p, _) => new FashionAccessoriesWidget(p.IpcProvider, p.Config)),
+        new(Pages.Items, "Items", FontAwesomeIcon.ShoppingBag, (p, _) => new ItemsWidget(p.IpcProvider, p.Config)),
+        new(Pages.GearSets, "Gear Sets", FontAwesomeIcon.Tshirt, (p, _) => new GearSetWidget(p)),
+        new(Pages.Characters, "Characters", FontAwesomeIcon.Users, (p, _) => new CharactersWidget(p), new(450, 400)),
+        new(Pages.Formation, "Formation", FontAwesomeIcon.ArrowsDownToPeople, (p, _) => new FormationWidget(p), new(960, 620)),
+        new(Pages.WindowLayout, "Windows Layout", FontAwesomeIcon.Display, (p, _) => new WindowLayoutWidget(p), new(960, 620)),
+        new(Pages.GameSettings, "Game Settings Profile", FontAwesomeIcon.SlidersH, (p, _) => new GameSettingsWidget(p), new(820, 580)),
+        new(Pages.PeerMonitor, "Peer Monitor", FontAwesomeIcon.UsersViewfinder, (p, _) => new PeerMonitorWidget(p), new(620, 300)),
+        new(Pages.XivLauncher, "XIV Launcher", FontAwesomeIcon.Rocket, (p, _) => new XivLauncherWidget(p), new(780, 560)),
+        new(Pages.Plugins, "Plugins", FontAwesomeIcon.PuzzlePiece, (p, _) => new DalamudPluginsWidget(p.IpcProvider)),
+        new(Pages.Settings, "Settings", FontAwesomeIcon.Cog, (p, _) => new SettingsWidget(p), new(650, 500)),
+        new(Pages.Help, "Help", FontAwesomeIcon.QuestionCircle, (p, _) => new HelpWidget(p), new(550, 450)),
     ];
 
     private static readonly Dictionary<string, MainMenuItemDef> _itemsById =
@@ -52,4 +74,3 @@ public static class MainMenuRegistry {
     public static List<MainMenuItemConfig> CreateDefaultConfigList() =>
         AllItems.Select(item => new MainMenuItemConfig { Id = item.Id, Enabled = true }).ToList();
 }
-

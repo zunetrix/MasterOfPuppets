@@ -14,18 +14,24 @@ using MasterOfPuppets.Extensions.Dalamud;
 using MasterOfPuppets.Resources;
 using MasterOfPuppets.Util.ImGuiExt;
 
+using MasterOfPuppets.Ipc;
+
 namespace MasterOfPuppets.Actions;
 
 public class FacewearWidget : Widget {
-    public override string Title => "Facewear";
-    public override FontAwesomeIcon Icon => FontAwesomeIcon.Glasses;
+    public override string? Subtitle => "Click an icon to broadcast it, right-click to copy the command";
 
     private readonly List<ExecutableAction> UnlockedActions = new();
     private string _searchString = string.Empty;
     private readonly List<int> ListSearchedIndexes = new();
     private bool _filterCommonItems = false;
 
-    public FacewearWidget(WidgetContext ctx) : base(ctx) {
+    private IpcProvider IpcProvider { get; }
+    private Configuration Config { get; }
+
+    internal FacewearWidget(IpcProvider ipcProvider, Configuration config) {
+        IpcProvider = ipcProvider;
+        Config = config;
     }
 
     public override void OnShow() {
@@ -65,7 +71,7 @@ public class FacewearWidget : Widget {
                     return false;
 
                 if (_filterCommonItems) {
-                    var common = Context.Plugin.IpcProvider.CommonFaceWear;
+                    var common = IpcProvider.CommonFaceWear;
 
                     if (common.Count > 0 && !common.Contains(x.item.ActionId))
                         return false;
@@ -78,14 +84,6 @@ public class FacewearWidget : Widget {
     }
 
     private void DrawHeader() {
-        ImGui.Text($"{Language.FacewearTitle} (unlocked)");
-        ImGui.SameLine();
-        ImGuiUtil.HelpMarker("""
-        Click on icon to execute (broadcast)
-        Right click to copy command
-        """);
-
-        ImGui.Spacing();
         if (ImGuiUtil.IconButton(FontAwesomeIcon.Sync, $"##FacewearReloadDataBtn", "Reload")) {
             ReloadData();
         }
@@ -93,10 +91,10 @@ public class FacewearWidget : Widget {
         ImGui.SameLine();
         if (ImGuiUtil.IconButtonStyled(
             FontAwesomeIcon.SatelliteDish,
-            Context.Plugin.IpcProvider.CommonFaceWear.Count > 0 ? ImGuiUtil.IconButtonStyle.Success : ImGuiUtil.IconButtonStyle.Danger,
+            IpcProvider.CommonFaceWear.Count > 0 ? ImGuiUtil.IconButtonStyle.Success : ImGuiUtil.IconButtonStyle.Danger,
             "##FacewearSyncPeersBtn",
             "Request peers unlocked data (emotes, facewear, fashion, items, minions, mounts)")) {
-            Context.Plugin.IpcProvider.RequestUnlockedState();
+            IpcProvider.RequestUnlockedState();
         }
 
         ImGui.SameLine();
@@ -111,21 +109,21 @@ public class FacewearWidget : Widget {
         ImGui.SameLine();
         ImGui.Text("Size:");
         ImGui.SameLine();
-        int facewearIconSize = (int)Context.Plugin.Config.ActionIconSize;
+        int facewearIconSize = (int)Config.ActionIconSize;
         ImGui.SetNextItemWidth(70 * ImGuiHelpers.GlobalScale);
         if (ImGui.DragInt("##FacewearIconSize", ref facewearIconSize, 1, 20, 150)) {
-            Context.Plugin.Config.ActionIconSize = Math.Clamp(facewearIconSize, 20, 150);
-            Context.Plugin.IpcProvider.SyncConfiguration();
+            Config.ActionIconSize = Math.Clamp(facewearIconSize, 20, 150);
+            IpcProvider.SyncConfiguration();
         }
         if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) {
-            Context.Plugin.Config.ActionIconSize = 48;
-            Context.Plugin.IpcProvider.SyncConfiguration();
+            Config.ActionIconSize = 48;
+            IpcProvider.SyncConfiguration();
         }
         ImGuiUtil.ToolTip("Icon size (drag or double-click to type)");
 
         ImGui.SameLine();
         if (ImGui.Button(Language.UnequipBtn)) {
-            Context.Plugin.IpcProvider.ExecuteUnequipGlasses();
+            IpcProvider.ExecuteUnequipGlasses();
         }
 
         ImGui.Spacing();
@@ -152,7 +150,7 @@ public class FacewearWidget : Widget {
     }
 
     public void DrawFacewearGird() {
-        float iconSize = Context.Plugin.Config.ActionIconSize * ImGuiHelpers.GlobalScale;
+        float iconSize = Config.ActionIconSize * ImGuiHelpers.GlobalScale;
 
         if (ImGui.BeginTable("##FacewearTable", 1, ImGuiTableFlags.Resizable)) {
             ImGui.TableSetupColumn("Icons", ImGuiTableColumnFlags.WidthStretch);
@@ -196,7 +194,7 @@ public class FacewearWidget : Widget {
                 ImGui.SetClipboardText(facewear.TextCommand);
                 DalamudApi.ShowNotification(Language.ClipboardCopyMessage, NotificationType.Info, 5000);
             } else if (ImGui.IsItemClicked(ImGuiMouseButton.Left)) {
-                Context.Plugin.IpcProvider.ExecuteTextCommand(facewear.TextCommand);
+                IpcProvider.ExecuteTextCommand(facewear.TextCommand);
             }
         }, columns, lineHeight);
     }

@@ -58,6 +58,8 @@ public class IconPickerDialogWindow : ThemedWindow {
     }
 
     public override void OnClose() {
+        // closed without picking: drop the caller's callback (and what it captured)
+        Callback = null;
         base.OnClose();
     }
 
@@ -67,11 +69,8 @@ public class IconPickerDialogWindow : ThemedWindow {
         CurrentIconId = initialIcon;
         Callback = callback;
 
-        if (!IsOpen) {
-            IsOpen = true;
-        } else {
-            ImGui.SetWindowFocus(WindowName);
-        }
+        IsOpen = true;
+        BringToFront();
     }
 
     public override void Draw() {

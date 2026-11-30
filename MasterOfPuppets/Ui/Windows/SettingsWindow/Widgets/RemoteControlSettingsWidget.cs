@@ -12,14 +12,14 @@ using MasterOfPuppets.Util.ImGuiExt;
 namespace MasterOfPuppets;
 
 public class RemoteControlSettingsWidget : Widget {
-    public override string Title => "Remote Control";
-    public override FontAwesomeIcon Icon => FontAwesomeIcon.Wifi;
+    // takes Plugin (not RemoteControlServer): the server/tunnel/client instances are recreated at runtime
+    private Plugin Plugin { get; }
 
-    public RemoteControlSettingsWidget(WidgetContext ctx) : base(ctx) {
+    internal RemoteControlSettingsWidget(Plugin plugin) {
+        Plugin = plugin;
     }
 
     public override void Draw() {
-        var Plugin = Context.Plugin;
         var cfg = Plugin.Config;
 
         // Server
@@ -219,8 +219,6 @@ public class RemoteControlSettingsWidget : Widget {
 
     // Services status table
     private void DrawServicesTable(Configuration cfg) {
-        var Plugin = Context.Plugin;
-
         var serverUrl = $"http://localhost:{cfg.RemoteControlPort}/";
         var serverWsUrl = $"ws://localhost:{cfg.RemoteControlPort}/ws";
         var accessUrl = string.IsNullOrWhiteSpace(cfg.RemoteControlToken)
@@ -302,7 +300,7 @@ public class RemoteControlSettingsWidget : Widget {
     }
 
     private void DrawConnectedClientsTable() {
-        var clients = Context.Plugin.RemoteControlServer?.WsManager.ActiveClients;
+        var clients = Plugin.RemoteControlServer?.WsManager.ActiveClients;
         if (clients == null) return;
 
         ImGui.Spacing();

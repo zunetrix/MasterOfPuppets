@@ -13,18 +13,24 @@ using MasterOfPuppets.Extensions.Dalamud;
 using MasterOfPuppets.Resources;
 using MasterOfPuppets.Util.ImGuiExt;
 
+using MasterOfPuppets.Ipc;
+
 namespace MasterOfPuppets.Actions;
 
 public class FashionAccessoriesWidget : Widget {
-    public override string Title => "Fashion Accessories";
-    public override FontAwesomeIcon Icon => FontAwesomeIcon.Umbrella;
+    public override string? Subtitle => "Click an icon to broadcast it, right-click to copy the command";
 
     private readonly List<ExecutableAction> UnlockedActions = new();
     private string _searchString = string.Empty;
     private readonly List<int> ListSearchedIndexes = new();
     private bool _filterCommonItems = false;
 
-    public FashionAccessoriesWidget(WidgetContext ctx) : base(ctx) {
+    private IpcProvider IpcProvider { get; }
+    private Configuration Config { get; }
+
+    internal FashionAccessoriesWidget(IpcProvider ipcProvider, Configuration config) {
+        IpcProvider = ipcProvider;
+        Config = config;
     }
 
     public override void OnShow() {
@@ -64,7 +70,7 @@ public class FashionAccessoriesWidget : Widget {
                     return false;
 
                 if (_filterCommonItems) {
-                    var common = Context.Plugin.IpcProvider.CommonFashionAccessories;
+                    var common = IpcProvider.CommonFashionAccessories;
 
                     if (common.Count > 0 && !common.Contains(x.item.ActionId))
                         return false;
@@ -77,14 +83,6 @@ public class FashionAccessoriesWidget : Widget {
     }
 
     private void DrawHeader() {
-        ImGui.Text($"{Language.FashionAccessoriesTitle} (unlocked)");
-        ImGui.SameLine();
-        ImGuiUtil.HelpMarker("""
-        Click on icon to execute (broadcast)
-        Right click to copy command
-        """);
-
-        ImGui.Spacing();
         if (ImGuiUtil.IconButton(FontAwesomeIcon.Sync, $"##FashionAccessoriesReloadDataBtn", "Reload")) {
             ReloadData();
         }
@@ -92,10 +90,10 @@ public class FashionAccessoriesWidget : Widget {
         ImGui.SameLine();
         if (ImGuiUtil.IconButtonStyled(
             FontAwesomeIcon.SatelliteDish,
-            Context.Plugin.IpcProvider.CommonFashionAccessories.Count > 0 ? ImGuiUtil.IconButtonStyle.Success : ImGuiUtil.IconButtonStyle.Danger,
+            IpcProvider.CommonFashionAccessories.Count > 0 ? ImGuiUtil.IconButtonStyle.Success : ImGuiUtil.IconButtonStyle.Danger,
             "##FashionAccessoriesSyncPeersBtn",
             "Request peers unlocked data (emotes, facewear, fashion, items, minions, mounts)")) {
-            Context.Plugin.IpcProvider.RequestUnlockedState();
+            IpcProvider.RequestUnlockedState();
         }
 
         ImGui.SameLine();
@@ -110,15 +108,15 @@ public class FashionAccessoriesWidget : Widget {
         ImGui.SameLine();
         ImGui.Text("Size:");
         ImGui.SameLine();
-        int fashionIconSize = (int)Context.Plugin.Config.ActionIconSize;
+        int fashionIconSize = (int)Config.ActionIconSize;
         ImGui.SetNextItemWidth(70 * ImGuiHelpers.GlobalScale);
         if (ImGui.DragInt("##FashionIconSize", ref fashionIconSize, 1, 20, 150)) {
-            Context.Plugin.Config.ActionIconSize = Math.Clamp(fashionIconSize, 20, 150);
-            Context.Plugin.IpcProvider.SyncConfiguration();
+            Config.ActionIconSize = Math.Clamp(fashionIconSize, 20, 150);
+            IpcProvider.SyncConfiguration();
         }
         if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) {
-            Context.Plugin.Config.ActionIconSize = 48;
-            Context.Plugin.IpcProvider.SyncConfiguration();
+            Config.ActionIconSize = 48;
+            IpcProvider.SyncConfiguration();
         }
         ImGuiUtil.ToolTip("Icon size (drag or double-click to type)");
 
@@ -131,28 +129,28 @@ public class FashionAccessoriesWidget : Widget {
 
         DalamudApi.TextureProvider.DrawIcon(rainCheck.IconId, iconSize);
         if (ImGui.IsItemClicked()) {
-            Context.Plugin.IpcProvider.ExecuteActionCommand(rainCheck.ActionId);
+            IpcProvider.ExecuteActionCommand(rainCheck.ActionId);
         }
         ImGuiUtil.ToolTip(Language.ClickToExecute);
 
         ImGui.SameLine();
         DalamudApi.TextureProvider.DrawIcon(umbrellaDance.IconId, iconSize);
         if (ImGui.IsItemClicked()) {
-            Context.Plugin.IpcProvider.ExecuteActionCommand(umbrellaDance.ActionId);
+            IpcProvider.ExecuteActionCommand(umbrellaDance.ActionId);
         }
         ImGuiUtil.ToolTip(Language.ClickToExecute);
 
         ImGui.SameLine();
         DalamudApi.TextureProvider.DrawIcon(changePose.IconId, iconSize);
         if (ImGui.IsItemClicked()) {
-            Context.Plugin.IpcProvider.ExecuteTextCommand(changePose.TextCommand);
+            IpcProvider.ExecuteTextCommand(changePose.TextCommand);
         }
         ImGuiUtil.ToolTip(Language.ClickToExecute);
 
         ImGui.SameLine();
         DalamudApi.TextureProvider.DrawIcon(putUmbrellaAway.IconId, iconSize);
         if (ImGui.IsItemClicked()) {
-            Context.Plugin.IpcProvider.ExecuteTextCommand(putUmbrellaAway.TextCommand);
+            IpcProvider.ExecuteTextCommand(putUmbrellaAway.TextCommand);
         }
         ImGuiUtil.ToolTip(Language.ClickToExecute);
 
@@ -180,7 +178,7 @@ public class FashionAccessoriesWidget : Widget {
     }
 
     public void DrawFashionGird() {
-        float iconSize = Context.Plugin.Config.ActionIconSize * ImGuiHelpers.GlobalScale;
+        float iconSize = Config.ActionIconSize * ImGuiHelpers.GlobalScale;
 
         if (ImGui.BeginTable("##FashionTable", 1, ImGuiTableFlags.Resizable)) {
             ImGui.TableSetupColumn("Icons", ImGuiTableColumnFlags.WidthStretch);
@@ -225,7 +223,7 @@ public class FashionAccessoriesWidget : Widget {
                 ImGui.SetClipboardText(fashionAccessorie.TextCommand);
                 DalamudApi.ShowNotification(Language.ClipboardCopyMessage, NotificationType.Info, 5000);
             } else if (ImGui.IsItemClicked(ImGuiMouseButton.Left)) {
-                Context.Plugin.IpcProvider.ExecuteTextCommand(fashionAccessorie.TextCommand);
+                IpcProvider.ExecuteTextCommand(fashionAccessorie.TextCommand);
             }
         }, columns, lineHeight);
     }

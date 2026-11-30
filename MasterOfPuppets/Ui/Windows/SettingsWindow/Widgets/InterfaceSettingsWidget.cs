@@ -12,14 +12,13 @@ using MasterOfPuppets.Util.ImGuiExt;
 namespace MasterOfPuppets;
 
 public class InterfaceSettingsWidget : Widget {
-    public override string Title => "Interface";
-    public override FontAwesomeIcon Icon => FontAwesomeIcon.Desktop;
+    private Plugin Plugin { get; }
 
-    public InterfaceSettingsWidget(WidgetContext ctx) : base(ctx) { }
+    internal InterfaceSettingsWidget(Plugin plugin) {
+        Plugin = plugin;
+    }
 
     public override void Draw() {
-        var Plugin = Context.Plugin;
-
         if (ImGui.CollapsingHeader("Main Window Menu Options##MainWindowMenuOptions")) {
             ImGui.TextDisabled("Drag items to reorder the sidebar menu. Check or uncheck to display or hide options.");
             ImGui.Spacing();
@@ -37,7 +36,7 @@ public class InterfaceSettingsWidget : Widget {
             using var table = ImRaii.Table("##MainMenuCustomizationTable", 4, tableFlags);
             if (table) {
                 ImGui.TableSetupColumn("#", ImGuiTableColumnFlags.WidthFixed, 30f * ImGuiHelpers.GlobalScale);
-                ImGui.TableSetupColumn("Type", ImGuiTableColumnFlags.WidthFixed, 65f * ImGuiHelpers.GlobalScale);
+                ImGui.TableSetupColumn("Opens in", ImGuiTableColumnFlags.WidthFixed, 65f * ImGuiHelpers.GlobalScale);
                 ImGui.TableSetupColumn("Category", ImGuiTableColumnFlags.WidthStretch);
                 ImGui.TableSetupColumn("Show", ImGuiTableColumnFlags.WidthFixed, 45f * ImGuiHelpers.GlobalScale);
                 ImGui.TableHeadersRow();
@@ -53,15 +52,15 @@ public class InterfaceSettingsWidget : Widget {
                     ImGui.AlignTextToFramePadding();
                     ImGui.TextDisabled($"{i + 1}");
 
-                    // Col 1: Type (View vs Action)
+                    // Col 1: where the page opens (detached = its own window)
                     ImGui.TableNextColumn();
                     ImGui.AlignTextToFramePadding();
-                    if (def.Kind == MenuItemKind.View) {
-                        ImGui.TextColored(new Vector4(0.4f, 0.8f, 1f, 1f), "Panel");
-                        ImGuiUtil.ToolTip("Embedded Main Window Panel");
+                    if (Plugin.Config.DetachedPages.Contains($"{nameof(MainWindow)}/{def.Id}")) {
+                        ImGui.TextColored(new Vector4(1f, 0.75f, 0.3f, 1f), "Window");
+                        ImGuiUtil.ToolTip("Opens in its own window (use the dock button to bring it back)");
                     } else {
-                        ImGui.TextColored(new Vector4(1f, 0.75f, 0.3f, 1f), "Action");
-                        ImGuiUtil.ToolTip("Executes an action on click (e.g. opens a window)");
+                        ImGui.TextColored(new Vector4(0.4f, 0.8f, 1f, 1f), "Panel");
+                        ImGuiUtil.ToolTip("Opens in the main window panel");
                     }
 
                     // Col 2: Category (Icon + Label) with Selectable & DND
@@ -118,7 +117,7 @@ public class InterfaceSettingsWidget : Widget {
             if (ImGui.Checkbox(Language.SettingsWindowAllowCloseWithEscape, ref allowCloseWithEscape)) {
                 Plugin.Config.AllowCloseWithEscape = allowCloseWithEscape;
                 Plugin.IpcProvider.SyncConfiguration();
-                Plugin.Ui.MainWindow.UpdateWindowConfig();
+                Plugin.Windows.Get<MainWindow>().UpdateWindowConfig();
             }
 
             // var allowMovement = Plugin.Config.AllowMovement;
@@ -137,7 +136,7 @@ public class InterfaceSettingsWidget : Widget {
             if (ImGui.Checkbox("Show Settings Title Bar Button", ref showSettingsButton)) {
                 Plugin.Config.ShowSettingsButton = showSettingsButton;
                 Plugin.IpcProvider.SyncConfiguration();
-                Plugin.Ui.MainWindow.UpdateWindowConfig();
+                Plugin.Windows.Get<MainWindow>().UpdateWindowConfig();
             }
         }
 
@@ -153,7 +152,7 @@ public class InterfaceSettingsWidget : Widget {
 
             ImGui.SameLine();
             if (ImGuiUtil.IconButton(FontAwesomeIcon.Users, $"##ShowCharactersBtn", Language.ShowCharactersBtn)) {
-                Plugin.Ui.CharactersWindow.Toggle();
+                Plugin.Windows.OpenPage(Pages.Characters);
             }
             ImGuiUtil.ToolTip("Global toggle. Each character can also be enabled/disabled in the Characters settings");
 

@@ -1,12 +1,15 @@
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.ImGuiNotification;
 
+using MasterOfPuppets.Ipc;
+
 namespace MasterOfPuppets.Debug;
 
 public sealed class ActionsDebugWidget : Widget {
-    public override string Title => "Actions";
+    private IpcProvider IpcProvider { get; }
 
-    public ActionsDebugWidget(WidgetContext ctx) : base(ctx) {
+    internal ActionsDebugWidget(IpcProvider ipcProvider) {
+        IpcProvider = ipcProvider;
     }
 
     public override void Draw() {
@@ -22,7 +25,7 @@ public sealed class ActionsDebugWidget : Widget {
         }
 
         if (ImGui.Button("ExecuteActionCommand Umbrella Dance")) {
-            Context.Plugin.IpcProvider.ExecuteActionCommand(30868);
+            IpcProvider.ExecuteActionCommand(30868);
             DalamudApi.ShowNotification($"ExecuteActionCommand", NotificationType.Info, 5000);
         }
 
@@ -57,7 +60,7 @@ public sealed class ActionsDebugWidget : Widget {
         }
 
         if (ImGui.Button("Broadcast ExecuteItemCommand")) {
-            Context.Plugin.IpcProvider.ExecuteItemCommand(5893);
+            IpcProvider.ExecuteItemCommand(5893);
             DalamudApi.ShowNotification($"ExecuteItemCommand", NotificationType.Info, 5000);
         }
 
@@ -74,7 +77,7 @@ public sealed class ActionsDebugWidget : Widget {
         }
         if (ImGui.Button("Broadcast UseItem(5893)")) {
             uint lominsanSparklere = 5893;
-            Context.Plugin.IpcProvider.ExecuteItemCommand(lominsanSparklere);
+            IpcProvider.ExecuteItemCommand(lominsanSparklere);
             DalamudApi.ShowNotification($"Broadcast UseItem(5893)", NotificationType.Info, 5000);
         }
 

@@ -13,17 +13,15 @@ using MasterOfPuppets.Extensions.Dalamud;
 namespace MasterOfPuppets;
 
 public class ChatSyncSettingsWidget : Widget {
-    public override string Title => Language.SettingsChatSyncTab;
-    public override FontAwesomeIcon Icon => FontAwesomeIcon.Comments;
-
     private string _characterName = string.Empty;
 
-    public ChatSyncSettingsWidget(WidgetContext ctx) : base(ctx) {
+    private Plugin Plugin { get; }
+
+    internal ChatSyncSettingsWidget(Plugin plugin) {
+        Plugin = plugin;
     }
 
     public override void Draw() {
-        var Plugin = Context.Plugin;
-
         var useChatSync = Plugin.Config.UseChatSync;
         if (ImGui.Checkbox(Language.SettingsWindowUseChatSync, ref useChatSync)) {
             Plugin.Config.UseChatSync = useChatSync;

@@ -20,7 +20,7 @@ namespace MasterOfPuppets;
 
 public partial class MacroEditorWindow : ThemedWindow {
     private Plugin Plugin { get; }
-    private PluginUi Ui { get; }
+    private WindowManager Windows { get; }
     private Macro MacroItem = new();
     private bool _cancelRequested = false;
     private int MacroIndex;
@@ -46,9 +46,9 @@ public partial class MacroEditorWindow : ThemedWindow {
         MacrosTags = Plugin.MacroManager.GetAllTags().ToList();
     }
 
-    public MacroEditorWindow(Plugin plugin, PluginUi ui) : base($"{Plugin.Name} {Language.MacroEditorTitle}###MacroEditorWindow") {
+    public MacroEditorWindow(Plugin plugin, WindowManager windows) : base($"{Plugin.Name} {Language.MacroEditorTitle}###MacroEditorWindow") {
         Plugin = plugin;
-        Ui = ui;
+        Windows = windows;
         InputTextMultiline = new ImGuiInputTextMultiline(plugin);
 
         Size = ImGuiHelpers.ScaledVector2(650, 730);
@@ -385,12 +385,12 @@ public partial class MacroEditorWindow : ThemedWindow {
 
         ImGui.SameLine(ImGui.GetWindowContentRegionMax().X - totalButtonsWidth);
         if (ImGuiUtil.IconButton(FontAwesomeIcon.Question, $"##ShowHelpWindowBtn", Language.ShowMacroHelpBtn)) {
-            Plugin.Ui.HelpWindow.Toggle();
+            Plugin.Windows.OpenPage(Pages.Help);
         }
 
         ImGui.SameLine();
         if (ImGuiUtil.IconButton(FontAwesomeIcon.Users, $"##ShowCharactersBtn", Language.ShowCharactersBtn)) {
-            Plugin.Ui.CharactersWindow.Toggle();
+            Plugin.Windows.OpenPage(Pages.Characters);
         }
 
         ImGui.Spacing();
@@ -677,7 +677,7 @@ public partial class MacroEditorWindow : ThemedWindow {
         drawList.AddRect(pos, pos + iconSize, borderColor, 0f, ImDrawFlags.None, thickness);
 
         if (ImGui.IsItemClicked()) {
-            Ui.IconPickerDialogWindow.Open(MacroItem.IconId, (selectedIconId) => {
+            Windows.Get<IconPickerDialogWindow>().Open(MacroItem.IconId, (selectedIconId) => {
                 MacroItem.IconId = selectedIconId;
                 // DalamudApi.PluginLog.Debug($"selectedIconId: {selectedIconId}");
             });
