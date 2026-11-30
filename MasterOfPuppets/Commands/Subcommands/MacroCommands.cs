@@ -1,0 +1,161 @@
+using System;
+
+using Dalamud.Interface.ImGuiNotification;
+
+using MasterOfPuppets.Util;
+
+namespace MasterOfPuppets;
+
+/// <summary>/mop subcommands: Macro execution, variables and timing.</summary>
+internal static class MacroCommands {
+    public static void Register(SubcommandRegistry r, Plugin plugin) {
+        r.Add("run", ctx => {
+            var macroIndex = plugin.MacroManager.FindMacroIndex(ctx[1]);
+            var inlineVars = ctx.Count > 2 ? ArgumentParser.ParseInlineVars(ctx[2]) : null;
+            plugin.IpcProvider.RunMacro(macroIndex, inlineVars);
+        })
+            .Requires(1)
+            .Doc(new MopAction {
+                Category = MopActionCategory.PluginCommand,
+                TextCommand = "/mop run <\"Macro Name\" | macro number> [-var=$name=value;...]",
+                SuggestionCommand = "/mop run ",
+                Example = """
+                /mop run "My macro"
+                /mop run 10
+
+                With inline variable overrides:
+                /mop run "My macro" -var=$emote=/clap
+                /mop run "My macro" -var=$emote=/clap;$delay=0.5;$target="Warrior of Light"
+                """,
+                Notes = """
+                * This is a plugin command (works only on local clients)
+                Broadcasts macro execution to all local clients via IPC.
+
+                Inline variables (-var=) override the macro's variables at runtime.
+                Format: -var=$name=value;$name2="value with spaces";$name3=/command
+                Variable names must start with a letter or underscore.
+                When a name is set in more than one place, inline vars win over command-level vars,
+                which win over the macro's own Variables field.
+                """
+            });
+
+        r.Add("gamemacro", ctx => {
+            if (!GameMacroManager.TryExecute(ctx[1], ctx.Get(2), out var error))
+                DalamudApi.ShowNotification(error, NotificationType.Error, 5000);
+        })
+            .Requires(1)
+            .Doc(new MopAction {
+                Category = MopActionCategory.PluginCommand,
+                TextCommand = "/mop gamemacro <index|\"Game Macro Name\"> [individual|i|shared|share|s]",
+                SuggestionCommand = "/mop gamemacro ",
+                Example = """
+                /mop gamemacro 01 i
+                /mop gamemacro 12 shared
+                /mop gamemacro "Buff Opener" individual
+                /mop gamemacro "Travel Setup"
+
+                Broadcast:
+                /mopbr /mop gamemacro "Buff Opener" i
+                """,
+                Notes = """
+                * This is a plugin command (works only on local clients)
+                Executes an in-game FFXIV macro from the individual or shared macro set.
+
+                Numeric indexes map directly to the game macro index (0-99).
+                If a name is given without a scope, individual macros are searched first, then shared.
+                If the same name exists in both sets, specify individual or shared, or rename one macro.
+                """
+            });
+
+        r.Add("stop", _ => {
+            plugin.StopAllMovementLocal();
+            plugin.MacroHandler.StopMacroQueueExecution();
+        })
+            .Doc(new MopAction {
+                Category = MopActionCategory.PluginCommand,
+                TextCommand = "/mop stop",
+                SuggestionCommand = "/mop stop",
+                Example = """
+                /mop stop
+                """,
+                Notes = """
+                * This is a plugin command (works only on local clients)
+                Stops all actions: macro execution and movement
+                """
+            });
+
+        r.Add("stopmacro", _ => plugin.MacroHandler.StopMacroQueueExecution())
+            .Doc(new MopAction {
+                Category = MopActionCategory.PluginCommand,
+                TextCommand = "/mop stopmacro",
+                SuggestionCommand = "/mop stopmacro",
+                Example = """
+                /mop stopmacro
+                """,
+                Notes = """
+                * This is a plugin command (works only on local clients)
+                Stops all macro execution
+                """
+            });
+
+        r.Add("setvar", ctx => {
+            var variables = ArgumentParser.ParseInlineVars(ctx[1]);
+            if (variables.Count == 0) {
+                ctx.Fail("no valid variables found");
+                return;
+            }
+            plugin.IpcProvider.UpdateMacroVariables(variables);
+        })
+            .Alias("setvars")
+            .Requires(1)
+            .Doc(new MopAction {
+                Category = MopActionCategory.PluginCommand,
+                TextCommand = "/mop setvar -var=$name=value[;$other=value]",
+                SuggestionCommand = "/mop setvar -var=",
+                Example = """
+                /mop setvar -var=$speed=1.25
+                /mop setvar -var=$speed=1.25;$target="Warrior of Light"
+                """,
+                Notes = """
+                * This is a plugin command (works only on local clients)
+                Broadcasts variable updates to active macros on all local clients.
+
+                Updates take effect when the next action is resolved. The action currently executing,
+                queued macros, and future macro runs are not changed.
+
+                Across ChatSync clients, send:
+                /cwl2 mopbr /mop setvar -var=$name=value
+                """
+            });
+
+        r.Add("globaldelay", ctx => {
+            if (!ctx.TryDouble(1, out var delay)) {
+                ctx.Error("Invalid delay value.");
+                return;
+            }
+            plugin.Config.DelayBetweenActions = Math.Clamp(Math.Round(delay, 2, MidpointRounding.AwayFromZero), 0.0, 60.0);
+            plugin.Config.Save();
+        })
+            .Requires(1)
+            .WithUsage("/mop globaldelay <0.00 - 60.00>")
+            .Doc(new MopAction {
+                Category = MopActionCategory.PluginCommand,
+                TextCommand = "/mop globaldelay",
+                SuggestionCommand = "/mop globaldelay",
+                Example = """
+                /mop globaldelay 0.5
+                /mop globaldelay 0
+                /mop globaldelay 2.5
+                /mop globaldelay 3
+                """,
+                Notes = """
+                * This is a plugin command (works only on local clients)
+                Change global delay between actions
+                """
+            });
+
+        r.Add("reloadconfig", _ => plugin.ReloadConfigFromDisk())
+            .WithUsage("/mop reloadconfig")
+            .Doc(MopActionSubCategory.Settings, "Reloads the plugin configuration from disk.");
+    }
+}

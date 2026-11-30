@@ -4,14 +4,26 @@ using System.Linq;
 namespace MasterOfPuppets;
 
 public static partial class MopCommandsHelper {
-    public static readonly List<MopAction> Actions =
-    [
-        .. GetInterfaceCommands(),
-        .. GetPluginCommands(),
+    private static List<MopAction> _slashCommandDocs = new();
+    private static List<MopAction>? _actions;
+
+    /// <summary>
+    /// Help entries for the Help page and autocomplete. Slash commands (/mop, /mopbr*, /mop subcommands) document
+    /// themselves in their definitions (<see cref="PluginCommandManager"/>); the rest here are used inside macros.
+    /// </summary>
+    public static List<MopAction> Actions => _actions ??= [
+        .. _slashCommandDocs.Where(a => a.Category == MopActionCategory.Interface),
+        .. _slashCommandDocs.Where(a => a.Category == MopActionCategory.PluginCommand),
         .. GetChatSyncCommands(),
         .. GetMacroActions(),
         .. GetGameActions(),
     ];
+
+    /// <summary>Called by <see cref="PluginCommandManager"/> once its commands are registered.</summary>
+    internal static void SetSlashCommandDocs(IEnumerable<MopAction> docs) {
+        _slashCommandDocs = docs.ToList();
+        _actions = null;
+    }
 
     public static List<string> GetSuggestionCommands() {
         return Actions
