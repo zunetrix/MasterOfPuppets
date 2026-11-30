@@ -7,6 +7,8 @@ using System.Text;
 
 using Dalamud.Hooking;
 
+using FFXIVClientStructs.FFXIV.Client.System.Resource.Handle;
+
 namespace MasterOfPuppets;
 
 /// <summary>
@@ -29,9 +31,18 @@ public sealed unsafe class GameVfxManager : IDisposable {
     private delegate void* GetResourceAsyncDelegate(void* resourceManager, void* category, uint* type, int* hash,
         byte* path, void* parameters, byte hasHandleLock, byte* file, uint line);
 
+    private delegate ResourceHandle* IncRefDelegate(ResourceHandle* handle);
+
     private readonly Plugin _plugin;
     private readonly Hook<GetResourceSyncDelegate>? _syncHook;
     private readonly Hook<GetResourceAsyncDelegate>? _asyncHook;
+    private readonly Hook<IncRefDelegate>? _incRefHook;
+
+    /// <summary>
+    /// Set while the game revives a cached handle (ref count 0 -> 1): it calls GetResource again with the handle's own path,
+    /// and redirecting that call would increment the nothing handle instead, leaving the revived one at 0 (Penumbra: IncRefProtection).
+    /// </summary>
+    [ThreadStatic] private static bool _incRefMode;
     private readonly byte* _nothingPath;
     private readonly int _nothingHash;
 
@@ -103,13 +114,17 @@ public sealed unsafe class GameVfxManager : IDisposable {
 
             _syncHook = DalamudApi.GameInteropProvider.HookFromAddress<GetResourceSyncDelegate>(syncAddr, SyncDetour);
             _asyncHook = DalamudApi.GameInteropProvider.HookFromAddress<GetResourceAsyncDelegate>(asyncAddr, AsyncDetour);
+            _incRefHook = DalamudApi.GameInteropProvider.HookFromAddress<IncRefDelegate>(
+                (nint)ResourceHandle.MemberFunctionPointers.IncRef, IncRefDetour);
             Available = true;
         } catch (Exception ex) {
             DalamudApi.PluginLog.Error(ex, "[VfxHack] failed to create hooks");
             _syncHook?.Dispose();
             _asyncHook?.Dispose();
+            _incRefHook?.Dispose();
             _syncHook = null;
             _asyncHook = null;
+            _incRefHook = null;
         }
     }
 
@@ -184,17 +199,19 @@ public sealed unsafe class GameVfxManager : IDisposable {
         if (needed == _hooksEnabled) return;
 
         if (needed) {
+            _incRefHook!.Enable();
             _syncHook!.Enable();
             _asyncHook!.Enable();
         } else {
             _syncHook!.Disable();
             _asyncHook!.Disable();
+            _incRefHook!.Disable();
         }
         _hooksEnabled = needed;
     }
 
     private void Redirect(uint* type, int* hash, ref byte* path) {
-        if (type == null || *type != ResourceTypeAvfx || path == null) return;
+        if (_incRefMode || type == null || *type != ResourceTypeAvfx || path == null) return;
 
         // the list is only checked when it is used (list blocking or recording); the two block modes never overlap
         if (_blockList || _recording) {
@@ -246,6 +263,16 @@ public sealed unsafe class GameVfxManager : IDisposable {
         return _asyncHook!.Original(resourceManager, category, type, hash, path, parameters, hasHandleLock, file, line);
     }
 
+    private ResourceHandle* IncRefDetour(ResourceHandle* handle) {
+        if (handle == null || handle->RefCount != 0) return _incRefHook!.Original(handle);
+        _incRefMode = true;
+        try {
+            return _incRefHook!.Original(handle);
+        } finally {
+            _incRefMode = false;
+        }
+    }
+
     private static uint Crc32(byte[] data) {
         var crc = 0xFFFFFFFFu;
         foreach (var b in data) crc = Crc32Step(crc, b);
@@ -274,6 +301,7 @@ public sealed unsafe class GameVfxManager : IDisposable {
     public void Dispose() {
         _syncHook?.Dispose();
         _asyncHook?.Dispose();
+        _incRefHook?.Dispose();
         _blockAll = false;
         _blockList = false;
         // _nothingPath is intentionally not freed: an in-flight async request may still read it (22 bytes)

@@ -181,6 +181,9 @@ public class Plugin : IDalamudPlugin {
     private void OnLogout(int type, int code) {
         IpcProvider.BroadcastPeerDisconnected();
         Ui.MainWindow.IsOpen = false;
+
+        // block-all also redirects the title/lobby VFX and slows down the next login; the login macro can turn it back on
+        if (GameVfxManager.Enabled) GameVfxManager.SetBlocking(false);
     }
 
     internal void ReloadConfigFromDisk() {
