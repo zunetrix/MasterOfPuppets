@@ -41,6 +41,7 @@ public class Plugin : IDalamudPlugin {
     internal GameWindowManager GameWindowManager { get; }
     internal KeyboardBroadcastManager KeyboardBroadcastManager { get; }
     internal AutoLoginManager AutoLoginManager { get; }
+    internal DisconnectRecoveryManager DisconnectRecoveryManager { get; }
     internal ServerBarProvider ServerBarProvider { get; }
 
     // Remote Control
@@ -93,6 +94,7 @@ public class Plugin : IDalamudPlugin {
         GameWindowManager = new GameWindowManager(this);
         KeyboardBroadcastManager = new KeyboardBroadcastManager(this);
         AutoLoginManager = new AutoLoginManager(this);
+        DisconnectRecoveryManager = new DisconnectRecoveryManager(this);
         // load last
         ServerBarProvider = new ServerBarProvider(this);
 
@@ -287,6 +289,7 @@ public class Plugin : IDalamudPlugin {
         FormationTrackingSession.Stop();
         SimpleInputMovement.Dispose();
         KeyboardBroadcastManager.Dispose();
+        DisconnectRecoveryManager.Dispose();
         AutoLoginManager.Dispose();
         XivLauncherManager.Cancel();
         GameWindowManager.Dispose();

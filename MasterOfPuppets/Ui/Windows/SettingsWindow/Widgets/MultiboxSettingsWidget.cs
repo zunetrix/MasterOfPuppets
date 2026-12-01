@@ -3,6 +3,7 @@ using System.Collections.Generic;
 
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
+using Dalamud.Interface.Colors;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
@@ -32,6 +33,11 @@ public class MultiboxSettingsWidget : Widget {
             }
             ImGuiUtil.HelpMarker("Removes the FFXIV mutex to allow opening more than 2 game instances");
         }
+
+        ImGui.Spacing();
+        ImGui.Spacing();
+
+        DrawDisconnectRecovery();
 
         ImGui.Spacing();
         ImGui.Spacing();
@@ -154,6 +160,54 @@ public class MultiboxSettingsWidget : Widget {
         }
 
         DrawPreferredMountGroup(Plugin);
+    }
+
+    private void DrawDisconnectRecovery() {
+        using (ImGuiGroupPanel.BeginGroupPanel("Disconnect Recovery")) {
+            if (!Plugin.DisconnectRecoveryManager.IsAvailable) {
+                ImGui.TextColored(ImGuiColors.DalamudRed, "Unavailable: game function not found (signature outdated after a game patch).");
+                return;
+            }
+
+            var preventClose = Plugin.Config.PreventClientCloseOnError;
+            if (ImGui.Checkbox("Prevent client close on connection error", ref preventClose)) {
+                Plugin.Config.PreventClientCloseOnError = preventClose;
+                Plugin.IpcProvider.SyncConfiguration();
+            }
+            ImGuiUtil.HelpMarker("On a lobby/connection error the client returns to the title screen instead of closing.\nAuth errors are not intercepted: those require restarting the game.");
+
+            using (ImRaii.Disabled(!Plugin.Config.PreventClientCloseOnError)) {
+                var autoRelogin = Plugin.Config.AutoReloginOnDisconnect;
+                if (ImGui.Checkbox("Auto-login after connection error", ref autoRelogin)) {
+                    Plugin.Config.AutoReloginOnDisconnect = autoRelogin;
+                    Plugin.IpcProvider.SyncConfiguration();
+                }
+                ImGuiUtil.HelpMarker("After an intercepted connection error, runs the auto-login (characters with auto-login enabled).\nA normal logout / return to title never triggers it. Hold Shift to cancel.");
+
+                using (ImRaii.Disabled(!Plugin.Config.AutoReloginOnDisconnect)) {
+                    DrawIntSetting("Delay (seconds)", Plugin.Config.ReloginDelaySeconds, 0, 3600, v => Plugin.Config.ReloginDelaySeconds = v,
+                        "Time to wait on the title screen before logging in.");
+                    DrawIntSetting("Random extra delay (seconds)", Plugin.Config.ReloginRandomDelaySeconds, 0, 600, v => Plugin.Config.ReloginRandomDelaySeconds = v,
+                        "Random 0..N seconds added per client, so multiboxed clients do not hit the lobby at the same time.");
+                    DrawIntSetting("Max attempts", Plugin.Config.ReloginMaxAttempts, 1, 100, v => Plugin.Config.ReloginMaxAttempts = v,
+                        "Login attempts before giving up.");
+                }
+            }
+
+            if (Plugin.DisconnectRecoveryManager.IsActive) {
+                if (ImGui.Button("Cancel pending relogin"))
+                    Plugin.DisconnectRecoveryManager.Cancel();
+            }
+        }
+    }
+
+    private void DrawIntSetting(string label, int value, int min, int max, Action<int> setter, string help) {
+        ImGui.SetNextItemWidth(120 * ImGuiHelpers.GlobalScale);
+        if (ImGui.InputInt(label, ref value))
+            setter(Math.Clamp(value, min, max));
+        if (ImGui.IsItemDeactivatedAfterEdit())
+            Plugin.IpcProvider.SyncConfiguration();
+        ImGuiUtil.HelpMarker(help);
     }
 
     private void DrawVfxBlockList(Plugin Plugin) {

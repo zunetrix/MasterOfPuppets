@@ -64,6 +64,8 @@ internal sealed unsafe class AutoLoginManager : IDisposable {
     private static StringArrayData** StringArrays => AtkArrayDataHolder->StringArrays;
 
     public bool IsRunning => _state != LoginState.Idle;
+    /// <summary>True when the last run was stopped by the user (Shift or the notification's Cancel button).</summary>
+    public bool LastRunCancelledByUser { get; private set; }
 
     public AutoLoginManager(Plugin plugin) {
         _plugin = plugin;
@@ -79,6 +81,7 @@ internal sealed unsafe class AutoLoginManager : IDisposable {
             return;
         }
 
+        LastRunCancelledByUser = false;
         _target = null;
         _worldQueue = [];
         _worldIndex = 0;
@@ -131,6 +134,7 @@ internal sealed unsafe class AutoLoginManager : IDisposable {
         try {
             if (ImGui.GetIO().KeyShift) {
                 DalamudApi.PluginLog.Information("[AutoLogin] Cancelled by Shift.");
+                LastRunCancelledByUser = true;
                 Stop();
                 return;
             }
@@ -590,13 +594,16 @@ internal sealed unsafe class AutoLoginManager : IDisposable {
         _cancelNotification.DrawActions += _ => {
             if (ImGui.Button("Cancel")) {
                 DalamudApi.PluginLog.Information("[AutoLogin] Cancelled from notification.");
+                LastRunCancelledByUser = true;
                 Stop();
             }
         };
 
         _cancelNotification.Dismiss += _ => {
-            if (IsRunning)
+            if (IsRunning) {
+                LastRunCancelledByUser = true;
                 Stop(dismissNotification: false);
+            }
             _cancelNotification = null;
         };
     }
@@ -733,7 +740,7 @@ internal sealed unsafe class AutoLoginManager : IDisposable {
         return (*(CStringPointer*)((byte*)stringArray->StringArray + stringIndex * (nint)Unsafe.SizeOf<CStringPointer>())).ToString();
     }
 
-    private static bool IsTitleMenuReadyForAutoLogin() {
+    internal static bool IsTitleMenuReadyForAutoLogin() {
         if (DalamudApi.ClientState.IsLoggedIn || DalamudApi.Condition.Any())
             return false;
 

@@ -241,6 +241,13 @@ internal class Configuration : IPluginConfiguration {
     [Obsolete("Replaced by OnLoginMacro (1.15.0.261). Kept only for MigrateLoginMacro: remove both together.")]
     public string LoginMacro { get; set; } = string.Empty;
 
+    // Disconnect recovery: keep the client open on lobby/connection errors and optionally log back in
+    public bool PreventClientCloseOnError { get; set; } = false;
+    public bool AutoReloginOnDisconnect { get; set; } = false;
+    public int ReloginDelaySeconds { get; set; } = 5;
+    public int ReloginRandomDelaySeconds { get; set; } = 10;
+    public int ReloginMaxAttempts { get; set; } = 3;
+
     // What's new window: changelog version the user chose not to see again
     public string LastSeenChangelogVersion { get; set; } = string.Empty;
     // public bool ApplyGameSettingsProfileOnLogin { get; set; } = false;
