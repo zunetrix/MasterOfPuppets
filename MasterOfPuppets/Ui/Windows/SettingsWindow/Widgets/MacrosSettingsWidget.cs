@@ -3,6 +3,7 @@ using System.Linq;
 
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
+using Dalamud.Interface.ImGuiNotification;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
@@ -13,7 +14,7 @@ namespace MasterOfPuppets;
 
 public class MacrosSettingsWidget : Widget {
     private string _globalDelayExclusionInput = string.Empty;
-    private readonly ImGuiComboSearch _loginMacroCombo = new();
+    private readonly ImGuiModalDialog _dialog = new("##MacrosSettingsDialog");
 
     private Plugin Plugin { get; }
 
@@ -58,52 +59,72 @@ public class MacrosSettingsWidget : Widget {
 
     private void DrawLoginMacroGroup(Plugin Plugin) {
         using (ImGuiGroupPanel.BeginGroupPanel("Login Macro")) {
-            var runLoginMacro = Plugin.Config.RunLoginMacro;
-            if (ImGui.Checkbox("Run macro on login", ref runLoginMacro)) {
-                Plugin.Config.RunLoginMacro = runLoginMacro;
-                Plugin.Config.Save();
+            var run = Plugin.Config.RunLoginMacro;
+            if (ImGui.Checkbox("Run macro on login", ref run)) {
+                Plugin.Config.RunLoginMacro = run;
                 Plugin.IpcProvider.SyncConfiguration();
             }
             ImGuiUtil.HelpMarker("""
-            Enable this option to run a macro on login and configure settings like sound, window layout, renderhack, settings profile, and getting the leader. You can set up different commands for each case.
+            Runs on every client when its character logs in. Use it to set each client up: game settings profile, sound,
+            window layout, render / vfx hacks, getting the leader...
 
-            Main character:
-                /mop settingsprofile "normal"
-                /mop getleader
-                /mop layout "bard"
-                /pvis HidePlayer off
-
-
-            Other characters:
-                /mop settingsprofile "low"
-                /mop layout "bard"
-                /mop renderhack on
-                /pvis HidePlayer on
+            Use the template button for a starting point: command 1 is for the main client (the character you are
+            logged in with now) and command 2 for the other clients (the "Alts" group).
+            Lines starting with # are comments: some template lines are commented out until you create what they
+            need (Game Settings Profiles, window layout).
             """);
 
-            ImGui.Spacing();
-            if (runLoginMacro) {
-                using (ImRaii.PushIndent()) {
-                    ImGui.Text("Macro:");
-                    ImGui.SameLine();
-                    ImGui.SetNextItemWidth(150 * ImGuiHelpers.GlobalScale);
-                    string currentMacro = string.IsNullOrEmpty(Plugin.Config.LoginMacro) ? "Select..." : Plugin.Config.LoginMacro;
+            using var indent = ImRaii.PushIndent();
+            var macro = Plugin.Config.OnLoginMacro;
 
-                    using (ImRaii.PushColor(ImGuiCol.Border, Style.Components.TooltipBorderColor, true))
-                    using (ImRaii.PushStyle(ImGuiStyleVar.PopupBorderSize, 1, true))
-                    using (ImRaii.PushFont(UiBuilder.DefaultFont)) {
-                        var macroNames = Plugin.Config.Macros.Select(m => m.Name).ToList();
-                        var selected = currentMacro;
-                        if (_loginMacroCombo.Draw("##OnLoginMacroCombo", macroNames, ref selected)) {
-                            Plugin.Config.LoginMacro = selected;
-                            Plugin.Config.Save();
-                            Plugin.IpcProvider.SyncConfiguration();
-                        }
-                    }
+            if (ImGuiUtil.IconButton(FontAwesomeIcon.Edit, "##EditLoginMacro", "Edit login macro"))
+                EditLoginMacro();
+
+            ImGui.SameLine();
+            if (ImGuiUtil.IconButton(FontAwesomeIcon.Magic, "##TemplateLoginMacro", "Create from template (main client + other clients)")) {
+                if (macro.Commands.Count == 0)
+                    ApplyLoginTemplate();
+                else
+                    _dialog.Show("Replace login macro?",
+                        "The login macro already has commands. Replace them with the template?",
+                        ("Replace", ApplyLoginTemplate),
+                        ("Cancel", () => { }));
+            }
+
+            ImGui.SameLine();
+            using (ImRaii.Disabled(macro.Commands.Count == 0)) {
+                if (ImGuiUtil.IconButton(FontAwesomeIcon.Trash, "##ClearLoginMacro", $"Clear login macro. {Language.CtrlGuardProceedInstructionTooltip}") && ImGui.GetIO().KeyCtrl) {
+                    Plugin.Config.OnLoginMacro = new Macro { Name = Configuration.OnLoginMacroName };
+                    Plugin.IpcProvider.SyncConfiguration();
                 }
             }
         }
+
+        _dialog.Draw();
     }
+
+    private void EditLoginMacro() {
+        Plugin.Windows.Get<MacroEditorWindow>().EditStandaloneMacro(Plugin.Config.OnLoginMacro, saved => {
+            Plugin.Config.OnLoginMacro = saved;
+            Plugin.IpcProvider.SyncConfiguration();
+        });
+    }
+
+    private void ApplyLoginTemplate() {
+        var mainCid = DalamudApi.PlayerState.ContentId;
+        if (mainCid == 0) {
+            DalamudApi.ShowNotification("Log in with your main character to create the template", NotificationType.Warning, 5000);
+            return;
+        }
+
+        Plugin.Config.OnLoginMacro = LoginMacroTemplate.Create(Plugin.Config, mainCid);
+        Plugin.Config.RunLoginMacro = true;
+        Plugin.IpcProvider.SyncConfiguration();
+
+        // review it right away: some lines are commented out until the profiles / layout exist
+        EditLoginMacro();
+    }
+
     private void DrawGlobalDelayExclusions(Plugin Plugin) {
         ImGui.SetNextItemWidth(180 * ImGuiHelpers.GlobalScale);
         ImGui.InputTextWithHint("##GlobalDelayExclusionInput", "Command name", ref _globalDelayExclusionInput, 64);

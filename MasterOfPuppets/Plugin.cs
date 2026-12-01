@@ -110,6 +110,11 @@ public class Plugin : IDalamudPlugin {
             Windows.Open<MainWindow>(focus: false);
         }
 
+        // plugin updated while logged in: OnLogin will not run before the next login
+        if (DalamudApi.ClientState.IsLoggedIn && Changelog.HasUnseen(Config)) {
+            Windows.Open<ChangelogWindow>(focus: false);
+        }
+
         if (AutoLoginPlanner.HasEnabledCandidates(Config.Characters) && !DalamudApi.ClientState.IsLoggedIn) {
             AutoLoginManager.Start();
         }
@@ -173,20 +178,23 @@ public class Plugin : IDalamudPlugin {
         //     }
         // }
 
-        if (Config.RunLoginMacro) {
-            int macroIndex = MacroManager.FindMacroIndex(Config.LoginMacro);
-            if (macroIndex >= 0) {
-                MacroHandler.ExecuteMacro(macroIndex);
-            }
-        }
+        if (Config.RunLoginMacro)
+            MacroHandler.ExecuteMacro(Config.OnLoginMacro);
     }
+
 
     private void OnLogout(int type, int code) {
         IpcProvider.BroadcastPeerDisconnected();
         Windows.Close<MainWindow>();
 
         // block-all also redirects the title/lobby VFX and slows down the next login; the login macro can turn it back on
-        if (GameVfxManager.Enabled) GameVfxManager.SetBlocking(false);
+        if (GameVfxManager.Enabled) {
+            GameVfxManager.SetBlocking(false);
+        }
+
+        if (GameRenderManager.Enabled) {
+            GameRenderManager.SetDisableRendering(false);
+        }
     }
 
     internal void ReloadConfigFromDisk() {

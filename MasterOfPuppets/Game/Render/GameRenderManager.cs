@@ -8,7 +8,7 @@ public class GameRenderManager : IDisposable {
     private bool _enabled;
     public bool Enabled => _enabled;
 
-    public unsafe void DisableRendering(bool disabled) {
+    public unsafe void SetDisableRendering(bool disabled) {
         Manager* manager = Manager.Instance();
         if (manager == null) return;
 
@@ -28,7 +28,7 @@ public class GameRenderManager : IDisposable {
     }
 
     public void Dispose() {
-        DisableRendering(false);
+        SetDisableRendering(false);
     }
 }
 

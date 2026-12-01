@@ -30,6 +30,9 @@ public sealed class WindowManager : IDisposable {
     // (pageId, toggle) -> handled
     private Func<string, bool, bool>? _pageHandler;
 
+    // pageId -> handled (toggles the page in its own window)
+    private Func<string, bool>? _pageWindowHandler;
+
     internal WindowManager(Plugin plugin) {
         _config = plugin.Config;
 
@@ -38,8 +41,8 @@ public sealed class WindowManager : IDisposable {
         Register(() => new MacroEditorWindow(plugin, this));
         Register(() => new MacroBatchEditorWindow(plugin));
         Register(() => new MacroQueueWindow(plugin));
+        Register(() => new ChangelogWindow(plugin));
         Register(() => new MacroImportExportWindow(plugin));
-        Register(() => new ActionsBroadcastWindow(plugin, this));
         Register(() => new IconPickerDialogWindow());
         Register(() => new DebugWindow(plugin, this));
 
@@ -119,6 +122,12 @@ public sealed class WindowManager : IDisposable {
 
     /// <summary>Like <see cref="OpenPage"/>, but closes it if it is already showing.</summary>
     public void TogglePage(string pageId) => _pageHandler?.Invoke(pageId, true);
+
+    internal void SetPageWindowHandler(Func<string, bool> handler) => _pageWindowHandler = handler;
+
+    /// <summary>Toggles a page in its own window, detaching it from the main window (saved, like the "open in a new window" button).
+    /// Returns false if there is no such page.</summary>
+    public bool TogglePageWindow(string pageId) => _pageWindowHandler?.Invoke(pageId) ?? false;
 
     // detached pages (saved preference)
 

@@ -40,9 +40,9 @@ public class MultiboxSettingsWidget : Widget {
             bool enabled = Plugin.GameRenderManager.Enabled;
             if (ImGui.Checkbox("Render Hack", ref enabled)) {
                 if (enabled) {
-                    Plugin.GameRenderManager.DisableRendering(true);
+                    Plugin.GameRenderManager.SetDisableRendering(true);
                 } else
-                    Plugin.GameRenderManager.DisableRendering(false);
+                    Plugin.GameRenderManager.SetDisableRendering(false);
             }
             ImGuiUtil.HelpMarker("Disables game render, turns windows black to save GPU resources");
 

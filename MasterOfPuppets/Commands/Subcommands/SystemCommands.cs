@@ -166,9 +166,9 @@ internal static class SystemCommands {
             });
 
         r.Add("renderhack", ctx => ctx.Switch(1,
-        () => plugin.GameRenderManager.DisableRendering(true),
-        () => plugin.GameRenderManager.DisableRendering(false),
-        () => plugin.GameRenderManager.DisableRendering(!plugin.GameRenderManager.Enabled)))
+        () => plugin.GameRenderManager.SetDisableRendering(true),
+        () => plugin.GameRenderManager.SetDisableRendering(false),
+        () => plugin.GameRenderManager.SetDisableRendering(!plugin.GameRenderManager.Enabled)))
             .Alias("rh")
             .Requires(1)
             .Doc(new MopAction {

@@ -40,6 +40,7 @@ public partial class MainWindow : ThemedWindow {
             _widgetManager.Add(def.Id, def.Label, def.Icon, () => create(plugin, windows), def.WindowSize);
         }
         windows.SetPageHandler(ShowPage);
+        windows.SetPageWindowHandler(TogglePageWindow);
 
         UpdateWindowConfig();
     }
@@ -96,6 +97,21 @@ public partial class MainWindow : ThemedWindow {
         SelectSection(pageId);
         IsOpen = true;
         BringToFront();
+        return true;
+    }
+
+    /// <summary><see cref="WindowManager.TogglePageWindow"/>: detaches the page (saved) and opens its window, or closes the window if open.</summary>
+    private bool TogglePageWindow(string pageId) {
+        var entry = _widgetManager.Find(pageId);
+        if (entry == null)
+            return false;
+
+        if (!_widgetManager.IsDetached(entry))
+            _widgetManager.Detach(entry);
+        else if (_widgetManager.IsWindowOpen(entry))
+            _widgetManager.CloseWindow(entry);
+        else
+            _widgetManager.OpenWindow(entry);
         return true;
     }
 

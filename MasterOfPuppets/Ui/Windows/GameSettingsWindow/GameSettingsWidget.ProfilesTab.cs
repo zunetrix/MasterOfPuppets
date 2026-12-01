@@ -69,11 +69,23 @@ public partial class GameSettingsWidget {
 
             ImGui.SameLine();
             ImGuiUtil.HelpMarker("""
-            Use this option to create Game Settings profiles. Simply adjust your settings in the native game's settings menu and create a new profile. The current settings will be saved as a snapshot that can be reapplied at any time.
+            A profile is a snapshot of the game's settings (System Configuration) that can be applied at any time
+            with /mop settingsprofile "name". Only the keys checked in the Profile Settings Keys tab are saved and applied.
 
-            To edit an existing profile, apply it locally, make the desired changes in the game's settings menu, and select Update Snapshot to overwrite the profile with the new settings.
+            Create a profile:
+              1. Set the game the way you want in the game's own System Configuration.
+              2. Click + and give it a name. The current settings are saved in it.
 
-            This is especially useful for maintaining a Low Settings profile for your alts and a High Settings profile for your main character. You can also combine it with the Login Macro feature to automatically apply a specific settings profile whenever a particular character logs in.
+            Edit a profile: apply it, change the settings in the game, then click the update snapshot button.
+
+            Suggested setup for multiboxing:
+              "normal-graphics": your usual settings, for the main client.
+              "low-graphics": everything at the lowest (graphics, resolution scale, shadows, physics,
+              object limit, sound off) to save resources on the other clients.
+
+            Apply them automatically on login: Settings > Macros > Login macro. Its template already has
+            /mop settingsprofile "normal-graphics" for the main client and "low-graphics" for the others,
+            commented out with # until you create the profiles: remove the # once they exist.
             """);
 
             ImGui.SameLine();

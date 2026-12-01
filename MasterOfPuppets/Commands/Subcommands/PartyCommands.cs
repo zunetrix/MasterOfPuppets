@@ -3,6 +3,30 @@ namespace MasterOfPuppets;
 /// <summary>/mop subcommands: Party and duty.</summary>
 internal static class PartyCommands {
     public static void Register(SubcommandRegistry r, Plugin plugin) {
+        r.Add("ridepillion", _ => {
+            if (plugin.Config.PreferredMultiRiderMountId == 0) {
+                DalamudApi.ShowNotification("No multi rider mount selected. Choose one in Settings > Multibox", Dalamud.Interface.ImGuiNotification.NotificationType.Warning, 5000);
+                return;
+            }
+            plugin.IpcProvider.ExecuteRidePillion();
+        })
+            .Alias("multimount")
+            .Doc(new MopAction {
+                Category = MopActionCategory.PluginCommand,
+                SubCategory = MopActionSubCategory.Party,
+                TextCommand = "/mop ridepillion",
+                SuggestionCommand = "/mop ridepillion",
+                Example = """
+                /mop ridepillion
+                /mop multimount
+                """,
+                Notes = """
+                * This command already broadcasts: do not use it with /mopbr
+                Mounts the preferred multi rider mount on this client and makes the other clients ride pillion.
+                The mount is chosen in the settings (Multi Rider Mount)
+                """
+            });
+
         r.Add("invite", ctx => {
             if (ctx.Count == 2) {
                 // character full name: name@world

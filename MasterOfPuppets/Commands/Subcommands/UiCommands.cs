@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using System.Numerics;
 
 namespace MasterOfPuppets;
@@ -22,17 +24,57 @@ internal static class UiCommands {
                 """
             });
 
-        r.Add("actions", _ => plugin.Windows.Toggle<ActionsBroadcastWindow>())
+        r.Add("window", ctx => {
+            var pageId = ResolvePageId(ctx.Rest(1));
+            if (!plugin.Windows.TogglePageWindow(pageId))
+                ctx.Fail(ctx.Rest(1));
+        })
+            .Requires(1)
             .Doc(new MopAction {
                 Category = MopActionCategory.Interface,
-                TextCommand = "/mop actions",
-                SuggestionCommand = "/mop actions",
+                TextCommand = "/mop window <page>",
+                SuggestionCommand = "/mop window ",
                 Example = """
-                /mop actions
+                /mop window emotes
+                /mop window formation
+                /mop window gamesettings
+                """,
+                Notes = $"""
+                * This is a plugin command (works only on local clients)
+                Toggles a main window page in its own window. The page stays detached from the main window until you dock it back.
+                Pages: {string.Join(", ", PageAliases.Keys)}
+                """
+            });
+
+        // shortcuts: /mop emotes == /mop window emotes
+        foreach (var (name, pageId) in WindowShortcuts) {
+            r.Add(name, _ => plugin.Windows.TogglePageWindow(pageId))
+                .Doc(new MopAction {
+                    Category = MopActionCategory.Interface,
+                    TextCommand = $"/mop {name}",
+                    SuggestionCommand = $"/mop {name}",
+                    Example = $"""
+                    /mop {name}
+                    """,
+                    Notes = $"""
+                    * This is a plugin command (works only on local clients)
+                    Toggles the {pageId} page in its own window (same as /mop window {name})
+                    """
+                });
+        }
+
+        r.Add("changelog", _ => plugin.Windows.Toggle<ChangelogWindow>())
+            .Alias("whatsnew")
+            .Doc(new MopAction {
+                Category = MopActionCategory.Interface,
+                TextCommand = "/mop changelog",
+                SuggestionCommand = "/mop changelog",
+                Example = """
+                /mop changelog
                 """,
                 Notes = """
                 * This is a plugin command (works only on local clients)
-                Toggle actions broadcast window
+                Toggles the "What's new" window with the plugin changelog
                 """
             });
 
@@ -110,5 +152,44 @@ internal static class UiCommands {
                 Resets window position
                 """
             });
+    }
+    private static readonly (string Name, string PageId)[] WindowShortcuts = [
+        ("emotes", Pages.Emotes),
+        ("mounts", Pages.Mounts),
+        ("minions", Pages.Minions),
+        ("facewear", Pages.Facewear),
+        ("fashion", Pages.FashionAccessories),
+        ("items", Pages.Items),
+        ("gearsets", Pages.GearSets),
+        ("teleport", Pages.Teleport),
+        ("characters", Pages.Characters),
+    ];
+
+    // friendly names accepted by /mop window; page ids are accepted too
+    private static readonly Dictionary<string, string> PageAliases = new(StringComparer.OrdinalIgnoreCase) {
+        ["macros"] = Pages.Macros,
+        ["commands"] = Pages.Commands,
+        ["teleport"] = Pages.Teleport,
+        ["emotes"] = Pages.Emotes,
+        ["mounts"] = Pages.Mounts,
+        ["minions"] = Pages.Minions,
+        ["facewear"] = Pages.Facewear,
+        ["fashion"] = Pages.FashionAccessories,
+        ["items"] = Pages.Items,
+        ["gearsets"] = Pages.GearSets,
+        ["characters"] = Pages.Characters,
+        ["formation"] = Pages.Formation,
+        ["layout"] = Pages.WindowLayout,
+        ["gamesettings"] = Pages.GameSettings,
+        ["monitor"] = Pages.PeerMonitor,
+        ["launcher"] = Pages.XivLauncher,
+        ["plugins"] = Pages.Plugins,
+        ["settings"] = Pages.Settings,
+        ["help"] = Pages.Help,
+    };
+
+    private static string ResolvePageId(string name) {
+        name = name.Trim().Trim('"');
+        return PageAliases.TryGetValue(name, out var pageId) ? pageId : name;
     }
 }

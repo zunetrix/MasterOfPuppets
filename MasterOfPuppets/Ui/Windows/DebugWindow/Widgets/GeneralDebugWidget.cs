@@ -36,6 +36,8 @@ public sealed class GeneralDebugWidget : Widget {
         ImGui.Separator();
         ImGui.Spacing();
 
+        ImGui.Text($"CID: {DalamudApi.PlayerState.ContentId}");
+
         ImGui.InputInt("##MacroIndexInput", ref _macroIdx);
         ImGui.SameLine();
         if (ImGui.Button("Print Macro")) {

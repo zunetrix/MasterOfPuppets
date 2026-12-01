@@ -10,6 +10,15 @@ namespace MasterOfPuppets;
 
 public class SettingsWidget : Widget {
     private readonly WidgetManager _widgetManager;
+    // tab to select on the next draw (see Open)
+    private static string? _pendingTab;
+
+    /// <summary>Opens the Settings page on the given tab (e.g. <see cref="OverlaySettingsWidget.TabId"/>).</summary>
+    public static void Open(WindowManager windows, string tabId) {
+        _pendingTab = tabId;
+        windows.OpenPage(Pages.Settings);
+    }
+
     private readonly SidebarNav _nav = new("Settings", 150f) { MinWidth = 80f, MaxWidth = 250f, Searchable = false };
 
     internal SettingsWidget(Plugin plugin) {
@@ -18,6 +27,7 @@ public class SettingsWidget : Widget {
         _widgetManager = new WidgetManager(nameof(SettingsWidget));
         _widgetManager.Add("General", () => Language.SettingsGeneralTab, FontAwesomeIcon.Cog, () => new GeneralSettingsWidget(plugin));
         _widgetManager.Add("Interface", "Interface", FontAwesomeIcon.Desktop, () => new InterfaceSettingsWidget(plugin));
+        _widgetManager.Add(OverlaySettingsWidget.TabId, "Overlays", FontAwesomeIcon.LayerGroup, () => new OverlaySettingsWidget(plugin));
         _widgetManager.Add("Appearance", "Appearance", FontAwesomeIcon.PaintBrush, () => new AppearanceSettingsWidget(plugin));
         _widgetManager.Add("Multibox", "Multibox", FontAwesomeIcon.Clone, () => new MultiboxSettingsWidget(plugin));
         _widgetManager.Add("Broadcast", "Broadcast", FontAwesomeIcon.BroadcastTower, () => new BroadcastSettingsWidget(plugin));
@@ -32,6 +42,11 @@ public class SettingsWidget : Widget {
     }
 
     public override void Draw() {
+        if (_pendingTab != null) {
+            _widgetManager.Show(_pendingTab);
+            _pendingTab = null;
+        }
+
         var clicked = _nav.Draw(_widgetManager.ToNavItems(), _widgetManager.CurrentId);
         if (clicked != null)
             _widgetManager.Show(clicked);

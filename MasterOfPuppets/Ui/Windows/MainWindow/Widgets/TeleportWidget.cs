@@ -21,6 +21,12 @@ public sealed class TeleportWidget : Widget {
     public override void Draw() {
         using var scroll = ImRaii.Child("##TeleportSectionScroll", new Vector2(-1, -1), false);
 
+        if (ImGuiUtil.IconButton(FontAwesomeIcon.Cog, "##TeleportOverlaySettingsBtn", "Overlay settings"))
+            SettingsWidget.Open(Plugin.Windows, OverlaySettingsWidget.TabId);
+        ImGui.SameLine();
+        ImGui.TextDisabled("Aetheryte and housing overlay settings");
+        ImGui.Spacing();
+
         var (cols, btnW) = CmdGrid.Layout();
 
         CmdGrid.Section("HOUSE", cols, btnW, [

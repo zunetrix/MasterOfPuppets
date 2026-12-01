@@ -59,7 +59,7 @@ public sealed class GameUiDebugWidget : Widget {
 
         using (ImGuiGroupPanel.BeginGroupPanel("Render")) {
             if (ImGui.Checkbox("Disable Rendering", ref _disableRendering)) {
-                GameRenderManager.DisableRendering(_disableRendering);
+                GameRenderManager.SetDisableRendering(_disableRendering);
             }
         }
     }

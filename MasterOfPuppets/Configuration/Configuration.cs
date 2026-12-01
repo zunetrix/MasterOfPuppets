@@ -233,10 +233,18 @@ internal class Configuration : IPluginConfiguration {
     public bool ShowKeyBroadcastBarInfo = false;
     public bool ShowCharacterNameInWindowTitle { get; set; } = true;
     public bool AllowFreeGameWindowResize { get; set; } = true;
+    // Login / logout macros: own definitions, not entries of Macros
+    public const string OnLoginMacroName = "On Login";
     public bool RunLoginMacro { get; set; } = false;
+    public Macro OnLoginMacro { get; set; } = new() { Name = OnLoginMacroName };
+    /// <summary>Legacy: name of an entry of <see cref="Macros"/> run on login. Copied into <see cref="OnLoginMacro"/> by <see cref="MigrateLoginMacro"/>.</summary>
+    [Obsolete("Replaced by OnLoginMacro (1.15.0.261). Kept only for MigrateLoginMacro: remove both together.")]
     public string LoginMacro { get; set; } = string.Empty;
+
+    // What's new window: changelog version the user chose not to see again
+    public string LastSeenChangelogVersion { get; set; } = string.Empty;
     // public bool ApplyGameSettingsProfileOnLogin { get; set; } = false;
-    public string LoginGameSettingsProfile { get; set; } = string.Empty;
+    // public string LoginGameSettingsProfile { get; set; } = string.Empty;
 
     // Interface
     public List<MainMenuItemConfig> MainMenuItems { get; set; } = new();
@@ -246,7 +254,6 @@ internal class Configuration : IPluginConfiguration {
     public bool AllowResize { get; set; } = true;
     public bool ShowSettingsButton { get; set; } = true;
     public bool AllowCloseWithEscape { get; set; } = false;
-    public bool ShowPanelActionsBroadcast { get; set; } = true;
     public List<string> DetachedPages { get; set; } = new();
     public bool ShowPanelMacroTags { get; set; } = true;
     public float ActionIconSize { get; set; } = 48;
@@ -427,6 +434,29 @@ internal class Configuration : IPluginConfiguration {
 
     public void Migrate() {
         MigrateMainMenuItems();
+#pragma warning disable CS0618 // legacy login macro migration
+        MigrateLoginMacro();
+#pragma warning restore CS0618
+    }
+
+    // the login macro used to be a reference to a macro of the list; it is now its own definition
+    [Obsolete("Migration from LoginMacro (1.15.0.261). Remove with LoginMacro once users had time to update.")]
+    private void MigrateLoginMacro() {
+        OnLoginMacro ??= new Macro { Name = OnLoginMacroName };
+
+        if (string.IsNullOrWhiteSpace(LoginMacro))
+            return;
+
+        if (OnLoginMacro.Commands.Count == 0) {
+            var legacy = Macros.FirstOrDefault(m => string.Equals(m.Name, LoginMacro, StringComparison.OrdinalIgnoreCase));
+            if (legacy != null) {
+                OnLoginMacro = legacy.Clone();
+                OnLoginMacro.Name = OnLoginMacroName;
+            }
+        }
+
+        LoginMacro = string.Empty;
+        this.Save();
     }
 
     private void MigrateMainMenuItems() {

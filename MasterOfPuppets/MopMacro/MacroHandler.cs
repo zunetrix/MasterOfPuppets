@@ -551,6 +551,23 @@ public partial class MacroHandler : IDisposable {
         _ = ResolveAndEnqueueLocalPlayerMacroActions(macroIndex, inlineVars);
     }
 
+    /// <summary>
+    /// Runs a macro that is not in the macro list (login macro) for the local character.
+    /// Call on the framework thread. Returns false if the macro has no actions for this character.
+    /// </summary>
+    public bool ExecuteMacro(Macro macro) {
+        var plan = macro.CreateCidExecutionPlan(
+            DalamudApi.PlayerState.ContentId,
+            Plugin.Config.CidsGroups,
+            null,
+            MacroRuntimeVariables.FromCurrentGameState(Plugin.Config.DelayBetweenActions));
+        if (plan.ActionTemplates.Length == 0)
+            return false;
+
+        EnqueueMacroPlan(macro.Name, plan, Plugin.Config.DelayBetweenActions);
+        return true;
+    }
+
     // Per-queue stop
     public void StopMacroQueue() {
         _macroState.RequestStop();

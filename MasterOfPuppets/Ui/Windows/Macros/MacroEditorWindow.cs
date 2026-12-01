@@ -22,10 +22,12 @@ public partial class MacroEditorWindow : ThemedWindow {
     private Plugin Plugin { get; }
     private WindowManager Windows { get; }
     private Macro MacroItem = new();
-    private bool _cancelRequested = false;
+    private bool _skipAutoSave = false;
     private int MacroIndex;
     private int SelectedCommandIndex = 0;
     private bool EditingExistingMacro = false;
+    // standalone macro (login macro): not in the macro list, saved through this callback; name is fixed
+    private Action<Macro>? _standaloneSave;
     private string TagName = string.Empty;
     private string TagSelected = string.Empty;
     private string CharSelected = string.Empty;
@@ -63,7 +65,7 @@ public partial class MacroEditorWindow : ThemedWindow {
     }
 
     public override void OnClose() {
-        if (!_cancelRequested && Plugin.Config.AutoSaveMacro && EditingExistingMacro) {
+        if (!_skipAutoSave && Plugin.Config.AutoSaveMacro && EditingExistingMacro) {
             bool isMacroSaved = SaveMacro();
             if (!isMacroSaved) {
                 IsOpen = true;
@@ -78,7 +80,8 @@ public partial class MacroEditorWindow : ThemedWindow {
     private void RessetState() {
         MacroItem = new();
         EditingExistingMacro = false;
-        _cancelRequested = false;
+        _standaloneSave = null;
+        _skipAutoSave = false;
         MacroIndex = Plugin.MacroManager.GetMacrosCount();
         SelectedCommandIndex = 0;
         TagName = string.Empty;
@@ -97,12 +100,31 @@ public partial class MacroEditorWindow : ThemedWindow {
         this.Toggle();
     }
 
+    /// <summary>Edits a macro that is not part of the macro list (e.g. the login macro). Saving calls <paramref name="onSave"/> with a copy.</summary>
+    public void EditStandaloneMacro(Macro macro, Action<Macro> onSave) {
+        RessetState();
+
+        MacroItem = macro.Clone();
+        _standaloneSave = onSave;
+        EditingExistingMacro = true;
+
+        IsOpen = true;
+        BringToFront();
+    }
+
     public void AddNewMacro() {
         RessetState();
         this.Toggle();
     }
 
     private bool SaveMacro() {
+        if (_standaloneSave != null) {
+            MacroItem.SanitizeMacroVariablesText();
+            _standaloneSave(MacroItem.Clone());
+            DalamudApi.ShowNotification($"{MacroItem.Name} macro saved", NotificationType.Success, 5000);
+            return true;
+        }
+
         var isNewMacro = MacroIndex == Plugin.MacroManager.GetMacrosCount();
 
         try {
@@ -192,7 +214,7 @@ public partial class MacroEditorWindow : ThemedWindow {
             DrawIconColorPicker();
         }
 
-        if (ImGui.CollapsingHeader("Tags")) {
+        if (_standaloneSave == null && ImGui.CollapsingHeader("Tags")) {
             DrawTagsSelector();
         }
 
@@ -328,7 +350,8 @@ public partial class MacroEditorWindow : ThemedWindow {
 
     private void DrawHeader() {
         ImGui.Text(Language.MacroNameLabel);
-        ImGui.InputText("##MacroNameInput", ref MacroItem.Name);
+        using (ImRaii.Disabled(_standaloneSave != null))
+            ImGui.InputText("##MacroNameInput", ref MacroItem.Name);
 
         ImGui.SameLine();
         using (ImRaii.PushColor(ImGuiCol.Button, Style.Components.ButtonSuccessNormal)
@@ -336,6 +359,7 @@ public partial class MacroEditorWindow : ThemedWindow {
         .Push(ImGuiCol.ButtonActive, Style.Components.ButtonSuccessActive)) {
             if (ImGuiUtil.IconButton(FontAwesomeIcon.Save, $"##SaveMacroBtn", Language.SaveMacroBtn)) {
                 if (SaveMacro()) {
+                    _skipAutoSave = true; // already saved: OnClose must not save (and notify) again
                     this.IsOpen = false;
                 }
             }
@@ -343,7 +367,7 @@ public partial class MacroEditorWindow : ThemedWindow {
 
         ImGui.SameLine();
         if (ImGuiUtil.ButtonStyled("Cancel##CancelSaveBtn", ImGuiUtil.ButtonStyle.Danger)) {
-            _cancelRequested = true;
+            _skipAutoSave = true;
             this.IsOpen = false;
         }
 

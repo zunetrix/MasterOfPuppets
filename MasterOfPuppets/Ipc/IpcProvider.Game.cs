@@ -39,7 +39,7 @@ internal partial class IpcProvider {
 
     [IpcHandle(IpcMessageType.EnableRenderHack)]
     private void HandleEnableRenderHack(IpcMessage message) {
-        Plugin.GameRenderManager.DisableRendering(true);
+        Plugin.GameRenderManager.SetDisableRendering(true);
     }
 
     public void DisableRenderHack() {
@@ -48,7 +48,7 @@ internal partial class IpcProvider {
 
     [IpcHandle(IpcMessageType.DisableRenderHack)]
     private void HandleDisableRenderHack(IpcMessage message) {
-        Plugin.GameRenderManager.DisableRendering(false);
+        Plugin.GameRenderManager.SetDisableRendering(false);
     }
 
     public void EnableVfxHack() {

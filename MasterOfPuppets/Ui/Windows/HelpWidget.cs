@@ -149,6 +149,10 @@ public class HelpWidget : Widget {
             Search();
         }
 
+        ImGui.SameLine();
+        if (ImGuiUtil.IconButton(FontAwesomeIcon.Bullhorn, "##ShowChangelogBtn", "What's new (/mop changelog)"))
+            Plugin.Windows.Toggle<ChangelogWindow>();
+
         ImGui.Spacing();
         ImGui.Separator();
         ImGui.Spacing();
