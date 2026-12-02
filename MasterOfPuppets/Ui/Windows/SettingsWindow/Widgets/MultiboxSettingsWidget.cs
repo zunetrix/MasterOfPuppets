@@ -164,34 +164,44 @@ public class MultiboxSettingsWidget : Widget {
 
     private void DrawDisconnectRecovery() {
         using (ImGuiGroupPanel.BeginGroupPanel("Disconnect Recovery")) {
-            if (!Plugin.DisconnectRecoveryManager.IsAvailable) {
-                ImGui.TextColored(ImGuiColors.DalamudRed, "Unavailable: game function not found (signature outdated after a game patch).");
-                return;
-            }
+            var hookAvailable = Plugin.DisconnectRecoveryManager.IsAvailable;
+            if (!hookAvailable)
+                ImGui.TextColored(ImGuiColors.DalamudRed, "Lobby error hook unavailable: game function not found.");
 
-            var preventClose = Plugin.Config.PreventClientCloseOnError;
-            if (ImGui.Checkbox("Prevent client close on connection error", ref preventClose)) {
-                Plugin.Config.PreventClientCloseOnError = preventClose;
-                Plugin.IpcProvider.SyncConfiguration();
-            }
-            ImGuiUtil.HelpMarker("On a lobby/connection error the client returns to the title screen instead of closing.\nAuth errors are not intercepted: those require restarting the game.");
-
-            using (ImRaii.Disabled(!Plugin.Config.PreventClientCloseOnError)) {
-                var autoRelogin = Plugin.Config.AutoReloginOnDisconnect;
-                if (ImGui.Checkbox("Auto-login after connection error", ref autoRelogin)) {
-                    Plugin.Config.AutoReloginOnDisconnect = autoRelogin;
+            using (ImRaii.Disabled(!hookAvailable)) {
+                var preventClose = Plugin.Config.PreventClientCloseOnError;
+                if (ImGui.Checkbox("Prevent client close on connection error", ref preventClose)) {
+                    Plugin.Config.PreventClientCloseOnError = preventClose;
                     Plugin.IpcProvider.SyncConfiguration();
                 }
-                ImGuiUtil.HelpMarker("After an intercepted connection error, runs the auto-login (characters with auto-login enabled).\nA normal logout / return to title never triggers it. Hold Shift to cancel.");
+                ImGuiUtil.HelpMarker("On a lobby/connection error the client returns to the title screen instead of closing.");
 
-                using (ImRaii.Disabled(!Plugin.Config.AutoReloginOnDisconnect)) {
-                    DrawIntSetting("Delay (seconds)", Plugin.Config.ReloginDelaySeconds, 0, 3600, v => Plugin.Config.ReloginDelaySeconds = v,
-                        "Time to wait on the title screen before logging in.");
-                    DrawIntSetting("Random extra delay (seconds)", Plugin.Config.ReloginRandomDelaySeconds, 0, 600, v => Plugin.Config.ReloginRandomDelaySeconds = v,
-                        "Random 0..N seconds added per client, so multiboxed clients do not hit the lobby at the same time.");
-                    DrawIntSetting("Max attempts", Plugin.Config.ReloginMaxAttempts, 1, 100, v => Plugin.Config.ReloginMaxAttempts = v,
-                        "Login attempts before giving up.");
+                using (ImRaii.Disabled(!Plugin.Config.PreventClientCloseOnError)) {
+                    var autoRelogin = Plugin.Config.AutoReloginOnDisconnect;
+                    if (ImGui.Checkbox("Auto-login after lobby connection error", ref autoRelogin)) {
+                        Plugin.Config.AutoReloginOnDisconnect = autoRelogin;
+                        Plugin.IpcProvider.SyncConfiguration();
+                    }
+                    ImGuiUtil.HelpMarker("After an intercepted lobby/connection error, runs the auto-login (characters with auto-login enabled).");
                 }
+            }
+
+            var autoReloginGame = Plugin.Config.AutoReloginOnGameDisconnect;
+            if (ImGui.Checkbox("Auto-login after in-game disconnect", ref autoReloginGame)) {
+                Plugin.Config.AutoReloginOnGameDisconnect = autoReloginGame;
+                Plugin.IpcProvider.SyncConfiguration();
+            }
+            ImGuiUtil.HelpMarker("When the connection drops while in game (e.g. error 90002), runs the auto-login.");
+
+            var anyRelogin = (hookAvailable && Plugin.Config.PreventClientCloseOnError && Plugin.Config.AutoReloginOnDisconnect)
+                             || Plugin.Config.AutoReloginOnGameDisconnect;
+            using (ImRaii.Disabled(!anyRelogin)) {
+                DrawIntSetting("Delay (seconds)", Plugin.Config.ReloginDelaySeconds, 0, 3600, v => Plugin.Config.ReloginDelaySeconds = v,
+                    "Time to wait on the title screen before logging in.");
+                DrawIntSetting("Random extra delay (seconds)", Plugin.Config.ReloginRandomDelaySeconds, 0, 600, v => Plugin.Config.ReloginRandomDelaySeconds = v,
+                    "Random 0..N seconds added per client, so multiboxed clients do not hit the lobby at the same time.");
+                DrawIntSetting("Max attempts", Plugin.Config.ReloginMaxAttempts, 1, 100, v => Plugin.Config.ReloginMaxAttempts = v,
+                    "Login attempts before giving up.");
             }
 
             if (Plugin.DisconnectRecoveryManager.IsActive) {

@@ -243,7 +243,8 @@ internal class Configuration : IPluginConfiguration {
 
     // Disconnect recovery: keep the client open on lobby/connection errors and optionally log back in
     public bool PreventClientCloseOnError { get; set; } = false;
-    public bool AutoReloginOnDisconnect { get; set; } = false;
+    public bool AutoReloginOnDisconnect { get; set; } = false;          // lobby errors intercepted by the hook (needs PreventClientCloseOnError)
+    public bool AutoReloginOnGameDisconnect { get; set; } = false;      // in-game connection loss (Logout type 2, e.g. code 90002)
     public int ReloginDelaySeconds { get; set; } = 5;
     public int ReloginRandomDelaySeconds { get; set; } = 10;
     public int ReloginMaxAttempts { get; set; } = 3;

@@ -33,7 +33,6 @@ git submodule update --init --recursive
 
 git submodule sync
 git submodule update --init --recursive --force
-
 ```
 
 # Update submodules
@@ -42,8 +41,6 @@ cd /submodule/
 git checkout main
 git pull origin main
 ```
-
-
 
 # Reference projects
 

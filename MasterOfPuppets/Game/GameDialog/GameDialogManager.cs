@@ -16,6 +16,7 @@ internal static unsafe partial class GameDialogManager {
         // common
         public const string SelectYesno = "SelectYesno";
         public const string SelectOk = "SelectOk";
+        public const string Dialogue = "Dialogue"; // lobby error dialog (message + OK)
         public const string Repair = "Repair";
         public const string SelectString = "SelectString";
         // teleport
@@ -160,6 +161,70 @@ internal static unsafe partial class GameDialogManager {
             text = rawText;
 
         return !string.IsNullOrWhiteSpace(text);
+    }
+
+    private const uint DialogueOkButtonNodeId = 4; // ECommons AddonMaster.Dialogue: GetComponentButtonById(4)
+
+    /// <summary>
+    /// Clicks the OK button of the lobby "Dialogue" addon (title screen error window).
+    /// Uses button node id 4 (as ECommons/Lifestream); falls back to the first visible, enabled
+    /// button in the NodeList when that node is missing or has no OwnerNode.
+    /// </summary>
+    public static bool ClickDialogueOk() {
+        var addon = GetAddonByName(AddonName.Dialogue);
+        if (addon == null) return false;
+
+        var okButton = addon->GetComponentButtonById(DialogueOkButtonNodeId);
+        if (okButton != null && okButton->AtkComponentBase.OwnerNode != null) {
+            if (!okButton->IsEnabled || !okButton->AtkResNode->IsVisible()) return false;
+            var okRes = okButton->AtkComponentBase.OwnerNode->AtkResNode;
+            var okEvt = okRes.AtkEventManager.Event;
+            if (okEvt == null) return false;
+            addon->ReceiveEvent(okEvt->State.EventType, (int)okEvt->Param, okEvt);
+            return true;
+        }
+
+        for (var i = 0; i < addon->UldManager.NodeListCount; i++) {
+            var node = addon->UldManager.NodeList[i];
+            if (node == null || (int)node->Type < 1000 || !node->IsVisible()) continue;
+
+            var componentNode = (AtkComponentNode*)node;
+            var component = componentNode->Component;
+            if (component == null || component->GetComponentType() != ComponentType.Button) continue;
+
+            var button = (AtkComponentButton*)component;
+            if (!button->IsEnabled) continue;
+
+            var evt = node->AtkEventManager.Event;
+            if (evt == null) continue;
+
+            addon->ReceiveEvent(evt->State.EventType, (int)evt->Param, evt);
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>Reads the visible text of the lobby "Dialogue" addon (for logging).</summary>
+    public static bool TryGetDialogueText(out string text) {
+        text = string.Empty;
+        var addon = GetAddonByName(AddonName.Dialogue);
+        if (addon == null) return false;
+
+        var sb = new StringBuilder();
+        for (var i = 0; i < addon->UldManager.NodeListCount; i++) {
+            var node = addon->UldManager.NodeList[i];
+            if (node == null || node->Type != NodeType.Text || !node->IsVisible()) continue;
+
+            var textNode = (AtkTextNode*)node;
+            var value = new ReadOnlySeStringSpan(textNode->NodeText.AsSpan()).ExtractText().Trim();
+            if (string.IsNullOrEmpty(value)) continue;
+            if (sb.Length > 0) sb.Append(" | ");
+            sb.Append(value);
+        }
+
+        text = sb.ToString();
+        return text.Length > 0;
     }
 
     public static bool ClickRepairAll() => ClickAddonButton<AddonRepair>(AddonName.Repair, a => a->RepairAllButton);
