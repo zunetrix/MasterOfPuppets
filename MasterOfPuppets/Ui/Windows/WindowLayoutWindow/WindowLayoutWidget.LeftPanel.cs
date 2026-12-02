@@ -17,17 +17,26 @@ public partial class WindowLayoutWidget {
         // Header row: [+] button + search
         using (ImRaii.Group()) {
 
-            ImGui.SameLine();
-            if (ImGui.Button("Auto-Tiled##wlautoall")) {
-                Plugin.IpcProvider.ApplyAutoTiledLayout(false);
-            }
-            ImGuiUtil.ToolTip("Automatically apply tiled layout to all connected clients without saving.");
+            bool discovering = Plugin.IpcProvider.IsDiscoveringInstances;
+            using (ImRaii.Disabled(discovering)) {
+                ImGui.SameLine();
+                if (ImGui.Button("Auto-Tiled##wlautoall")) {
+                    Plugin.IpcProvider.ApplyAutoTiledLayout(AutoTileMode.Grid);
+                }
+                ImGuiUtil.ToolTip("Automatically apply tiled layout to all running clients");
 
-            ImGui.SameLine();
-            if (ImGui.Button("Auto-Tiled 16:9##wlautoall169")) {
-                Plugin.IpcProvider.ApplyAutoTiledLayout(true);
+                ImGui.SameLine();
+                if (ImGui.Button("Auto-Tiled 16:9##wlautoall169")) {
+                    Plugin.IpcProvider.ApplyAutoTiledLayout(AutoTileMode.Grid16x9);
+                }
+                ImGuiUtil.ToolTip("Automatically apply tiled layout (maintaining 16:9 aspect ratio) to all running clients.");
+
+                ImGui.SameLine();
+                if (ImGui.Button("Auto-Tiled 4 Cols##wlautoall4c")) {
+                    Plugin.IpcProvider.ApplyAutoTiledLayout(AutoTileMode.FourColumns);
+                }
+                ImGuiUtil.ToolTip("Automatically apply a 4-column tiled layout filling the whole screen.");
             }
-            ImGuiUtil.ToolTip("Automatically apply tiled layout (maintaining 16:9 aspect ratio) to all connected clients without saving.");
             ImGui.Separator();
 
             if (ImGuiUtil.IconButtonStyled(FontAwesomeIcon.Plus, ImGuiUtil.IconButtonStyle.Primary, "##wladd", "New layout"))
@@ -186,8 +195,11 @@ public partial class WindowLayoutWidget {
             }
 
             ImGui.SameLine();
-            if (ImGuiUtil.IconButtonStyled(FontAwesomeIcon.Play, ImGuiUtil.IconButtonStyle.Success, $"##wlexec{i}", "Apply layout to all clients"))
-                Plugin.IpcProvider.ApplyWindowLayout(layout.Name);
+            using (ImRaii.Disabled(Plugin.IpcProvider.IsDiscoveringInstances)) {
+                if (ImGuiUtil.IconButtonStyled(FontAwesomeIcon.Play, ImGuiUtil.IconButtonStyle.Success, $"##wlexec{i}",
+                        "Apply layout to all clients.\nClients not logged in fill the slots whose characters aren't online, in launch order."))
+                    Plugin.IpcProvider.ApplyWindowLayout(layout.Name);
+            }
 
             ImGui.PopID();
         }

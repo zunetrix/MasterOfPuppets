@@ -86,10 +86,9 @@ public enum IpcMessageType {
     StopFollow,
 
     // window layouts
-    ApplyWindowLayout,
+    ApplyWindowPlacements,
     RequestWindowInfo,
     WindowInfo,
-    ApplyAutoTiledLayout,
     SetWindowTitle,
     SetWindowResize,
 
@@ -111,6 +110,8 @@ public enum IpcMessageType {
 
     // peers
     PeerDisconnected,
+    RequestInstanceInfo,
+    InstanceInfo,
 
     // vfx
     EnableVfx,

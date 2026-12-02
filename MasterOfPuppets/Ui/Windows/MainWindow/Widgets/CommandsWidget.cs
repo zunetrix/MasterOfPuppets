@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Numerics;
 
 using Dalamud.Bindings.ImGui;
@@ -77,6 +78,10 @@ public sealed class CommandsWidget : Widget {
         ]);
 
         ImGui.Spacing();
+
+        DrawWindowLayoutSection(cols, btnW);
+
+        ImGui.Spacing();
         ImGui.Separator();
         ImGui.Spacing();
 
@@ -86,5 +91,24 @@ public sealed class CommandsWidget : Widget {
             new(FontAwesomeIcon.UsersSlash,   "Shutdown All",    "/mop shutdown", Style.Components.ButtonDangerNormal,  () => Plugin.IpcProvider.ExecuteShutdown(includeSelf: true)),
             new(FontAwesomeIcon.UserAltSlash, "Shutdown Others", "/mop shutdown", Style.Components.ButtonDangerNormal,  () => Plugin.IpcProvider.ExecuteShutdown()),
         ]);
+    }
+
+    /// <summary>Auto-tiled modes + one button per saved layout. Works for clients not logged in too.</summary>
+    private void DrawWindowLayoutSection(int cols, float btnW) {
+        var entries = new List<CmdGrid.Entry> {
+            new(FontAwesomeIcon.ThLarge, "Auto-Tiled",        "Tile all running clients (logged in or not), in launch order",                     Style.Components.ButtonBlueNormal, () => Plugin.IpcProvider.ApplyAutoTiledLayout(AutoTileMode.Grid)),
+            new(FontAwesomeIcon.Tv,      "Auto-Tiled 16:9",   "Tile all running clients keeping a 16:9 aspect ratio",                             Style.Components.ButtonBlueNormal, () => Plugin.IpcProvider.ApplyAutoTiledLayout(AutoTileMode.Grid16x9)),
+            new(FontAwesomeIcon.Columns, "Auto-Tiled 4 Cols", "Tile all running clients in 4 columns filling the screen (8 clients = 2 rows of 4)", Style.Components.ButtonBlueNormal, () => Plugin.IpcProvider.ApplyAutoTiledLayout(AutoTileMode.FourColumns)),
+        };
+
+        // foreach (var layout in Plugin.Config.WindowLayouts) {
+        //     var name = layout.Name;
+        //     entries.Add(new(FontAwesomeIcon.WindowRestore, name,
+        //         $"Apply layout \"{name}\" to all clients (logged in or not)",
+        //         Style.Components.ButtonSuccessNormal, () => Plugin.IpcProvider.ApplyWindowLayout(name)));
+        // }
+
+        using (ImRaii.Disabled(Plugin.IpcProvider.IsDiscoveringInstances))
+            CmdGrid.Section("WINDOW LAYOUT", cols, btnW, [.. entries]);
     }
 }

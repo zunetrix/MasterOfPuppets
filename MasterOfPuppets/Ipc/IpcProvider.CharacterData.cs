@@ -13,7 +13,8 @@ public record PeerCharacterInfo(
     uint HomeWorldId,
     string CurrentWorld,
     uint CurrentWorldId,
-    DateTime LastSeen = default
+    DateTime LastSeen = default,
+    string InstanceId = ""
 );
 
 public enum PeerStatus {
@@ -161,7 +162,8 @@ internal partial class IpcProvider {
         var name = message.StringData?.ElementAtOrDefault(0) ?? "";
         var homeWorld = message.StringData?.ElementAtOrDefault(1) ?? "";
         var currentWorld = message.StringData?.ElementAtOrDefault(2) ?? "";
-        return new PeerCharacterInfo(p.ContentId, name, homeWorld, p.HomeWorldId, currentWorld, p.CurrentWorldId);
+        return new PeerCharacterInfo(p.ContentId, name, homeWorld, p.HomeWorldId, currentWorld, p.CurrentWorldId,
+            InstanceId: message.InstanceId ?? "");
     }
 
     [StructLayout(LayoutKind.Sequential)]

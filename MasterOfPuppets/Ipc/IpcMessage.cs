@@ -11,11 +11,17 @@ internal class IpcMessage {
     // [ProtoMember(5)] public DateTime TimeStamp { get; init; }
     [ProtoMember(3)] public byte[] Data { get; init; }
     [ProtoMember(4)] public string[] StringData { get; init; }
+    /// <summary>Per-process id of the sender, valid even before login (when <see cref="BroadcasterId"/> is 0).</summary>
+    [ProtoMember(5)] public string InstanceId { get; init; }
     // private static readonly int processId = Process.GetCurrentProcess().Id;
+
+    /// <summary>Unique id of this game process for the lifetime of the plugin, independent of the logged-in character.</summary>
+    public static readonly string LocalInstanceId = System.Guid.NewGuid().ToString("N");
 
     public IpcMessage(IpcMessageType messageType, byte[] data, params string[] stringData) {
         MessageType = messageType;
         BroadcasterId = (long)DalamudApi.PlayerState.ContentId;
+        InstanceId = LocalInstanceId;
         // PartyId = DalamudApi.PartyList.PartyId;
         // ProcessId = processId;
         // TimeStamp = DateTime.Now;
