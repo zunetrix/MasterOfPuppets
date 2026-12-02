@@ -25,9 +25,6 @@ public partial class XivLauncherWidget : Widget {
 
     private string _searchFilter = string.Empty;
     private int _selEntry = -1;
-    private int _renamingIdx = -1;
-    private string _renameBuffer = string.Empty;
-    private bool _renamingFocusPending;
     private readonly HashSet<XivLaunchEntry> _selectedForLaunch = new();
 
     private XivLaunchEntry? SelectedEntry {
@@ -120,7 +117,7 @@ public partial class XivLauncherWidget : Widget {
                 _fileDialogManager.OpenFileDialog(
                     title: "Open",
                      filters: ".exe",
-                    startPath: XivLauncherManager.GetDefaultLauncherDirecotry(),
+                    startPath: XivLauncherManager.GetDefaultLauncherDirectory(),
                     selectionCountMax: 1,
                     callback: (result, selectedPaths) => {
                         if (!result || selectedPaths.Count == 0) return;

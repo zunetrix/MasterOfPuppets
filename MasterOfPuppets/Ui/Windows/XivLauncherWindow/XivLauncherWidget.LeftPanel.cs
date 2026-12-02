@@ -71,7 +71,7 @@ public partial class XivLauncherWidget {
         float btnW = ImGui.GetFrameHeight();
         float spc = ImGui.GetStyle().ItemSpacing.X;
         float cellPadding = ImGui.GetStyle().CellPadding.X * 2;
-        float actColW = btnW * 3 + spc * 2 + cellPadding;
+        float actColW = btnW * 2 + spc + cellPadding;
         float listH = ImGui.GetContentRegionAvail().Y;
 
         if (!ImGui.BeginTable("##xlltbl", 3,
@@ -110,49 +110,36 @@ public partial class XivLauncherWidget {
 
             // Col 1: Name
             ImGui.TableNextColumn();
-            if (_renamingIdx == i) {
-                if (_renamingFocusPending) {
-                    ImGui.SetKeyboardFocusHere();
-                    _renamingFocusPending = false;
+            using (ThemeManager.PushSelectionColors(i == _selEntry)) {
+
+                var displayName = !string.IsNullOrWhiteSpace(entry.Name) ? entry.Name :
+                                  !string.IsNullOrWhiteSpace(entry.UserName) ? entry.UserName : "(unnamed)";
+
+                bool clicked = ImGui.Selectable(displayName, i == _selEntry);
+                if (clicked && _selEntry != i) {
+                    _selEntry = i;
                 }
-                ImGui.SetNextItemWidth(-1);
-                if (ImGui.InputText("##xlrenin", ref _renameBuffer, 64,
-                    ImGuiInputTextFlags.EnterReturnsTrue | ImGuiInputTextFlags.AutoSelectAll))
-                    CommitRename(i);
-                if (ImGui.IsItemDeactivated() && _renamingIdx == i)
-                    CommitRename(i);
-            } else {
-                using (ThemeManager.PushSelectionColors(i == _selEntry)) {
+            }
 
-                    var displayName = !string.IsNullOrWhiteSpace(entry.Name) ? entry.Name :
-                                      !string.IsNullOrWhiteSpace(entry.UserName) ? entry.UserName : "(unnamed)";
-
-                    bool clicked = ImGui.Selectable(displayName, i == _selEntry);
-                    if (clicked && _selEntry != i) {
-                        _selEntry = i;
-                    }
+            // Drag and drop reordering
+            if (ImGui.BeginDragDropSource()) {
+                unsafe {
+                    ImGui.SetDragDropPayload("DND_XIVLAUNCH",
+                        new ReadOnlySpan<byte>(&i, sizeof(int)), ImGuiCond.None);
                 }
+                ImGui.Text(entry.Name ?? string.Empty);
+                ImGui.EndDragDropSource();
+            }
 
-                // Drag and drop reordering
-                if (ImGui.BeginDragDropSource()) {
-                    unsafe {
-                        ImGui.SetDragDropPayload("DND_XIVLAUNCH",
-                            new ReadOnlySpan<byte>(&i, sizeof(int)), ImGuiCond.None);
+            using (ImRaii.PushColor(ImGuiCol.DragDropTarget, Style.Components.DragDropTarget)) {
+                if (ImGui.BeginDragDropTarget()) {
+                    var payload = ImGui.AcceptDragDropPayload("DND_XIVLAUNCH");
+                    bool dropping = false;
+                    unsafe { dropping = !payload.IsNull; }
+                    if (dropping && payload.IsDelivery()) {
+                        unsafe { moveFrom = *(int*)payload.Data; moveTo = i; }
                     }
-                    ImGui.Text(entry.Name ?? string.Empty);
-                    ImGui.EndDragDropSource();
-                }
-
-                using (ImRaii.PushColor(ImGuiCol.DragDropTarget, Style.Components.DragDropTarget)) {
-                    if (ImGui.BeginDragDropTarget()) {
-                        var payload = ImGui.AcceptDragDropPayload("DND_XIVLAUNCH");
-                        bool dropping = false;
-                        unsafe { dropping = !payload.IsNull; }
-                        if (dropping && payload.IsDelivery()) {
-                            unsafe { moveFrom = *(int*)payload.Data; moveTo = i; }
-                        }
-                        ImGui.EndDragDropTarget();
-                    }
+                    ImGui.EndDragDropTarget();
                 }
             }
 
@@ -172,12 +159,6 @@ public partial class XivLauncherWidget {
 
             ImGui.SameLine();
 
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Pen, $"##xlrnm{i}", "Rename")) {
-                _renamingIdx = i;
-                _renameBuffer = entry.Name ?? string.Empty;
-                _renamingFocusPending = true;
-            }
-            ImGui.SameLine();
 
             using (ImRaii.Disabled(XivLauncherManager.IsLaunching)) {
                 if (ImGuiUtil.IconButtonStyled(FontAwesomeIcon.Play, ImGuiUtil.IconButtonStyle.Success, $"##xllaunch_{i}", "Launch account")) {
@@ -199,14 +180,5 @@ public partial class XivLauncherWidget {
         }
 
         ImGui.EndTable();
-    }
-
-    private void CommitRename(int i) {
-        if (_renamingIdx != i) return;
-        var trimmed = _renameBuffer.Trim();
-        Plugin.Config.XivLaunchEntries[i].Name = trimmed;
-        _renamingIdx = -1;
-        Plugin.Config.Save();
-        Plugin.IpcProvider.SyncConfiguration();
     }
 }

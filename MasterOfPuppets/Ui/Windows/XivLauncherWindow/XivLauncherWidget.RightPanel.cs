@@ -34,12 +34,30 @@ public partial class XivLauncherWidget {
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
             ImGui.AlignTextToFramePadding();
+            ImGui.Text("Profile Name");
+            ImGui.TableNextColumn();
+            var profileName = entry.Name ?? string.Empty;
+            ImGui.SetNextItemWidth(-1);
+            if (ImGui.InputTextWithHint("##xlprofilename", entry.UserName ?? string.Empty, ref profileName, 64)) {
+                entry.Name = profileName;
+            }
+            if (ImGui.IsItemDeactivatedAfterEdit()) {
+                entry.Name = entry.Name?.Trim() ?? string.Empty;
+                Plugin.Config.Save();
+                Plugin.IpcProvider.SyncConfiguration();
+            }
+
+            ImGui.TableNextRow();
+            ImGui.TableNextColumn();
+            ImGui.AlignTextToFramePadding();
             ImGui.Text("Username");
             ImGui.TableNextColumn();
             var userName = entry.UserName ?? string.Empty;
             ImGui.SetNextItemWidth(-1);
             if (ImGui.InputText("##xlusername", ref userName, 256)) {
                 entry.UserName = userName;
+            }
+            if (ImGui.IsItemDeactivatedAfterEdit()) {
                 Plugin.Config.Save();
                 Plugin.IpcProvider.SyncConfiguration();
             }
@@ -127,7 +145,7 @@ public partial class XivLauncherWidget {
                 _fileDialogManager.OpenFileDialog(
                     title: "Open",
                      filters: ".exe",
-                    startPath: XivLauncherManager.GetDefaultLauncherDirecotry(),
+                    startPath: XivLauncherManager.GetDefaultLauncherDirectory(),
                     selectionCountMax: 1,
                     callback: (result, selectedPaths) => {
                         if (!result || selectedPaths.Count == 0) return;
@@ -152,14 +170,53 @@ public partial class XivLauncherWidget {
                 WindowsApi.OpenFolder(Path.GetDirectoryName(entry.XivLauncherPath));
             }
 
+            ImGui.Spacing();
+            ImGui.Separator();
+            ImGui.Spacing();
 
-            if (ImGuiUtil.ButtonStyled("Copy run command", ImGuiUtil.ButtonStyle.Info)) {
-                var command = XivLauncherManager.GenerateLaunchCommand(Plugin.Config.XivLauncherPath, entry);
-                ImGui.SetClipboardText(command);
-                DalamudApi.ShowNotification(Language.ClipboardCopyMessage, NotificationType.Info, 5000);
+            ImGui.Text("Extra Arguments (optional):");
+            ImGuiUtil.HelpMarker("Appended as-is to the end of the XIVLauncher command line for this account.");
+            var extraArguments = entry.ExtraArguments ?? string.Empty;
+            ImGui.SetNextItemWidth(-1);
+            if (ImGui.InputTextWithHint("##xlextraargs", "e.g. --dalamud-no-plugins", ref extraArguments, 512)) {
+                entry.ExtraArguments = extraArguments;
+            }
+            if (ImGui.IsItemDeactivatedAfterEdit()) {
+                Plugin.Config.Save();
+                Plugin.IpcProvider.SyncConfiguration();
             }
 
             ImGui.EndTable();
         }
+
+        ImGui.Spacing();
+        DrawLaunchCommandPreview(entry);
+    }
+
+    private void DrawLaunchCommandPreview(XivLaunchEntry entry) {
+        if (!ImGui.CollapsingHeader("Launch Command##xllaunchcmd")) return;
+
+        var globalLauncherPath = Plugin.Config.XivLauncherPath;
+        var command = XivLauncherManager.GenerateLaunchCommand(globalLauncherPath, entry);
+        var problem = XivLauncherManager.GetLaunchProblem(globalLauncherPath, entry);
+
+        if (ImGuiUtil.IconButton(FontAwesomeIcon.Copy, "##CopyLaunchCommandBtn", "Copy command")) {
+            ImGui.SetClipboardText(command);
+            DalamudApi.ShowNotification(Language.ClipboardCopyMessage, NotificationType.Info, 5000);
+        }
+
+        if (problem != null) {
+            ImGui.SameLine();
+            ImGui.AlignTextToFramePadding();
+            ImGui.TextColored(Style.Colors.Red, problem);
+        }
+
+        ImGui.PushTextWrapPos();
+        if (problem != null) {
+            ImGui.TextColored(Style.Colors.Red, command);
+        } else {
+            ImGui.TextDisabled(command);
+        }
+        ImGui.PopTextWrapPos();
     }
 }

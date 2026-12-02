@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -60,16 +61,7 @@ internal static class XivLauncherManager {
     internal static bool StartQueue(Configuration config, IEnumerable<XivLaunchEntry> entries) {
         var queue = entries
             .Where(entry => entry != null)
-            .Select(entry => new XivLaunchEntry {
-                Name = entry.Name?.Trim() ?? string.Empty,
-                UserName = entry.UserName?.Trim() ?? string.Empty,
-                AutoLogin = entry.AutoLogin,
-                UseSteamServiceAccount = entry.UseSteamServiceAccount,
-                UseOtp = entry.UseOtp,
-                Enabled = entry.Enabled,
-                RoamingPath = entry.RoamingPath?.Trim() ?? string.Empty,
-                XivLauncherPath = entry.XivLauncherPath?.Trim() ?? string.Empty,
-            })
+            .Select(entry => entry.Snapshot())
             .Where(entry => !string.IsNullOrWhiteSpace(entry.UserName))
             .ToList();
 
@@ -103,7 +95,7 @@ internal static class XivLauncherManager {
             _isLaunching = true;
             _currentIndex = 0;
             _totalCount = queue.Count;
-            _status = $"Preparing to launch {queue.Count} account {(queue.Count == 1 ? string.Empty : "s")}...";
+            _status = $"Preparing to launch {queue.Count} account{(queue.Count == 1 ? string.Empty : "s")}...";
         }
 
         _ = Task.Run(() => RunQueueAsync(queue, launcherPath, delaySeconds, cancellation));
@@ -122,7 +114,7 @@ internal static class XivLauncherManager {
         cancellation?.Cancel();
     }
 
-    internal static string GetDefaultLauncherDirecotry() {
+    internal static string GetDefaultLauncherDirectory() {
         if (Dalamud.Utility.Util.IsWine()) return string.Empty;
 
         var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
@@ -133,7 +125,7 @@ internal static class XivLauncherManager {
     internal static string GetDefaultLauncherPath() {
         if (Dalamud.Utility.Util.IsWine()) return string.Empty;
 
-        var localAppData = GetDefaultLauncherDirecotry();
+        var localAppData = GetDefaultLauncherDirectory();
         if (string.IsNullOrWhiteSpace(localAppData)) return string.Empty;
 
         return Path.Combine(localAppData, "XIVLauncher.exe");
@@ -145,8 +137,6 @@ internal static class XivLauncherManager {
         int delaySeconds,
         CancellationTokenSource cancellation) {
         try {
-            ValidateLauncherPath(launcherPath);
-
             for (var index = 0; index < queue.Count; index++) {
                 cancellation.Token.ThrowIfCancellationRequested();
 
@@ -201,23 +191,65 @@ internal static class XivLauncherManager {
     }
 
     /// <summary>
+    /// Returns null when the entry can be launched, otherwise a short reason.
+    /// Used by the UI to flag the command preview.
+    /// </summary>
+    internal static string? GetLaunchProblem(string globalLauncherPath, XivLaunchEntry entry) {
+        if (string.IsNullOrWhiteSpace(entry.UserName)) return "Username is empty.";
+
+        var launcherPath = ResolveLauncherPath(globalLauncherPath, entry);
+        if (string.IsNullOrWhiteSpace(launcherPath)) return "XIVLauncher path is not set.";
+        if (!File.Exists(launcherPath)) return "XIVLauncher.exe was not found at the configured path.";
+
+        return null;
+    }
+
+    internal static string ResolveLauncherPath(string globalLauncherPath, XivLaunchEntry entry) {
+        var overridePath = entry.XivLauncherPath?.Trim();
+        return !string.IsNullOrWhiteSpace(overridePath) ? overridePath : globalLauncherPath?.Trim() ?? string.Empty;
+    }
+
+    /// <summary>
+    /// Builds the XIVLauncher argument string. Single source of truth for both
+    /// the actual launch and the command preview shown in the UI.
+    /// </summary>
+    internal static string BuildArguments(XivLaunchEntry entry) {
+        var args = new StringBuilder();
+        args.Append($"--account={entry.UserName?.Trim()}-{entry.UseOtp}-{entry.UseSteamServiceAccount}");
+
+        if (entry.AutoLogin)
+            args.Append(" --autologin");
+
+        var roamingPath = entry.RoamingPath?.Trim().TrimEnd('\\', '/');
+        if (!string.IsNullOrWhiteSpace(roamingPath))
+            args.Append($" --roamingPath={QuoteArgument(roamingPath)}");
+
+        var extra = entry.ExtraArguments?.Trim();
+        if (!string.IsNullOrWhiteSpace(extra))
+            args.Append(' ').Append(extra);
+
+        return args.ToString();
+    }
+
+    /// <summary>
+    /// Full command line (quoted executable + arguments), ready to paste into cmd or a shortcut.
+    /// </summary>
+    internal static string GenerateLaunchCommand(string globalLauncherPath, XivLaunchEntry entry) {
+        var launcherPath = ResolveLauncherPath(globalLauncherPath, entry);
+        return $"{QuoteArgument(launcherPath)} {BuildArguments(entry)}";
+    }
+
+    private static string QuoteArgument(string value) =>
+        value.IndexOfAny([' ', '\t']) >= 0 ? $"\"{value}\"" : value;
+
+    /// <summary>
     /// Starts XIVLauncher through the Windows shell.
     /// </summary>
     private static void LaunchAccount(string launcherPath, XivLaunchEntry entry) {
-        string effectiveLauncherPath = !string.IsNullOrWhiteSpace(entry.XivLauncherPath) ? entry.XivLauncherPath : launcherPath;
+        var effectiveLauncherPath = ResolveLauncherPath(launcherPath, entry);
+        ValidateLauncherPath(effectiveLauncherPath);
 
         var workingDirectory = Path.GetDirectoryName(effectiveLauncherPath);
-
-        var args = new System.Text.StringBuilder();
-        var accountArgs = $"{entry.UserName}-{entry.UseOtp}-{entry.UseSteamServiceAccount}";
-
-        args.Append($"--account={accountArgs}");
-
-        if (!entry.AutoLogin)
-            args.Append(" --autologin");
-
-        if (!string.IsNullOrWhiteSpace(entry.RoamingPath))
-            args.Append($" --roamingPath=\"{entry.RoamingPath}\"");
 
         var startInfo = new ProcessStartInfo {
             FileName = effectiveLauncherPath,
@@ -226,30 +258,13 @@ internal static class XivLauncherManager {
                 : workingDirectory,
             UseShellExecute = true,
             WindowStyle = ProcessWindowStyle.Normal,
-            Arguments = args.ToString(),
+            Arguments = BuildArguments(entry),
         };
 
         var process = Process.Start(startInfo)
             ?? throw new InvalidOperationException("Windows could not start XIVLauncher.");
 
         process.Dispose();
-    }
-
-    public static string GenerateLaunchCommand(string launcherPath, XivLaunchEntry entry) {
-        string effectiveLauncherPath = !string.IsNullOrWhiteSpace(entry.XivLauncherPath) ? entry.XivLauncherPath : launcherPath;
-
-        var args = new System.Text.StringBuilder();
-        var accountArgs = $"{entry.UserName}-{entry.UseOtp}-{entry.UseSteamServiceAccount}";
-
-        args.Append($"--account={accountArgs}");
-
-        if (!entry.AutoLogin)
-            args.Append(" --autologin");
-
-        if (!string.IsNullOrWhiteSpace(entry.RoamingPath))
-            args.Append($" --roamingPath=\"{entry.RoamingPath}\"");
-
-        return $"{effectiveLauncherPath} {args}";
     }
 
     private static void SetProgress(int currentIndex, int totalCount, string status) {
