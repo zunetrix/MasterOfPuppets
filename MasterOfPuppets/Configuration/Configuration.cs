@@ -266,6 +266,8 @@ internal class Configuration : IPluginConfiguration {
     public float ActionIconSize { get; set; } = 48;
     public uint PreferredMultiRiderMountId { get; set; } = 0;
     public bool ShowGearsetItemColumns { get; set; } = true;
+    // collapsed sections of the Commands page (synced across clients)
+    public HashSet<string> CollapsedCommandSections { get; set; } = new();
 
     // Aetheryte travel overlay
     public bool ShowAetheryteOverlay { get; set; } = true;
