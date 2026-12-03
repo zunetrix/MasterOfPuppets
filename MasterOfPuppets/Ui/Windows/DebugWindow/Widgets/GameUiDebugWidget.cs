@@ -30,6 +30,11 @@ public sealed class GameUiDebugWidget : Widget {
         var positionAngle = Angle.FromDirectionXZ(position);
 
         // DalamudApi.PluginLog.Warning($"rotation {rotation}, rotation rad: {rotation.Radians().Rad} angle from position {positionAngle.Rad}");
+        var previewAetheryteOverlay = AetheryteOverlayWindow.PreviewMode;
+        if (ImGui.Checkbox("Preview Aetheryte Overlay##PreviewAetheryteOverlay", ref previewAetheryteOverlay))
+            AetheryteOverlayWindow.PreviewMode = previewAetheryteOverlay;
+        ImUi.ToolTip("Shows the aetheryte overlay away from any aetheryte, every category available.\nButtons still run the real travel.");
+
         ImGui.Checkbox("Show World Mark##ShowWorldMark", ref _showWorldMark);
         if (_showWorldMark) {
             DrawScreenCricle(position, ImGui.ColorConvertFloat4ToU32(Style.Colors.Green));

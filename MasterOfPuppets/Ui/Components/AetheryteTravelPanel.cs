@@ -165,15 +165,12 @@ internal static class AetheryteTravelPanel {
                 foreach (var world in group.Worlds)
                     buttonWidth = Math.Max(buttonWidth, ImGui.CalcTextSize(GetWorldLabel(world)).X + padding);
 
-            // SameLine after a group aligns the next text to the previous group's last baseline (button FramePadding),
-            // pushing the following headers down: pin every column to the same top
-            var top = ImGui.GetCursorPosY();
-            for (var i = 0; i < columns.Count; i++) {
-                var column = columns[i];
-                if (i > 0) {
-                    ImGui.SameLine();
-                    ImGui.SetCursorPosY(top);
-                }
+            // no SameLine: it carries the previous group's text baseline (button FramePadding) into the next header,
+            // drawing it lower and pushing that column's buttons down. Every column is placed explicitly instead.
+            var origin = ImGui.GetCursorPos();
+            var x = origin.X;
+            foreach (var column in columns) {
+                ImGui.SetCursorPos(origin with { X = x });
                 using (ImRaii.Group()) {
                     var header = column.Group.Id == currentDisplayDc ? $"> {column.Group.Name}" : column.Group.Name;
                     if (column.Index > 0) {
@@ -186,6 +183,8 @@ internal static class AetheryteTravelPanel {
                         ImGui.TextDisabled(header);
                     DrawWorldButtons(plugin, column.Worlds, current.Value.RowId, homeWorldId, buttonWidth);
                 }
+                // real group width: a DC name wider than the buttons never overlaps the next column
+                x += ImGui.GetItemRectSize().X + ImGui.GetStyle().ItemSpacing.X;
             }
             return;
         }

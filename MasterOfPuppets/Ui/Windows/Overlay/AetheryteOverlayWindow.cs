@@ -68,9 +68,16 @@ public class AetheryteOverlayWindow : ThemedWindow {
         ShowCloseButton = false;
     }
 
+    /// <summary>
+    /// Debug: shows the overlay away from any aetheryte (every category available, current territory aethernet),
+    /// ignoring the overlay toggle / character filter. Set from the Game Ui debug widget.
+    /// </summary>
+    internal static bool PreviewMode { get; set; }
+
     public override bool DrawConditions() {
         _context = null;
         var config = Plugin.Config;
+        if (PreviewMode) return DrawPreviewConditions();
         if (!config.ShowAetheryteOverlay) return CloseSubmenu();
         if (!DalamudApi.PlayerState.IsLoaded) return CloseSubmenu();
 
@@ -87,6 +94,16 @@ public class AetheryteOverlayWindow : ThemedWindow {
         _context = ctx;
 
         return GetVisibleCategories(ctx).Count > 0 || CloseSubmenu();
+    }
+
+    private bool DrawPreviewConditions() {
+        if (!DalamudApi.PlayerState.IsLoaded) return CloseSubmenu();
+        // the real context when standing at an aetheryte, otherwise a fake one with every menu open
+        _context = AethernetCatalog.TryGetContext(out var ctx)
+            ? ctx with { CanWorldVisit = true, CanResidential = true }
+            : new AethernetCatalog.AetheryteContext(null!, 0, 0, CanWorldVisit: true, CanResidential: true,
+                Aethernet: AethernetCatalog.GetGroupForCurrentTerritory());
+        return GetVisibleCategories(_context.Value).Count > 0 || CloseSubmenu();
     }
 
     private bool CloseSubmenu() {
