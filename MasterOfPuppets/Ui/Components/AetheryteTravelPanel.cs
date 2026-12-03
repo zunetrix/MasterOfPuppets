@@ -169,12 +169,15 @@ internal static class AetheryteTravelPanel {
                 var column = columns[i];
                 if (i > 0) ImGui.SameLine();
                 using (ImRaii.Group()) {
-                    if (column.Index > 0)
-                        ImGui.TextUnformatted(string.Empty); // keeps buttons aligned with the first column
-                    else if (column.Group.Id == currentDisplayDc)
-                        ImGui.TextUnformatted($"> {column.Group.Name}");
+                    var header = column.Group.Id == currentDisplayDc ? $"> {column.Group.Name}" : column.Group.Name;
+                    if (column.Index > 0) {
+                        // same header text, invisible: identical line height (CJK glyphs) keeps buttons aligned with the first column
+                        using (ImRaii.PushColor(ImGuiCol.Text, 0u))
+                            ImGui.TextUnformatted(header);
+                    } else if (column.Group.Id == currentDisplayDc)
+                        ImGui.TextUnformatted(header);
                     else
-                        ImGui.TextDisabled(column.Group.Name);
+                        ImGui.TextDisabled(header);
                     DrawWorldButtons(plugin, column.Worlds, current.Value.RowId, homeWorldId, buttonWidth);
                 }
             }
