@@ -2,6 +2,7 @@ using System;
 using System.Numerics;
 
 using Dalamud.Bindings.ImGui;
+using Dalamud.Interface;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
@@ -17,7 +18,7 @@ public class InterfaceSettingsWidget : Widget {
     }
 
     public override void Draw() {
-        if (ImGui.CollapsingHeader("Main Window Menu Options##MainWindowMenuOptions")) {
+        if (ImUi.Section("Main Window Menu Options##MainWindowMenuOptions", defaultOpen: false)) {
             ImGui.TextDisabled("Drag items to reorder the sidebar menu. Check or uncheck to display or hide options.");
             ImGui.Spacing();
 
@@ -110,7 +111,7 @@ public class InterfaceSettingsWidget : Widget {
         ImGui.Spacing();
         ImGui.Spacing();
 
-        using (ImUi.GroupPanel("Window Behavior")) {
+        using (ImUi.Card("Window Behavior", FontAwesomeIcon.WindowRestore)) {
             var allowCloseWithEscape = Plugin.Config.AllowCloseWithEscape;
             if (ImGui.Checkbox(Language.SettingsWindowAllowCloseWithEscape, ref allowCloseWithEscape)) {
                 Plugin.Config.AllowCloseWithEscape = allowCloseWithEscape;

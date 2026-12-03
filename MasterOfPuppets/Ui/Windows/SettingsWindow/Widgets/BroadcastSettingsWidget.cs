@@ -51,7 +51,7 @@ public class BroadcastSettingsWidget : Widget {
     }
 
     public override void Draw() {
-        using (ImUi.GroupPanel("Keyboard Broadcast")) {
+        using (ImUi.Card("Keyboard Broadcast", FontAwesomeIcon.Keyboard)) {
             var kbEnabled = Plugin.Config.KeyboardBroadcastEnabled;
             if (ImGui.Checkbox("Enabled for all clients", ref kbEnabled)) {
                 Plugin.Config.KeyboardBroadcastEnabled = kbEnabled;
@@ -89,7 +89,7 @@ public class BroadcastSettingsWidget : Widget {
         ImGui.Spacing();
         ImGui.Spacing();
 
-        using (ImUi.GroupPanel("Chat Sync")) {
+        using (ImUi.Card("Chat Sync", FontAwesomeIcon.Comments)) {
             var useChatSync = Plugin.Config.UseChatSync;
             if (ImGui.Checkbox(Language.SettingsWindowUseChatSync, ref useChatSync)) {
                 Plugin.Config.UseChatSync = useChatSync;
@@ -152,8 +152,7 @@ public class BroadcastSettingsWidget : Widget {
             ImGui.Spacing();
             ImGui.Spacing();
 
-            if (ImGui.CollapsingHeader("Allowed Chats")) {
-                using var indent = ImRaii.PushIndent();
+            if (ImUi.Section("Allowed Chats", defaultOpen: false)) {
 
                 var allChatTypes = Plugin.ChatWatcher.AllowedChatTypes.ToList();
                 using (var table = ImRaii.Table("##AllowedChatsGrid", 4, ImGuiTableFlags.None)) {
@@ -182,7 +181,7 @@ public class BroadcastSettingsWidget : Widget {
             ImGui.Spacing();
             ImGui.Spacing();
 
-            if (ImGui.CollapsingHeader($"Allowed Chat Command Senders")) {
+            if (ImUi.Section("Allowed Chat Command Senders", defaultOpen: false)) {
                 using var indent = ImRaii.PushIndent();
                 ImGui.Text("Sender Name");
                 ImGui.InputTextWithHint("##CommandSenderNameInput", "Sender name", ref _characterName, 255, ImGuiInputTextFlags.AutoSelectAll);

@@ -244,18 +244,14 @@ public partial class CharactersWidget {
 
         using (ImRaii.Disabled(availableCharacters.Count == 0)) {
             ImGui.SetNextItemWidth(-1);
-            using (ImRaii.PushColor(ImGuiCol.Border, Style.Components.TooltipBorderColor)) {
-                using (ImRaii.PushStyle(ImGuiStyleVar.PopupBorderSize, 1)) {
-                    if (ImGui.BeginCombo($"##AddCharToGroup_{_selectedCidGroupIndex}", "Add character to group")) {
-                        foreach (var c in availableCharacters) {
-                            if (ImGui.Selectable($"{c.Name}##{c.Cid}", false)) {
-                                cidGroup.Cids.Add(c.Cid);
-                                Plugin.Config.Save();
-                                Plugin.IpcProvider.SyncConfiguration();
-                            }
-                        }
-                        ImGui.EndCombo();
-                    }
+            var charNames = availableCharacters.Select(c => c.Name).ToList();
+            var picked = string.Empty;
+            if (ImUi.SearchCombo($"##AddCharToGroup_{_selectedCidGroupIndex}", charNames, ref picked, "Add character to group")) {
+                var index = charNames.IndexOf(picked);
+                if (index >= 0) {
+                    cidGroup.Cids.Add(availableCharacters[index].Cid);
+                    Plugin.Config.Save();
+                    Plugin.IpcProvider.SyncConfiguration();
                 }
             }
         }

@@ -4,7 +4,6 @@ using Dalamud.Interface.Utility.Raii;
 
 using MasterOfPuppets.Extensions;
 using MasterOfPuppets.Resources;
-using MasterOfPuppets.Util.ImGuiExt;
 
 namespace MasterOfPuppets;
 
@@ -14,7 +13,6 @@ public partial class CharactersWidget : Widget {
     // Characters tab state
     private string _charSearchFilter = string.Empty;
     private string _addCharSelected = string.Empty;
-    private readonly ImGuiComboSearch _addCharCombo = new();
     public HashSet<ulong> _copiedCids = new();
 
     // Groups tab state

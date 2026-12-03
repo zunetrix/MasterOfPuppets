@@ -7,7 +7,6 @@ using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
 using MasterOfPuppets.Ipc;
-using MasterOfPuppets.Util.ImGuiExt;
 using MasterOfPuppets.WindowLayouts;
 
 namespace MasterOfPuppets;
@@ -32,8 +31,6 @@ public partial class WindowLayoutWidget : Widget {
     private int _selectedMonitorTab = 0;
 
     // Right panel state
-    private readonly ImGuiComboSearch _charCombo = new();
-    private readonly ImGuiComboSearch _groupCombo = new();
     private string _charSelected = string.Empty;
     private string _groupSelected = string.Empty;
 

@@ -9,7 +9,6 @@ using Dalamud.Interface.Utility.Raii;
 
 using MasterOfPuppets.Camera;
 using MasterOfPuppets.Resources;
-using MasterOfPuppets.Util.ImGuiExt;
 
 namespace MasterOfPuppets;
 
@@ -24,7 +23,7 @@ public class MultiboxSettingsWidget : Widget {
     }
 
     public override void Draw() {
-        using (ImUi.GroupPanel("Multibox")) {
+        using (ImUi.Card("Multibox", FontAwesomeIcon.Clone)) {
             var multiboxEnabled = Plugin.Config.MultiboxEnabled;
             if (ImGui.Checkbox("Enable Multibox (Remove client mutex on startup)", ref multiboxEnabled)) {
                 Plugin.Config.MultiboxEnabled = multiboxEnabled;
@@ -42,7 +41,7 @@ public class MultiboxSettingsWidget : Widget {
         ImGui.Spacing();
         ImGui.Spacing();
 
-        using (ImUi.GroupPanel("Render Hack")) {
+        using (ImUi.Card("Render Hack", FontAwesomeIcon.EyeSlash)) {
             bool enabled = Plugin.GameRenderManager.Enabled;
             if (ImGui.Checkbox("Render Hack", ref enabled)) {
                 if (enabled) {
@@ -51,7 +50,12 @@ public class MultiboxSettingsWidget : Widget {
                     Plugin.GameRenderManager.SetDisableRendering(false);
             }
             ImUi.HelpMarker("Disables game render, turns windows black to save GPU resources");
+        }
 
+        ImGui.Spacing();
+        ImGui.Spacing();
+
+        using (ImUi.Card("VFX", FontAwesomeIcon.Magic)) {
             bool vfxBlocked = Plugin.GameVfxManager.Enabled;
             using (ImRaii.Disabled(!Plugin.GameVfxManager.Available)) {
                 if (ImGui.Checkbox("Block All VFX", ref vfxBlocked))
@@ -66,7 +70,7 @@ public class MultiboxSettingsWidget : Widget {
             }
             ImUi.HelpMarker("Blocks only the VFX paths in the list below (turns Block All VFX off). Entries ending in .avfx must match the full path, anything else blocks every path starting with it (e.g. vfx/common/eff/emt_played).");
 
-            if (!ImGui.CollapsingHeader($"VFX Block List###VfxBlockListHeader")) {
+            if (ImUi.Section("VFX Block List##VfxBlockList")) {
                 DrawVfxBlockList(Plugin);
             }
         }
@@ -74,7 +78,7 @@ public class MultiboxSettingsWidget : Widget {
         ImGui.Spacing();
         ImGui.Spacing();
 
-        using (ImUi.GroupPanel("Cam Hack")) {
+        using (ImUi.Card("Cam Hack", FontAwesomeIcon.Video)) {
             bool enabled = GameCameraManager.Enabled;
             if (ImGui.Checkbox("Cam Hack", ref enabled)) {
                 if (enabled) {
@@ -105,7 +109,7 @@ public class MultiboxSettingsWidget : Widget {
         ImGui.Spacing();
         ImGui.Spacing();
 
-        using (ImUi.GroupPanel("Game Window")) {
+        using (ImUi.Card("Game Window", FontAwesomeIcon.Desktop)) {
             var showCharacterNameInTitle = Plugin.Config.ShowCharacterNameInWindowTitle;
             if (ImGui.Checkbox("Show Character Name In Title Bar", ref showCharacterNameInTitle)) {
                 Plugin.Config.ShowCharacterNameInWindowTitle = showCharacterNameInTitle;
@@ -124,7 +128,7 @@ public class MultiboxSettingsWidget : Widget {
         ImGui.Spacing();
         ImGui.Spacing();
 
-        using (ImUi.GroupPanel("Auto Accept")) {
+        using (ImUi.Card("Auto Accept", FontAwesomeIcon.CheckDouble)) {
             var acceptParty = Plugin.Config.AutoAcceptPartyInvite;
             if (ImGui.Checkbox("Auto-accept party invites", ref acceptParty)) {
                 Plugin.Config.AutoAcceptPartyInvite = acceptParty;
@@ -163,7 +167,7 @@ public class MultiboxSettingsWidget : Widget {
     }
 
     private void DrawDisconnectRecovery() {
-        using (ImUi.GroupPanel("Disconnect Recovery")) {
+        using (ImUi.Card("Disconnect Recovery", FontAwesomeIcon.Plug)) {
             var hookAvailable = Plugin.DisconnectRecoveryManager.IsAvailable;
             if (!hookAvailable)
                 ImGui.TextColored(ImGuiColors.DalamudRed, "Lobby error hook unavailable: game function not found.");
@@ -296,7 +300,7 @@ public class MultiboxSettingsWidget : Widget {
     }
 
     private void DrawPreferredMountGroup(Plugin Plugin) {
-        using (ImUi.GroupPanel("Preferred Multi Rider Mount")) {
+        using (ImUi.Card("Preferred Multi Rider Mount", FontAwesomeIcon.Horse)) {
             var preferredMultiRiderMountId = Plugin.Config.PreferredMultiRiderMountId;
 
             using (ImRaii.PushIndent()) {

@@ -19,7 +19,7 @@ public sealed class UiElementDebugWidget : Widget {
 
     private readonly TextAnimator _textAnimator = new TextAnimator();
 
-    private readonly ImGuiModalDialog ImGuiModalDialog = new("##ConfirmModal", new Vector2(400, 200));
+    private readonly ImUi.Dialog _dialog = new("##GalleryDialog");
 
     private readonly ImGuiInputTextMultiline? _inputTextMultiline;
     private static string _inputMacroContent = string.Empty;
@@ -39,10 +39,16 @@ public sealed class UiElementDebugWidget : Widget {
     private bool _demoCardOpen = true;
     private int _demoCount = 3;
     private readonly bool[] _demoToggles = [true, true, false, true, false, true];
+    private string _demoComboValue = string.Empty;
+    private string _demoComboEmpty = string.Empty;
+    private static readonly string[] DemoComboOptions = [
+        "Adamantoise", "Cactuar", "Faerie", "Gilgamesh", "Jenova", "Midgardsormr", "Sargatanas", "Siren",
+        "Behemoth", "Excalibur", "Exodus", "Famfrit", "Hyperion", "Lamia", "Leviathan", "Ultros",
+    ];
 
     public override void Draw() {
         // drawn outside the cards: popups and the content that opens them must share an ID scope
-        ImGuiModalDialog.Draw();
+        _dialog.Draw();
 
         DrawButtonsGallery();
         DrawTogglesGallery();
@@ -50,6 +56,7 @@ public sealed class UiElementDebugWidget : Widget {
         DrawCardsGallery();
         DrawSectionsGallery();
         DrawFeedbackGallery();
+        DrawCombosAndDialogsGallery();
 
         using (var misc = ImUi.CollapsibleCard("Misc (legacy demos)", FontAwesomeIcon.Flask, defaultOpen: false)) {
             if (misc.Open) DrawMisc();
@@ -205,6 +212,32 @@ public sealed class UiElementDebugWidget : Widget {
         ImUi.ProgressBarThin(_demoCount / 20f, ImUiTone.Success);
     }
 
+    private void DrawCombosAndDialogsGallery() {
+        using var card = ImUi.Card("Combos & dialogs", FontAwesomeIcon.WindowRestore, trailing: "ImUi.SearchCombo / ImUi.Dialog");
+
+        ImUi.SectionLabel("Search combo");
+        ImGui.SetNextItemWidth(220 * ImUi.Scale);
+        if (ImUi.SearchCombo("Server##demoCombo", DemoComboOptions, ref _demoComboValue, "Select a server..."))
+            DalamudApi.ShowNotification($"Picked {_demoComboValue}", NotificationType.Info, 2000);
+        ImGui.SetNextItemWidth(220 * ImUi.Scale);
+        ImUi.SearchCombo("Empty list##demoComboEmpty", Array.Empty<string>(), ref _demoComboEmpty, "Nothing to pick");
+        ImUi.TextMuted("Type to filter, Up/Down + Enter to pick, Escape to close.");
+
+        ImUi.SectionLabel("Dialog");
+        if (ImUi.ButtonStyled("Message"))
+            _dialog.Show("Message", "Plain dialog: a single OK button when none are given.");
+        ImGui.SameLine();
+        foreach (var tone in new[] { ImUiTone.Info, ImUiTone.Success, ImUiTone.Warning }) {
+            if (ImUi.ButtonStyled($"{tone}##dialog{tone}", tone))
+                _dialog.Show($"{tone} dialog", $"Dialog with the {tone} icon. Long messages wrap at a fixed width so the dialog never stretches across the screen.", tone);
+            ImGui.SameLine();
+        }
+        if (ImUi.ButtonStyled("Confirm delete", ImUiTone.Danger)) {
+            _dialog.Confirm("Delete item?", "This cannot be undone. Enter is ignored on Danger confirmations; Escape cancels.",
+                "Delete", () => DalamudApi.ShowNotification("Item deleted", NotificationType.Success, 3000), ImUiTone.Danger);
+        }
+    }
+
     private void DrawMisc() {
         DrawSpinner();
 
@@ -222,22 +255,6 @@ public sealed class UiElementDebugWidget : Widget {
             }
         );
 
-        // SearchableCombo();
-        if (ImGui.Button("Modal")) {
-            ImGuiModalDialog.Show(
-                "Confirm",
-                "Confirm Delete?",
-                ("YES", () => {
-                    // DO DELETE
-                    DalamudApi.ShowNotification("Item deleted", NotificationType.Success, 3000);
-                }
-            ),
-                ("NO", () => {
-                    // DO NOTHING
-                }
-            )
-            );
-        }
     }
 
     private void DrawSpinner() {

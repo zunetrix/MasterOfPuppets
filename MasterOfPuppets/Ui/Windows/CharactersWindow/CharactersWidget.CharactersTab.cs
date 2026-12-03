@@ -41,17 +41,13 @@ public partial class CharactersWidget {
         using (ImRaii.Disabled(availablePartyMembers.Count == 0)) {
             float helpBtnWidth = ImGui.GetFrameHeight() + ImGui.GetStyle().ItemSpacing.X;
             ImGui.SetNextItemWidth(-helpBtnWidth);
-            using (ImRaii.PushColor(ImGuiCol.Border, Style.Components.TooltipBorderColor)) {
-                using (ImRaii.PushStyle(ImGuiStyleVar.PopupBorderSize, 1)) {
-                    var partyNames = availablePartyMembers.Select(pm => pm.Name).ToList();
-                    if (_addCharCombo.Draw("##PartyMemberSelectList", partyNames, ref _addCharSelected)) {
-                        var found = availablePartyMembers.FirstOrDefault(pm => pm.Name == _addCharSelected);
-                        if (found != null) {
-                            Plugin.Config.AddCharacter(found);
-                            Plugin.IpcProvider.SyncConfiguration();
-                            _addCharSelected = string.Empty;
-                        }
-                    }
+            var partyNames = availablePartyMembers.Select(pm => pm.Name).ToList();
+            if (ImUi.SearchCombo("##PartyMemberSelectList", partyNames, ref _addCharSelected, "Select a party member...")) {
+                var found = availablePartyMembers.FirstOrDefault(pm => pm.Name == _addCharSelected);
+                if (found != null) {
+                    Plugin.Config.AddCharacter(found);
+                    Plugin.IpcProvider.SyncConfiguration();
+                    _addCharSelected = string.Empty;
                 }
             }
         }

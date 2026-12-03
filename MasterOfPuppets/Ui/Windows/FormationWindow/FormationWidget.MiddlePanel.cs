@@ -278,7 +278,7 @@ public partial class FormationWidget {
         ImGui.SameLine();
         ImGui.SetNextItemWidth(240);
         using (ImRaii.Disabled(groupNames.Count == 0)) {
-            if (_shapeGroupCombo.Draw("##shapeAssignGroup", groupNames, ref _shapeAssignGroupSelected)) {
+            if (ImUi.SearchCombo("##shapeAssignGroup", groupNames, ref _shapeAssignGroupSelected)) {
                 var group = GetShapeAssignmentGroup();
                 if (group != null)
                     _shapeN = Math.Clamp(group.Cids.Count, 1, 64);

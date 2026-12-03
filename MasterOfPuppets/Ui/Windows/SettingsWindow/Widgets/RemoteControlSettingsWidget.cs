@@ -22,8 +22,8 @@ public class RemoteControlSettingsWidget : Widget {
         var cfg = Plugin.Config;
 
         // Server
-        if (ImGui.CollapsingHeader("Remote Control Server", ImGuiTreeNodeFlags.DefaultOpen)) {
-            using (ImUi.GroupPanel("Server")) {
+        if (ImUi.Section("Remote Control Server")) {
+            using (ImUi.Card("Server", FontAwesomeIcon.Server)) {
                 var enabled = cfg.RemoteControlEnabled;
                 if (ImGui.Checkbox("Enable Remote Control##RCEnabled", ref enabled)) {
                     cfg.RemoteControlEnabled = enabled;
@@ -90,7 +90,7 @@ public class RemoteControlSettingsWidget : Widget {
             ImGui.Spacing();
 
             // Tunnel
-            using (ImUi.GroupPanel("HTTP Tunnel")) {
+            using (ImUi.Card("HTTP Tunnel", FontAwesomeIcon.Globe)) {
                 using (ImRaii.Disabled(!cfg.RemoteControlEnabled)) {
                     var tunnelEnabled = cfg.TunnelEnabled;
                     if (ImGui.Checkbox("Enable Tunnel##TunnelEnabled", ref tunnelEnabled)) {
@@ -146,8 +146,8 @@ public class RemoteControlSettingsWidget : Widget {
         ImGui.Spacing();
 
         // Client
-        if (ImGui.CollapsingHeader("Client")) {
-            using (ImUi.GroupPanel("Client Mode")) {
+        if (ImUi.Section("Client", defaultOpen: false)) {
+            using (ImUi.Card("Client Mode", FontAwesomeIcon.Laptop)) {
                 ImGui.TextWrapped(
                     "Connect this plugin instance to a remote server" +
                     "Received pluginCommand messages will be dispatched locally");

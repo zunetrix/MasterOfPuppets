@@ -18,7 +18,7 @@ public class OverlaySettingsWidget : Widget {
     }
 
     public override void Draw() {
-        using (ImUi.GroupPanel("Aetheryte Overlay")) {
+        using (ImUi.Card("Aetheryte Overlay", FontAwesomeIcon.MapMarkerAlt)) {
             var showOverlay = Plugin.Config.ShowAetheryteOverlay;
             if (ImGui.Checkbox("Show overlay when standing near an aetheryte", ref showOverlay)) {
                 Plugin.Config.ShowAetheryteOverlay = showOverlay;
@@ -96,7 +96,7 @@ public class OverlaySettingsWidget : Widget {
         ImGui.Spacing();
         ImGui.Spacing();
 
-        using (ImUi.GroupPanel("Housing Overlay")) {
+        using (ImUi.Card("Housing Overlay", FontAwesomeIcon.Home)) {
             var showOverlay = Plugin.Config.ShowHousingOverlay;
             if (ImGui.Checkbox("Show overlay when standing near a house entrance / exit or inn room exit", ref showOverlay)) {
                 Plugin.Config.ShowHousingOverlay = showOverlay;

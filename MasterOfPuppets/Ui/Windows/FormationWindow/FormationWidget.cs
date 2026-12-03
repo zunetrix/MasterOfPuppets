@@ -8,7 +8,6 @@ using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
 using MasterOfPuppets.Formations;
-using MasterOfPuppets.Util.ImGuiExt;
 
 namespace MasterOfPuppets;
 
@@ -40,7 +39,6 @@ public partial class FormationWidget : Widget {
     private int _faceMode = (int)FormationShapeFaceMode.Inward;
     private int _shapeAnchorMode;
     private bool _appendMode;
-    private readonly ImGuiComboSearch _shapeGroupCombo = new();
     private string _shapeAssignGroupSelected = string.Empty;
 
     // World overlay
@@ -51,8 +49,6 @@ public partial class FormationWidget : Widget {
     // Right panel
     private float _leftPanelWidth;
     private float _rightPanelWidth = 300f;
-    private readonly ImGuiComboSearch _charCombo = new();
-    private readonly ImGuiComboSearch _groupCombo = new();
     private string _charSelected = string.Empty;
     private string _groupSelected = string.Empty;
 

@@ -64,7 +64,7 @@ public class AppearanceSettingsWidget : Widget {
     }
 
     public override void Draw() {
-        using (ImUi.GroupPanel("Theme")) {
+        using (ImUi.Card("Theme", FontAwesomeIcon.Palette)) {
             DrawThemeCombo();
             ImGui.Spacing();
 
@@ -89,7 +89,7 @@ public class AppearanceSettingsWidget : Widget {
     // selector
     private void DrawThemeCombo() {
         var current = ThemeManager.Current;
-        ImGui.SetNextItemWidth(ImUi.GroupPanelAvailableWidth);
+        ImGui.SetNextItemWidth(ImGui.GetContentRegionAvail().X);
         using var combo = ImRaii.Combo("##ThemeCombo", current.Name);
         if (!combo) return;
 
@@ -119,7 +119,7 @@ public class AppearanceSettingsWidget : Widget {
     // toolbars
     private void DrawBuiltInToolbar(UiTheme theme) {
         var spacing = ImGui.GetStyle().ItemSpacing.X;
-        var width = (ImUi.GroupPanelAvailableWidth - spacing * 2) / 3f;
+        var width = (ImGui.GetContentRegionAvail().X - spacing * 2) / 3f;
 
         if (ImGui.Button("Copy to edit##CopyBuiltInTheme", new Vector2(width, 0)))
             AddCustom(theme.Clone($"{theme.Name} (Copy)"));
@@ -143,7 +143,7 @@ public class AppearanceSettingsWidget : Widget {
 
         var spacing = ImGui.GetStyle().ItemSpacing.X;
         var buttonsWidth = CustomToolbarIcons.Sum(icon => ImUi.GetIconButtonWidth(icon) + spacing);
-        ImGui.SetNextItemWidth(ImUi.GroupPanelAvailableWidth - buttonsWidth);
+        ImGui.SetNextItemWidth(ImGui.GetContentRegionAvail().X - buttonsWidth);
         if (ImGui.InputText("##ThemeName", ref _editingName, 64) && !string.IsNullOrWhiteSpace(_editingName))
             theme.Name = _editingName.Trim();
         if (ImGui.IsItemDeactivatedAfterEdit())
@@ -197,7 +197,7 @@ public class AppearanceSettingsWidget : Widget {
 
     private static bool DrawColorGroup(UiTheme theme, string title, ImGuiCol[] colors) {
         var overrides = colors.Count(theme.Colors.ContainsKey);
-        if (!ImGui.CollapsingHeader($"{title} ({overrides}/{colors.Length})###grp_{title}")) return false;
+        if (!ImUi.Section($"{title} ({overrides}/{colors.Length})###grp_{title}", defaultOpen: false)) return false;
 
         using var table = ImRaii.Table($"##tbl_{title}", 3, ImGuiTableFlags.SizingStretchProp | ImGuiTableFlags.PadOuterX);
         if (!table) return false;
@@ -242,7 +242,7 @@ public class AppearanceSettingsWidget : Widget {
     private static bool DrawStyleGroup(UiTheme theme) {
         var vars = ThemeManager.EditableStyleVars;
         var overrides = vars.Count(v => theme.StyleVars.ContainsKey(v.Var));
-        if (!ImGui.CollapsingHeader($"Rounding & Borders ({overrides}/{vars.Count})###grp_style")) return false;
+        if (!ImUi.Section($"Rounding & Borders ({overrides}/{vars.Count})###grp_style", defaultOpen: false)) return false;
 
         var committed = false;
         foreach (var (var, label, min, max) in vars) {

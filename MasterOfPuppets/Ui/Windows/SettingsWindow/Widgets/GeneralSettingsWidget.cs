@@ -1,4 +1,5 @@
 using Dalamud.Bindings.ImGui;
+using Dalamud.Interface;
 using Dalamud.Interface.Utility;
 
 using MasterOfPuppets.Resources;
@@ -14,7 +15,7 @@ public class GeneralSettingsWidget : Widget {
     }
 
     public override void Draw() {
-        using (ImUi.GroupPanel(Language.SettingsGeneralTab)) {
+        using (ImUi.Card(Language.SettingsGeneralTab, FontAwesomeIcon.Cog)) {
             var syncClients = Plugin.Config.SyncClients;
             if (ImGui.Checkbox(Language.SettingsWindowSyncClients, ref syncClients)) {
                 Plugin.Config.SyncClients = syncClients;
@@ -35,7 +36,7 @@ public class GeneralSettingsWidget : Widget {
         ImGui.Spacing();
         ImGui.Spacing();
 
-        using (ImUi.GroupPanel("Plugin Window")) {
+        using (ImUi.Card("Plugin Window", FontAwesomeIcon.WindowMaximize)) {
             var openOnStartup = Plugin.Config.OpenOnStartup;
             if (ImGui.Checkbox(Language.SettingsWindowOpenOnStartup, ref openOnStartup)) {
                 Plugin.Config.OpenOnStartup = openOnStartup;

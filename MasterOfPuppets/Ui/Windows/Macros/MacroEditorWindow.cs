@@ -35,14 +35,11 @@ public partial class MacroEditorWindow : ThemedWindow {
     private uint _inputLines = 15;
     private float _rightPanelWidth = 320f;
 
-    private readonly ImGuiComboSearch _tagCombo = new();
-    private readonly ImGuiComboSearch _charCombo = new();
-    private readonly ImGuiComboSearch _groupCombo = new();
 
     private List<string> MacrosTags = new();
 
     private readonly ImGuiInputTextMultiline InputTextMultiline;
-    private readonly ImGuiModalDialog ImGuiModalDialog = new("##MacroEditorModalDialog");
+    private readonly ImUi.Dialog _dialog = new("##MacroEditorModalDialog");
 
     private void RefreshMacrosTags() {
         MacrosTags = Plugin.MacroManager.GetAllTags().ToList();
@@ -139,13 +136,13 @@ public partial class MacroEditorWindow : ThemedWindow {
             }
 
         } catch (Exception error) {
-            ImGuiModalDialog.Show("Error", error.Message, ("OK", () => { }));
+            _dialog.Show("Error", error.Message, ImUiTone.Danger);
             return false;
         }
     }
 
     public override void Draw() {
-        ImGuiModalDialog.Draw();
+        _dialog.Draw();
 
         ImGui.BeginGroup();
         DrawHeader();
@@ -303,7 +300,7 @@ public partial class MacroEditorWindow : ThemedWindow {
                 using (ImRaii.PushStyle(ImGuiStyleVar.PopupBorderSize, 1)) {
                     ImGui.SetNextItemWidth(-1);
                     var availableTags = MacrosTags.Except(MacroItem.Tags).ToList();
-                    if (_tagCombo.Draw("##MacroTagsSelectList", availableTags, ref TagSelected)) {
+                    if (ImUi.SearchCombo("##MacroTagsSelectList", availableTags, ref TagSelected)) {
                         MacroItem.Tags.AddUnique(TagSelected);
                         TagSelected = string.Empty;
                         RefreshMacrosTags();
@@ -500,14 +497,11 @@ public partial class MacroEditorWindow : ThemedWindow {
 
         using (ImRaii.Disabled(charNames.Count == 0)) {
             ImGui.SetNextItemWidth(-removeAllBtnWidth - ImGui.GetStyle().ItemSpacing.X);
-            using (ImRaii.PushColor(ImGuiCol.Border, Style.Components.TooltipBorderColor))
-            using (ImRaii.PushStyle(ImGuiStyleVar.PopupBorderSize, 1)) {
-                if (_charCombo.Draw($"##CharSearch_{commandIndex}", charNames, ref CharSelected)) {
-                    var found = availableCharacters.FirstOrDefault(c => c.Name == CharSelected);
-                    if (found != null) {
-                        MacroItem.Commands[commandIndex].Cids.AddUnique(found.Cid);
-                        CharSelected = string.Empty;
-                    }
+            if (ImUi.SearchCombo($"##CharSearch_{commandIndex}", charNames, ref CharSelected, "Add character...")) {
+                var found = availableCharacters.FirstOrDefault(c => c.Name == CharSelected);
+                if (found != null) {
+                    MacroItem.Commands[commandIndex].Cids.AddUnique(found.Cid);
+                    CharSelected = string.Empty;
                 }
             }
         }
@@ -573,13 +567,10 @@ public partial class MacroEditorWindow : ThemedWindow {
 
         using (ImRaii.Disabled(groupNames.Count == 0)) {
             ImGui.SetNextItemWidth(-removeAllBtnWidth - ImGui.GetStyle().ItemSpacing.X);
-            using (ImRaii.PushColor(ImGuiCol.Border, Style.Components.TooltipBorderColor))
-            using (ImRaii.PushStyle(ImGuiStyleVar.PopupBorderSize, 1)) {
-                if (_groupCombo.Draw($"##GroupSearch_{commandIndex}", groupNames, ref GroupSelected)) {
-                    if (!string.IsNullOrEmpty(GroupSelected)) {
-                        assignedGroupIds.AddUnique(GroupSelected);
-                        GroupSelected = string.Empty;
-                    }
+            if (ImUi.SearchCombo($"##GroupSearch_{commandIndex}", groupNames, ref GroupSelected, "Add group...")) {
+                if (!string.IsNullOrEmpty(GroupSelected)) {
+                    assignedGroupIds.AddUnique(GroupSelected);
+                    GroupSelected = string.Empty;
                 }
             }
         }

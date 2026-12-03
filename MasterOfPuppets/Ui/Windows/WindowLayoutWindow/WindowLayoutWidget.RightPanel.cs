@@ -198,7 +198,7 @@ public partial class WindowLayoutWidget {
 
             using (ImRaii.Disabled(availChars.Count == 0)) {
                 ImGui.SetNextItemWidth(-1);
-                if (_charCombo.Draw("##wlcharcombo", availChars, ref _charSelected)) {
+                if (ImUi.SearchCombo("##wlcharcombo", availChars, ref _charSelected)) {
                     var found = Plugin.Config.Characters.FirstOrDefault(c => c.Name == _charSelected);
                     if (found != null) {
                         slot.Cids.Add(found.Cid);
@@ -249,7 +249,7 @@ public partial class WindowLayoutWidget {
 
             using (ImRaii.Disabled(availGroups.Count == 0)) {
                 ImGui.SetNextItemWidth(-1);
-                if (_groupCombo.Draw("##wlgrpcombo", availGroups, ref _groupSelected)) {
+                if (ImUi.SearchCombo("##wlgrpcombo", availGroups, ref _groupSelected)) {
                     if (!string.IsNullOrEmpty(_groupSelected)) {
                         slot.GroupIds.Add(_groupSelected);
                         Plugin.Config.Save();

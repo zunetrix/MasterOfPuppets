@@ -218,7 +218,7 @@ public partial class FormationWidget {
 
                 using (ImRaii.Disabled(availChars.Count == 0)) {
                     ImGui.SetNextItemWidth(-1);
-                    if (_charCombo.Draw("##ficharcombo", availChars, ref _charSelected)) {
+                    if (ImUi.SearchCombo("##ficharcombo", availChars, ref _charSelected)) {
                         var found = Plugin.Config.Characters.FirstOrDefault(c => c.Name == _charSelected);
                         if (found != null) {
                             pt2.Cids.Add(found.Cid);
@@ -279,7 +279,7 @@ public partial class FormationWidget {
                     float spacing = ImGui.GetStyle().ItemSpacing.X;
                     ImGui.SetNextItemWidth(ImGui.GetContentRegionAvail().X - buttonWidth - spacing);
 
-                    if (_groupCombo.Draw("##figrpcombo", availGroups, ref _groupSelected)) {
+                    if (ImUi.SearchCombo("##figrpcombo", availGroups, ref _groupSelected)) {
                         if (!string.IsNullOrEmpty(_groupSelected)) {
                             pt2.GroupIds.Add(_groupSelected);
                             Plugin.Config.Save();

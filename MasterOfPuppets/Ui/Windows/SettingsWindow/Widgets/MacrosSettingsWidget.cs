@@ -13,7 +13,7 @@ namespace MasterOfPuppets;
 
 public class MacrosSettingsWidget : Widget {
     private string _globalDelayExclusionInput = string.Empty;
-    private readonly ImGuiModalDialog _dialog = new("##MacrosSettingsDialog");
+    private readonly ImUi.Dialog _dialog = new("##MacrosSettingsDialog");
 
     private Plugin Plugin { get; }
 
@@ -22,7 +22,7 @@ public class MacrosSettingsWidget : Widget {
     }
 
     public override void Draw() {
-        using (ImUi.GroupPanel("General Macro Settings")) {
+        using (ImUi.Card("General Macro Settings", FontAwesomeIcon.Scroll)) {
             var autoSaveMacro = Plugin.Config.AutoSaveMacro;
             if (ImGui.Checkbox(Language.SettingsWindowAutoSaveMacro, ref autoSaveMacro)) {
                 Plugin.Config.AutoSaveMacro = autoSaveMacro;
@@ -45,7 +45,7 @@ public class MacrosSettingsWidget : Widget {
             Be careful when disabling global delay along with loops to avoid spamming server actions
             """);
 
-            if (ImGui.CollapsingHeader("Global delay exclusions")) {
+            if (ImUi.Section("Global delay exclusions", defaultOpen: false)) {
                 DrawGlobalDelayExclusions(Plugin);
             }
         }
@@ -57,7 +57,7 @@ public class MacrosSettingsWidget : Widget {
     }
 
     private void DrawLoginMacroGroup(Plugin Plugin) {
-        using (ImUi.GroupPanel("Login Macro")) {
+        using (ImUi.Card("Login Macro", FontAwesomeIcon.SignInAlt)) {
             var run = Plugin.Config.RunLoginMacro;
             if (ImGui.Checkbox("Run macro on login", ref run)) {
                 Plugin.Config.RunLoginMacro = run;
@@ -84,11 +84,9 @@ public class MacrosSettingsWidget : Widget {
                 if (macro.Commands.Count == 0)
                     ApplyLoginTemplate();
                 else
-                    _dialog.Show("Replace login macro?",
+                    _dialog.Confirm("Replace login macro?",
                         "The login macro already has commands. Replace them with the template?",
-                        ("Replace", ApplyLoginTemplate),
-                        ("Cancel", () => { }
-                    ));
+                        "Replace", ApplyLoginTemplate);
             }
 
             ImGui.SameLine();

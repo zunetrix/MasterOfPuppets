@@ -47,6 +47,8 @@ public static partial class ImUi {
         if (hovered) ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
 
         var progress = AnimateToggle(id, value);
+        // style alpha: also dimmed inside ImRaii.Disabled (TextColor and WindowBg already carry it)
+        var styleAlpha = ImGui.GetStyle().Alpha;
         var dim = enabled ? 1f : DisabledAlpha;
 
         // track
@@ -54,8 +56,9 @@ public static partial class ImUi {
         var trackMax = trackMin + track;
         var radius = track.Y * 0.5f;
         var on = ToneColor(tone);
+        on.W *= styleAlpha;
         var offFill = TextColor(hovered ? 0.18f : 0.12f);
-        var fill = Vector4.Lerp(offFill, on with { W = hovered ? 0.85f : 1f }, progress);
+        var fill = Vector4.Lerp(offFill, on with { W = on.W * (hovered ? 0.85f : 1f) }, progress);
         drawList.AddRectFilled(trackMin, trackMax, U32(fill, dim), radius);
         if (progress < 1f)
             drawList.AddRect(trackMin, trackMax, U32(TextColor(BorderStrongAlpha), (1f - progress) * dim), radius);
@@ -65,7 +68,7 @@ public static partial class ImUi {
         var thumbRadius = radius - inset + (held ? 1f * Scale : 0f);
         var thumbX = float.Lerp(trackMin.X + radius, trackMax.X - radius, progress);
         var offThumb = TextColor(0.65f);
-        var onThumb = ImGui.ColorConvertU32ToFloat4(ImGui.GetColorU32(ImGuiCol.WindowBg)) with { W = 1f };
+        var onThumb = ImGui.ColorConvertU32ToFloat4(ImGui.GetColorU32(ImGuiCol.WindowBg)) with { W = styleAlpha };
         drawList.AddCircleFilled(new Vector2(thumbX, trackMin.Y + radius), thumbRadius, U32(Vector4.Lerp(offThumb, onThumb, progress), dim), 20);
 
         // label

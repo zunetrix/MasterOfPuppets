@@ -464,7 +464,7 @@ public partial class MacroEditorWindow {
         var result = GenerateMacroCommands(sourceFormation, originPointIndex);
 
         if (result.Macro.Commands.Count == 0) {
-            ImGuiModalDialog.Show("No Commands Generated", "No assigned formation points produced commands.", ("OK", () => { }));
+            _dialog.Show("No Commands Generated", "No assigned formation points produced commands.", ImUiTone.Info);
             return;
         }
 
@@ -478,7 +478,7 @@ public partial class MacroEditorWindow {
             var warningText = string.Join("\n", result.Warnings.Distinct().Take(8));
             if (result.Warnings.Count > 8)
                 warningText += $"\n...and {result.Warnings.Count - 8} more.";
-            ImGuiModalDialog.Show("Commands Generated With Warnings", warningText, ("OK", () => { }));
+            _dialog.Show("Commands Generated With Warnings", warningText, ImUiTone.Warning);
         } else {
             DalamudApi.ShowNotification($"Inserted {result.Macro.Commands.Count} generated commands", NotificationType.Success, 5000);
         }
