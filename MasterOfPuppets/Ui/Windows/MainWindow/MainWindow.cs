@@ -10,7 +10,6 @@ using Dalamud.Interface.Windowing;
 
 using MasterOfPuppets.Debug;
 using MasterOfPuppets.Util;
-using MasterOfPuppets.Util.ImGuiExt;
 
 namespace MasterOfPuppets;
 
@@ -134,7 +133,7 @@ public partial class MainWindow : ThemedWindow {
             TitleBarButtons.Add(new TitleBarButton() {
                 AvailableClickthrough = false,
                 Icon = FontAwesomeIcon.Cog,
-                ShowTooltip = () => ImGuiUtil.ToolTip("Settings"),
+                ShowTooltip = () => ImUi.ToolTip("Settings"),
                 Click = _ => Windows.OpenPage(Pages.Settings)
             });
 
@@ -142,7 +141,7 @@ public partial class MainWindow : ThemedWindow {
                 AvailableClickthrough = false,
                 Icon = FontAwesomeIcon.Heart,
                 IconColor = Style.Colors.Red,
-                ShowTooltip = () => ImGuiUtil.ToolTip("Discord"),
+                ShowTooltip = () => ImUi.ToolTip("Discord"),
                 Click = _ => WindowsApi.OpenUrl("https://discord.gg/BTsHyBzGsN")
             });
 
@@ -151,7 +150,7 @@ public partial class MainWindow : ThemedWindow {
                 AvailableClickthrough = false,
                 Icon = FontAwesomeIcon.Bug,
                 IconColor = Style.Colors.Green,
-                ShowTooltip = () => ImGuiUtil.ToolTip("Debug"),
+                ShowTooltip = () => ImUi.ToolTip("Debug"),
                 Click = _ => Windows.Toggle<DebugWindow>()
             });
 #endif

@@ -3,7 +3,6 @@ using Dalamud.Interface.ImGuiNotification;
 using Dalamud.Interface.Utility;
 
 using MasterOfPuppets.Resources;
-using MasterOfPuppets.Util.ImGuiExt;
 
 namespace MasterOfPuppets;
 
@@ -42,10 +41,10 @@ public class MacroBatchEditorWindow : ThemedWindow {
     }
 
     private void DrawMacroActionBatchEditor() {
-        using (ImGuiGroupPanel.BeginGroupPanel("Macro Batch Action Editor")) {
+        using (ImUi.GroupPanel("Macro Batch Action Editor")) {
             ImGui.Text("Replace in the selected macros actions");
             ImGui.SameLine();
-            ImGuiUtil.HelpMarker("""
+            ImUi.HelpMarker("""
         Pay attention when replacing commands to avoid false positives.
         For example, replacing /target with /moptarget: it's better to include the slash in both the find and replace.
         Using just the word target caused it to be replaced in places where it shouldn't have been.
@@ -82,7 +81,7 @@ public class MacroBatchEditorWindow : ThemedWindow {
     }
 
     private void DrawMacroTagBatchEditor() {
-        using (ImGuiGroupPanel.BeginGroupPanel("Macro Batch Tag Editor")) {
+        using (ImUi.GroupPanel("Macro Batch Tag Editor")) {
             ImGui.Text("Replace in the selected macros tags");
 
             ImGui.InputTextWithHint("##FindTagInput", "Find", ref _findTagInput, 255, ImGuiInputTextFlags.AutoSelectAll);

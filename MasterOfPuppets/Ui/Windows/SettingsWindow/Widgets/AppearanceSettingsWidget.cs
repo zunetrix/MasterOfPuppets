@@ -10,8 +10,6 @@ using Dalamud.Interface.ImGuiNotification;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
-using MasterOfPuppets.Util.ImGuiExt;
-
 namespace MasterOfPuppets;
 
 /// <summary>
@@ -66,7 +64,7 @@ public class AppearanceSettingsWidget : Widget {
     }
 
     public override void Draw() {
-        using (ImGuiGroupPanel.BeginGroupPanel("Theme")) {
+        using (ImUi.GroupPanel("Theme")) {
             DrawThemeCombo();
             ImGui.Spacing();
 
@@ -91,7 +89,7 @@ public class AppearanceSettingsWidget : Widget {
     // selector
     private void DrawThemeCombo() {
         var current = ThemeManager.Current;
-        ImGui.SetNextItemWidth(ImGuiGroupPanel.AvailableWidth);
+        ImGui.SetNextItemWidth(ImUi.GroupPanelAvailableWidth);
         using var combo = ImRaii.Combo("##ThemeCombo", current.Name);
         if (!combo) return;
 
@@ -121,7 +119,7 @@ public class AppearanceSettingsWidget : Widget {
     // toolbars
     private void DrawBuiltInToolbar(UiTheme theme) {
         var spacing = ImGui.GetStyle().ItemSpacing.X;
-        var width = (ImGuiGroupPanel.AvailableWidth - spacing * 2) / 3f;
+        var width = (ImUi.GroupPanelAvailableWidth - spacing * 2) / 3f;
 
         if (ImGui.Button("Copy to edit##CopyBuiltInTheme", new Vector2(width, 0)))
             AddCustom(theme.Clone($"{theme.Name} (Copy)"));
@@ -144,31 +142,31 @@ public class AppearanceSettingsWidget : Widget {
         }
 
         var spacing = ImGui.GetStyle().ItemSpacing.X;
-        var buttonsWidth = CustomToolbarIcons.Sum(icon => ImGuiUtil.GetIconButtonWidth(icon) + spacing);
-        ImGui.SetNextItemWidth(ImGuiGroupPanel.AvailableWidth - buttonsWidth);
+        var buttonsWidth = CustomToolbarIcons.Sum(icon => ImUi.GetIconButtonWidth(icon) + spacing);
+        ImGui.SetNextItemWidth(ImUi.GroupPanelAvailableWidth - buttonsWidth);
         if (ImGui.InputText("##ThemeName", ref _editingName, 64) && !string.IsNullOrWhiteSpace(_editingName))
             theme.Name = _editingName.Trim();
         if (ImGui.IsItemDeactivatedAfterEdit())
             Plugin.IpcProvider.SyncConfiguration();
 
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Clone, "##DuplicateTheme", "Duplicate")) {
+        if (ImUi.IconButton(FontAwesomeIcon.Clone, "##DuplicateTheme", "Duplicate")) {
             AddCustom(theme.Clone($"{theme.Name} (Copy)"));
             return;
         }
 
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.FileExport, "##ExportTheme", "Export to clipboard"))
+        if (ImUi.IconButton(FontAwesomeIcon.FileExport, "##ExportTheme", "Export to clipboard"))
             ExportToClipboard(theme);
 
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.FileImport, "##ImportTheme", "Import from clipboard")) {
+        if (ImUi.IconButton(FontAwesomeIcon.FileImport, "##ImportTheme", "Import from clipboard")) {
             ImportFromClipboard();
             return;
         }
 
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Trash, "##DeleteTheme", "Delete (Ctrl+Click)") && ImGui.GetIO().KeyCtrl) {
+        if (ImUi.IconButton(FontAwesomeIcon.Trash, "##DeleteTheme", "Delete (Ctrl+Click)") && ImGui.GetIO().KeyCtrl) {
             Plugin.Config.CustomThemes.Remove(theme);
             Plugin.Config.SelectedThemeId = ThemeManager.DefaultThemeId;
             Plugin.IpcProvider.SyncConfiguration();
@@ -206,7 +204,7 @@ public class AppearanceSettingsWidget : Widget {
 
         ImGui.TableSetupColumn("Property", ImGuiTableColumnFlags.WidthStretch);
         ImGui.TableSetupColumn("Color", ImGuiTableColumnFlags.WidthFixed, 220f * ImGuiHelpers.GlobalScale);
-        ImGui.TableSetupColumn("##reset", ImGuiTableColumnFlags.WidthFixed, ImGuiUtil.GetIconButtonWidth(FontAwesomeIcon.Undo));
+        ImGui.TableSetupColumn("##reset", ImGuiTableColumnFlags.WidthFixed, ImUi.GetIconButtonWidth(FontAwesomeIcon.Undo));
 
         var committed = false;
         foreach (var col in colors)
@@ -233,7 +231,7 @@ public class AppearanceSettingsWidget : Widget {
 
         ImGui.TableNextColumn();
         using (ImRaii.Disabled(!isOverridden)) {
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Undo, $"##rst_{col}", "Reset to Dalamud style")) {
+            if (ImUi.IconButton(FontAwesomeIcon.Undo, $"##rst_{col}", "Reset to Dalamud style")) {
                 theme.Colors.Remove(col);
                 committed = true;
             }
@@ -256,7 +254,7 @@ public class AppearanceSettingsWidget : Widget {
                 else theme.StyleVars.Remove(var);
                 committed = true;
             }
-            ImGuiUtil.ToolTip($"Override {label.ToLowerInvariant()}");
+            ImUi.ToolTip($"Override {label.ToLowerInvariant()}");
 
             ImGui.SameLine();
             using (ImRaii.Disabled(!enabled)) {

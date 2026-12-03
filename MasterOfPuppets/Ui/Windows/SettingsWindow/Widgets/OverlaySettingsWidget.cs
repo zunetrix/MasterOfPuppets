@@ -1,13 +1,9 @@
-using System;
-using System.Numerics;
-
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
 using MasterOfPuppets.Resources;
-using MasterOfPuppets.Util.ImGuiExt;
 
 namespace MasterOfPuppets;
 
@@ -22,7 +18,7 @@ public class OverlaySettingsWidget : Widget {
     }
 
     public override void Draw() {
-        using (ImGuiGroupPanel.BeginGroupPanel("Aetheryte Overlay")) {
+        using (ImUi.GroupPanel("Aetheryte Overlay")) {
             var showOverlay = Plugin.Config.ShowAetheryteOverlay;
             if (ImGui.Checkbox("Show overlay when standing near an aetheryte", ref showOverlay)) {
                 Plugin.Config.ShowAetheryteOverlay = showOverlay;
@@ -30,10 +26,10 @@ public class OverlaySettingsWidget : Widget {
             }
 
             ImGui.SameLine();
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Users, $"##ShowCharactersBtn", Language.ShowCharactersBtn)) {
+            if (ImUi.IconButton(FontAwesomeIcon.Users, $"##ShowCharactersBtn", Language.ShowCharactersBtn)) {
                 Plugin.Windows.OpenPage(Pages.Characters);
             }
-            ImGuiUtil.ToolTip("Global toggle. Each character can also be enabled/disabled in the Characters settings");
+            ImUi.ToolTip("Global toggle. Each character can also be enabled/disabled in the Characters settings");
 
 
             using (ImRaii.Disabled(!showOverlay)) {
@@ -52,7 +48,7 @@ public class OverlaySettingsWidget : Widget {
                         Plugin.Config.AetheryteOverlayNativeMapPreview = nativeMap;
                         Plugin.IpcProvider.SyncConfiguration();
                     }
-                    ImGuiUtil.ToolTip("Opening the Aethernet submenu interacts with the aetheryte to open the game's aethernet window.\nHovering a destination in the overlay moves the native map to it.");
+                    ImUi.ToolTip("Opening the Aethernet submenu interacts with the aetheryte to open the game's aethernet window.\nHovering a destination in the overlay moves the native map to it.");
                     ImGui.Unindent();
                 }
 
@@ -100,13 +96,13 @@ public class OverlaySettingsWidget : Widget {
         ImGui.Spacing();
         ImGui.Spacing();
 
-        using (ImGuiGroupPanel.BeginGroupPanel("Housing Overlay")) {
+        using (ImUi.GroupPanel("Housing Overlay")) {
             var showOverlay = Plugin.Config.ShowHousingOverlay;
             if (ImGui.Checkbox("Show overlay when standing near a house entrance / exit or inn room exit", ref showOverlay)) {
                 Plugin.Config.ShowHousingOverlay = showOverlay;
                 Plugin.IpcProvider.SyncConfiguration();
             }
-            ImGuiUtil.ToolTip("Only in residential districts, house interiors and inn rooms. Uses the same per-character overlay toggle as the aetheryte overlay");
+            ImUi.ToolTip("Only in residential districts, house interiors and inn rooms. Uses the same per-character overlay toggle as the aetheryte overlay");
 
             using (ImRaii.Disabled(!showOverlay)) {
                 ImGui.Indent();
@@ -117,7 +113,7 @@ public class OverlaySettingsWidget : Widget {
                     Plugin.Config.HousingOverlayRange = range;
                 if (ImGui.IsItemDeactivatedAfterEdit())
                     Plugin.IpcProvider.SyncConfiguration();
-                ImGuiUtil.ToolTip("Distance from the door at which the overlay appears. The action walks into interact range by itself");
+                ImUi.ToolTip("Distance from the door at which the overlay appears. The action walks into interact range by itself");
 
                 var anywhereInside = Plugin.Config.HousingOverlayShowAnywhereInside;
                 if (ImGui.Checkbox("Show anywhere inside a house (Exit / Front Door)##HousingOverlayInside", ref anywhereInside)) {

@@ -7,7 +7,6 @@ using Dalamud.Interface.Utility.Raii;
 
 using MasterOfPuppets.Resources;
 using MasterOfPuppets.Util;
-using MasterOfPuppets.Util.ImGuiExt;
 
 namespace MasterOfPuppets;
 
@@ -17,39 +16,39 @@ public partial class XivLauncherWidget {
 
         using (ImRaii.Group()) {
             if (!XivLauncherManager.IsLaunching) {
-                if (ImGuiUtil.IconButtonStyled(FontAwesomeIcon.Play, ImGuiUtil.IconButtonStyle.Primary, "##xlplayselected", "Launch selected accounts")) {
+                if (ImUi.IconButtonStyled(FontAwesomeIcon.Play, ImUiTone.Primary, "##xlplayselected", "Launch selected accounts")) {
                     var selected = config.XivLaunchEntries.FindAll(e => _selectedForLaunch.Contains(e));
                     if (selected.Count > 0)
                         XivLauncherManager.StartQueue(config, selected);
                 }
                 ImGui.SameLine();
-                if (ImGuiUtil.IconButtonStyled(FontAwesomeIcon.Forward, ImGuiUtil.IconButtonStyle.Success, "##xlplayall", "Launch all enabled accounts")) {
+                if (ImUi.IconButtonStyled(FontAwesomeIcon.Forward, ImUiTone.Success, "##xlplayall", "Launch all enabled accounts")) {
                     XivLauncherManager.StartQueue(config, config.XivLaunchEntries.FindAll(e => e.Enabled));
                 }
             } else {
-                if (ImGuiUtil.IconButtonStyled(FontAwesomeIcon.Stop, ImGuiUtil.IconButtonStyle.Danger, "##xlstop", "Cancel launch queue")) {
+                if (ImUi.IconButtonStyled(FontAwesomeIcon.Stop, ImUiTone.Danger, "##xlstop", "Cancel launch queue")) {
                     XivLauncherManager.Cancel();
                 }
                 ImGui.SameLine();
                 ImGui.TextColored(Style.Colors.Yellow, $"{XivLauncherManager.CurrentIndex}/{XivLauncherManager.TotalCount}");
 
                 ImGui.SameLine();
-                ImGuiUtil.HelpMarker(XivLauncherManager.Status);
+                ImUi.HelpMarker(XivLauncherManager.Status);
             }
 
             ImGui.SameLine();
-            if (ImGuiUtil.IconButtonStyled(FontAwesomeIcon.Ban, ImGuiUtil.IconButtonStyle.Danger, "##xlkillbgprocess", "Kill XIVLauncher background process")) {
+            if (ImUi.IconButtonStyled(FontAwesomeIcon.Ban, ImUiTone.Danger, "##xlkillbgprocess", "Kill XIVLauncher background process")) {
                 XivLauncherManager.KillXivLauncher();
             }
 
             ImGui.SameLine();
-            if (ImGuiUtil.IconButtonStyled(FontAwesomeIcon.Memory, ImGuiUtil.IconButtonStyle.Danger, "##freeXivMem", "EXPERIMENTAL:\n Forces ffxiv_dx11 process free memory usage")) {
+            if (ImUi.IconButtonStyled(FontAwesomeIcon.Memory, ImUiTone.Danger, "##freeXivMem", "EXPERIMENTAL:\n Forces ffxiv_dx11 process free memory usage")) {
                 WindowsApi.FreeProcessWorkingMemory();
             }
 
             ImGui.Spacing();
 
-            if (ImGuiUtil.IconButtonStyled(FontAwesomeIcon.Plus, ImGuiUtil.IconButtonStyle.Primary, "##xladd", "Add Account")) {
+            if (ImUi.IconButtonStyled(FontAwesomeIcon.Plus, ImUiTone.Primary, "##xladd", "Add Account")) {
                 config.XivLaunchEntries.Add(new XivLaunchEntry {
                     Name = $"Account {config.XivLaunchEntries.Count + 1}",
                     AutoLogin = true,
@@ -146,7 +145,7 @@ public partial class XivLauncherWidget {
             // Col 2: Actions
             ImGui.TableNextColumn();
 
-            if (ImGuiUtil.IconButtonStyled(FontAwesomeIcon.Trash, ImGuiUtil.IconButtonStyle.Danger, $"##xldel{i}", Language.CtrlGuardProceedInstructionTooltip)
+            if (ImUi.IconButtonStyled(FontAwesomeIcon.Trash, ImUiTone.Danger, $"##xldel{i}", Language.CtrlGuardProceedInstructionTooltip)
                 && ImGui.GetIO().KeyCtrl) {
                 config.XivLaunchEntries.RemoveAt(i);
                 if (_selEntry == i) _selEntry = -1;
@@ -161,7 +160,7 @@ public partial class XivLauncherWidget {
 
 
             using (ImRaii.Disabled(XivLauncherManager.IsLaunching)) {
-                if (ImGuiUtil.IconButtonStyled(FontAwesomeIcon.Play, ImGuiUtil.IconButtonStyle.Success, $"##xllaunch_{i}", "Launch account")) {
+                if (ImUi.IconButtonStyled(FontAwesomeIcon.Play, ImUiTone.Success, $"##xllaunch_{i}", "Launch account")) {
                     XivLauncherManager.StartQueue(config, new[] { entry });
                 }
             }

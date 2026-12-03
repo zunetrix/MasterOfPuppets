@@ -19,7 +19,6 @@ using Lumina.Text.ReadOnly;
 
 using MasterOfPuppets.Extensions.Dalamud;
 using MasterOfPuppets.Util;
-using MasterOfPuppets.Util.ImGuiExt;
 
 using GearsetEntry = FFXIVClientStructs.FFXIV.Client.UI.Misc.RaptureGearsetModule.GearsetEntry;
 using GearsetFlag = FFXIVClientStructs.FFXIV.Client.UI.Misc.RaptureGearsetModule.GearsetFlag;
@@ -140,7 +139,7 @@ public unsafe partial class GearSetWidget : Widget {
 
         ImGui.Checkbox("Broadcast to other clients", ref _renameIsBroadcast);
 
-        if (enterPressed || ImGuiUtil.ButtonStyled("Save##SaveGearsetName", ImGuiUtil.ButtonStyle.Success)) {
+        if (enterPressed || ImUi.ButtonStyled("Save##SaveGearsetName", ImUiTone.Success)) {
             if (_selectedGearsetId >= 0) {
                 if (_renameIsBroadcast) {
                     Plugin.IpcProvider.RenameGearset(_selectedGearsetId, _gearsetName);
@@ -152,7 +151,7 @@ public unsafe partial class GearSetWidget : Widget {
         }
 
         ImGui.SameLine();
-        if (ImGuiUtil.ButtonStyled("Cancel##CancelRenameGearset", ImGuiUtil.ButtonStyle.Danger))
+        if (ImUi.ButtonStyled("Cancel##CancelRenameGearset", ImUiTone.Danger))
             ImGui.CloseCurrentPopup();
     }
 
@@ -168,7 +167,7 @@ public unsafe partial class GearSetWidget : Widget {
             Plugin.Config.ShowGearsetItemColumns = showItemColumns;
             Plugin.IpcProvider.SyncConfiguration();
         }
-        ImGuiUtil.ToolTip("Toggle display of equipment item columns.\nDisable to compact the table, showing only gearset name and action buttons.");
+        ImUi.ToolTip("Toggle display of equipment item columns.\nDisable to compact the table, showing only gearset name and action buttons.");
 
         if (showItemColumns) {
             // Try-On on hover toggle
@@ -177,30 +176,30 @@ public unsafe partial class GearSetWidget : Widget {
                 _lastTryOnItemId = 0;
                 _lastTryOnGsIdx = -1;
             }
-            ImGuiUtil.ToolTip("When enabled, hovering over an item icon will preview it (Try On)");
+            ImUi.ToolTip("When enabled, hovering over an item icon will preview it (Try On)");
 
             // Keep outfit: controls AgentTryon.SaveDeleteOutfit so each new
             // Try-On doesn't replace the previous previewed pieces.
             if (_tryOnOnHover) {
                 ImGui.SameLine();
                 ImGui.Checkbox("Keep Outfit", ref _tryOnKeepOutfit);
-                ImGuiUtil.ToolTip("When enabled, trying on a new item keeps previously previewed items visible");
+                ImUi.ToolTip("When enabled, trying on a new item keeps previously previewed items visible");
             }
 
             // Glamour icon toggle
             ImGui.SameLine();
             ImGui.Checkbox("Glamour Icons", ref _showGlamourIcons);
-            ImGuiUtil.ToolTip("When enabled, displays glamour item icons instead of base equipment icons when available.");
+            ImUi.ToolTip("When enabled, displays glamour item icons instead of base equipment icons when available.");
         }
 
         // Broadcast mode toggle
         ImGui.SameLine();
         using (ImRaii.PushColor(ImGuiCol.Button, new Vector4(0.2f, 0.65f, 0.35f, 1f), IsBroadcastActive)) {
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.BroadcastTower, "##BroadcastToggleBtn", "Broadcast Mode")) {
+            if (ImUi.IconButton(FontAwesomeIcon.BroadcastTower, "##BroadcastToggleBtn", "Broadcast Mode")) {
                 _broadcastMode = !_broadcastMode;
             }
         }
-        ImGuiUtil.ToolTip("Toggle Broadcast Mode for action buttons.");
+        ImUi.ToolTip("Toggle Broadcast Mode for action buttons.");
 
         ImGui.SameLine();
         ImGui.Spacing();
@@ -210,7 +209,7 @@ public unsafe partial class GearSetWidget : Widget {
         using (ImRaii.PushColor(ImGuiCol.Button,
             _showMoveSettings ? new Vector4(0.3f, 0.5f, 0.8f, 1f) : default,
             _showMoveSettings)) {
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Cog, "##MoveSettingsBtn", "Item Move Settings")) {
+            if (ImUi.IconButton(FontAwesomeIcon.Cog, "##MoveSettingsBtn", "Item Move Settings")) {
                 _showMoveSettings = !_showMoveSettings;
             }
         }
@@ -222,7 +221,7 @@ public unsafe partial class GearSetWidget : Widget {
             ? "[Broadcast] Unequip all items on all clients\n(Keeps Main Hand, Off Hand and Soul Crystal)"
             : "Unequip all items Locally\n(Keeps Main Hand, Off Hand and Soul Crystal)";
         using (ImRaii.PushColor(ImGuiCol.Button, new Vector4(0.2f, 0.65f, 0.35f, 1f), unequipBc)) {
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.UserSlash, "##UnequipAllBtn", unequipTooltip)) {
+            if (ImUi.IconButton(FontAwesomeIcon.UserSlash, "##UnequipAllBtn", unequipTooltip)) {
                 _pendingAction = () => {
                     if (unequipBc) {
                         Plugin.IpcProvider.ExecuteTextCommand("/mop unequipall");
@@ -270,15 +269,15 @@ public unsafe partial class GearSetWidget : Widget {
             if (combo) {
                 if (ImGui.Selectable("First Empty Slot", _armouryMoveMode == ArmouryMoveMode.FirstEmpty))
                     _armouryMoveMode = ArmouryMoveMode.FirstEmpty;
-                ImGuiUtil.ToolTip("Moves the item to the first empty slot in the correct armoury section.");
+                ImUi.ToolTip("Moves the item to the first empty slot in the correct armoury section.");
 
                 if (ImGui.Selectable("Match Gearset Index", _armouryMoveMode == ArmouryMoveMode.MatchGearsetIndex))
                     _armouryMoveMode = ArmouryMoveMode.MatchGearsetIndex;
-                ImGuiUtil.ToolTip("Moves to armoury slot N where N = gearset number - 1.\nKeeps each gearset in its own numbered armoury slot.");
+                ImUi.ToolTip("Moves to armoury slot N where N = gearset number - 1.\nKeeps each gearset in its own numbered armoury slot.");
 
                 if (ImGui.Selectable("Swap with Gearset...", _armouryMoveMode == ArmouryMoveMode.SwapWithGearset))
                     _armouryMoveMode = ArmouryMoveMode.SwapWithGearset;
-                ImGuiUtil.ToolTip("Moves to the armoury slot used by a second chosen gearset,\npushing that gearset's item to the inventory.");
+                ImUi.ToolTip("Moves to the armoury slot used by a second chosen gearset,\npushing that gearset's item to the inventory.");
             }
         }
 
@@ -321,11 +320,11 @@ public unsafe partial class GearSetWidget : Widget {
             if (combo3) {
                 if (ImGui.Selectable("First Empty Slot", _inventoryMoveMode == InventoryMoveMode.FirstEmpty))
                     _inventoryMoveMode = InventoryMoveMode.FirstEmpty;
-                ImGuiUtil.ToolTip("Moves the armoury item to the first empty slot in your inventory bags.");
+                ImUi.ToolTip("Moves the armoury item to the first empty slot in your inventory bags.");
 
                 if (ImGui.Selectable("Swap (inv copy → armoury)", _inventoryMoveMode == InventoryMoveMode.SwapWithArmoury))
                     _inventoryMoveMode = InventoryMoveMode.SwapWithArmoury;
-                ImGuiUtil.ToolTip("If the same item is already in your inventory, moves it to the armoury\nand the armoury copy to the inventory (swap). Falls back to first empty.");
+                ImUi.ToolTip("If the same item is already in your inventory, moves it to the armoury\nand the armoury copy to the inventory (swap). Falls back to first empty.");
             }
         }
 
@@ -335,15 +334,15 @@ public unsafe partial class GearSetWidget : Widget {
         ImGui.TextColored(new Vector4(0.9f, 0.9f, 0.7f, 1f), "Ignore Slots:");
         ImGui.SameLine();
         ImGui.Checkbox("Weapons (Main/Off)", ref _moveIgnoreWeapons);
-        ImGuiUtil.ToolTip("When moving whole gearsets, skip Main Hand and Off Hand items.");
+        ImUi.ToolTip("When moving whole gearsets, skip Main Hand and Off Hand items.");
 
         ImGui.SameLine();
         ImGui.Checkbox("Accessories", ref _moveIgnoreAccessories);
-        ImGuiUtil.ToolTip("When moving whole gearsets, skip Ears, Neck, Wrists, and Rings.");
+        ImUi.ToolTip("When moving whole gearsets, skip Ears, Neck, Wrists, and Rings.");
 
         // ImGui.SameLine();
         // ImGui.Checkbox("Soul Crystal", ref _moveIgnoreSoulCrystal);
-        // ImGuiUtil.ToolTip("When moving whole gearsets, skip the Soul Crystal.");
+        // ImUi.ToolTip("When moving whole gearsets, skip the Soul Crystal.");
     }
 
     private float GetRowHeight() {
@@ -651,7 +650,7 @@ public unsafe partial class GearSetWidget : Widget {
         bool isBroadcast = IsBroadcastActive;
 
         // 1. Try On all items in this gearset (always local)
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Tshirt, $"##BtnTryOn_{gsIdx}", $"Try On entire gearset [{gsId + 1}] {gsName}")) {
+        if (ImUi.IconButton(FontAwesomeIcon.Tshirt, $"##BtnTryOn_{gsIdx}", $"Try On entire gearset [{gsId + 1}] {gsName}")) {
             var keep = _tryOnKeepOutfit;
             _pendingAction = () => TryOnGearset(gearset, slots, keep);
         }
@@ -663,7 +662,7 @@ public unsafe partial class GearSetWidget : Widget {
             ? $"[Broadcast] Rename [{gsId + 1}] {gsName} on all clients"
             : $"Rename [{gsId + 1}] {gsName} Locally";
         using (ImRaii.PushColor(ImGuiCol.Button, new Vector4(0.2f, 0.65f, 0.35f, 1f), isBroadcast)) {
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Edit, $"##BtnRename_{gsIdx}", renameTooltip)) {
+            if (ImUi.IconButton(FontAwesomeIcon.Edit, $"##BtnRename_{gsIdx}", renameTooltip)) {
                 _selectedGearsetId = gsIdx;
                 _gearsetName = gsName;
                 _renameIsBroadcast = isBroadcast;
@@ -679,7 +678,7 @@ public unsafe partial class GearSetWidget : Widget {
             ? $"[Broadcast] Equip Gearset [{gsId + 1}] {gsName} on all clients"
             : $"Equip [{gsId + 1}] {gsName} Locally";
         using (ImRaii.PushColor(ImGuiCol.Button, new Vector4(0.2f, 0.65f, 0.35f, 1f), isBroadcast)) {
-            if (ImGuiUtil.IconButton(equipIcon, $"##BtnEquip_{gsIdx}", equipTooltip)) {
+            if (ImUi.IconButton(equipIcon, $"##BtnEquip_{gsIdx}", equipTooltip)) {
                 _pendingAction = () => {
                     if (isBroadcast) {
                         Plugin.IpcProvider.ExecuteTextCommand($"/mopbr /gs change {gsId + 1}");
@@ -697,7 +696,7 @@ public unsafe partial class GearSetWidget : Widget {
             ? $"[Broadcast] Equip [{gsId + 1}] from Inventory on all clients\n(Moves gearset items from inventory to armoury then equips)"
             : $"Equip [{gsId + 1}] from Inventory Locally\n(Moves gearset items from inventory to armoury then equips.)";
         using (ImRaii.PushColor(ImGuiCol.Button, new Vector4(0.2f, 0.65f, 0.35f, 1f), isBroadcast)) {
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Briefcase, $"##BtnEquipFromInv_{gsIdx}", invEquipTooltip)) {
+            if (ImUi.IconButton(FontAwesomeIcon.Briefcase, $"##BtnEquipFromInv_{gsIdx}", invEquipTooltip)) {
                 _pendingAction = () => {
                     if (isBroadcast) {
                         Plugin.IpcProvider.ChangeGearset(gsIdx);
@@ -715,7 +714,7 @@ public unsafe partial class GearSetWidget : Widget {
             ? $"[Broadcast] Move Inventory items → Armoury [{gsId + 1}] on all clients"
             : $"Move Inventory items → Armoury [{gsId + 1}] Locally";
         using (ImRaii.PushColor(ImGuiCol.Button, new Vector4(0.2f, 0.65f, 0.35f, 1f), isBroadcast)) {
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.BoxOpen, $"##BtnInv2Arm_{gsIdx}", inv2ArmTooltip)) {
+            if (ImUi.IconButton(FontAwesomeIcon.BoxOpen, $"##BtnInv2Arm_{gsIdx}", inv2ArmTooltip)) {
                 _pendingAction = () => {
                     if (isBroadcast) {
                         Plugin.IpcProvider.MoveGearsetToArmoury(gsIdx, _moveIgnoreWeapons, _moveIgnoreAccessories, _moveIgnoreSoulCrystal);
@@ -733,7 +732,7 @@ public unsafe partial class GearSetWidget : Widget {
             ? $"[Broadcast] Move Armoury items → Inventory [{gsId + 1}] on all clients"
             : $"Move Armoury items → Inventory [{gsId + 1}] Locally";
         using (ImRaii.PushColor(ImGuiCol.Button, new Vector4(0.2f, 0.65f, 0.35f, 1f), isBroadcast)) {
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.ShoppingBag, $"##BtnArm2Inv_{gsIdx}", arm2InvTooltip)) {
+            if (ImUi.IconButton(FontAwesomeIcon.ShoppingBag, $"##BtnArm2Inv_{gsIdx}", arm2InvTooltip)) {
                 _pendingAction = () => {
                     if (isBroadcast) {
                         Plugin.IpcProvider.MoveGearsetToInventory(gsIdx, _moveIgnoreWeapons, _moveIgnoreAccessories, _moveIgnoreSoulCrystal);
@@ -912,8 +911,8 @@ public unsafe partial class GearSetWidget : Widget {
                 };
             }
         }
-        if (isEquipped) ImGuiUtil.ToolTip("Item is already equipped.");
-        else if (!isBc && !inArmoury && !inInventory) ImGuiUtil.ToolTip("Item is not in your Armoury Chest or Inventory.");
+        if (isEquipped) ImUi.ToolTip("Item is already equipped.");
+        else if (!isBc && !inArmoury && !inInventory) ImUi.ToolTip("Item is not in your Armoury Chest or Inventory.");
 
         ImGui.Separator();
 
@@ -923,7 +922,7 @@ public unsafe partial class GearSetWidget : Widget {
                 _pendingAction = () => MoveSingleItemToArmoury(capturedSlotItem);
             }
         }
-        if (!inInventory) ImGuiUtil.ToolTip("Item is not in your Inventory.");
+        if (!inInventory) ImUi.ToolTip("Item is not in your Inventory.");
 
         // Move to Inventory (only when item is in armoury)
         using (ImRaii.Disabled(!inArmoury)) {
@@ -931,7 +930,7 @@ public unsafe partial class GearSetWidget : Widget {
                 _pendingAction = () => MoveSingleItemToInventory(capturedSlotItem);
             }
         }
-        if (!inArmoury) ImGuiUtil.ToolTip("Item is not in the Armoury Chest.");
+        if (!inArmoury) ImUi.ToolTip("Item is not in the Armoury Chest.");
 
         ImGui.Separator();
 

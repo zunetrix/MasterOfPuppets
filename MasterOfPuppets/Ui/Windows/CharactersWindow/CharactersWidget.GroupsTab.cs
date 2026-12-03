@@ -10,7 +10,6 @@ using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
 using MasterOfPuppets.Resources;
-using MasterOfPuppets.Util.ImGuiExt;
 
 namespace MasterOfPuppets;
 
@@ -66,7 +65,7 @@ public partial class CharactersWidget {
     private void DrawGroupsLeftPanel(List<CidGroup> groups) {
         using (ImRaii.Group()) {
             // + button
-            if (ImGuiUtil.IconButtonStyled(FontAwesomeIcon.Plus, ImGuiUtil.IconButtonStyle.Primary, "##grpadd", "New group"))
+            if (ImUi.IconButtonStyled(FontAwesomeIcon.Plus, ImUiTone.Primary, "##grpadd", "New group"))
                 ImGui.OpenPopup("##grpnew");
 
             using (ImRaii.PushColor(ImGuiCol.Border, Style.Components.TooltipBorderColor)) {
@@ -164,7 +163,7 @@ public partial class CharactersWidget {
                     ImGui.Text(g.Name.Length > 0 ? g.Name : "(unnamed)");
                     ImGui.EndDragDropSource();
                 }
-                ImGuiUtil.ToolTip("Drag to reorder");
+                ImUi.ToolTip("Drag to reorder");
 
                 // Drop target
                 using (ImRaii.PushColor(ImGuiCol.DragDropTarget, Style.Components.DragDropTarget)) {
@@ -197,7 +196,7 @@ public partial class CharactersWidget {
 
             // Col 2: actions
             ImGui.TableNextColumn();
-            if (ImGuiUtil.IconButtonStyled(FontAwesomeIcon.Trash, ImGuiUtil.IconButtonStyle.Danger, $"##grpdel{i}", Language.CtrlGuardProceedInstructionTooltip)
+            if (ImUi.IconButtonStyled(FontAwesomeIcon.Trash, ImUiTone.Danger, $"##grpdel{i}", Language.CtrlGuardProceedInstructionTooltip)
                 && ImGui.GetIO().KeyCtrl) {
                 DeleteGroupAt(i);
                 ImGui.PopID();
@@ -205,7 +204,7 @@ public partial class CharactersWidget {
             }
 
             ImGui.SameLine();
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Pen, $"##grprnm{i}", "Rename")) {
+            if (ImUi.IconButton(FontAwesomeIcon.Pen, $"##grprnm{i}", "Rename")) {
                 _groupRenamingIdx = i;
                 _groupRenameBuffer = g.Name;
                 _groupRenamingFocusPending = true;
@@ -299,7 +298,7 @@ public partial class CharactersWidget {
             // col 1: name + drag-drop
             ImGui.TableNextColumn();
             ImGui.Selectable($"{character.Name}##cgsel");
-            ImGuiUtil.ToolTip("Drag to reorder");
+            ImUi.ToolTip("Drag to reorder");
 
             if (ImGui.BeginDragDropSource()) {
                 unsafe {
@@ -332,7 +331,7 @@ public partial class CharactersWidget {
 
             // col 2: delete button
             ImGui.TableNextColumn();
-            if (ImGuiUtil.IconButtonStyled(FontAwesomeIcon.Trash, ImGuiUtil.IconButtonStyle.Danger, $"##del_{i}", Language.CtrlGuardProceedInstructionTooltip))
+            if (ImUi.IconButtonStyled(FontAwesomeIcon.Trash, ImUiTone.Danger, $"##del_{i}", Language.CtrlGuardProceedInstructionTooltip))
                 deleteIndex = i;
 
             ImGui.PopID();

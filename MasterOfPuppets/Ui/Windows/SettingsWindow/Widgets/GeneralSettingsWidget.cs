@@ -3,7 +3,6 @@ using Dalamud.Interface.Utility;
 
 using MasterOfPuppets.Resources;
 using MasterOfPuppets.Util;
-using MasterOfPuppets.Util.ImGuiExt;
 
 namespace MasterOfPuppets;
 
@@ -15,14 +14,14 @@ public class GeneralSettingsWidget : Widget {
     }
 
     public override void Draw() {
-        using (ImGuiGroupPanel.BeginGroupPanel(Language.SettingsGeneralTab)) {
+        using (ImUi.GroupPanel(Language.SettingsGeneralTab)) {
             var syncClients = Plugin.Config.SyncClients;
             if (ImGui.Checkbox(Language.SettingsWindowSyncClients, ref syncClients)) {
                 Plugin.Config.SyncClients = syncClients;
                 Plugin.Config.Save();
                 Plugin.IpcProvider.SyncConfiguration();
             }
-            ImGuiUtil.HelpMarker("Allow actions to be executed in broadcast to all clients");
+            ImUi.HelpMarker("Allow actions to be executed in broadcast to all clients");
 
             var saveConfigAfterSync = Plugin.Config.SaveConfigAfterSync;
             if (ImGui.Checkbox(Language.SettingsWindowSaveConfigAfterSync, ref saveConfigAfterSync)) {
@@ -30,13 +29,13 @@ public class GeneralSettingsWidget : Widget {
                 Plugin.Config.Save();
                 Plugin.IpcProvider.SyncConfiguration();
             }
-            ImGuiUtil.HelpMarker("Enable for accounts with individual config file");
+            ImUi.HelpMarker("Enable for accounts with individual config file");
         }
 
         ImGui.Spacing();
         ImGui.Spacing();
 
-        using (ImGuiGroupPanel.BeginGroupPanel("Plugin Window")) {
+        using (ImUi.GroupPanel("Plugin Window")) {
             var openOnStartup = Plugin.Config.OpenOnStartup;
             if (ImGui.Checkbox(Language.SettingsWindowOpenOnStartup, ref openOnStartup)) {
                 Plugin.Config.OpenOnStartup = openOnStartup;

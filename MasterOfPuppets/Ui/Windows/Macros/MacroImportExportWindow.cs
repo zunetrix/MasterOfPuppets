@@ -11,7 +11,6 @@ using Dalamud.Utility;
 using MasterOfPuppets.Extensions;
 using MasterOfPuppets.Resources;
 using MasterOfPuppets.Util;
-using MasterOfPuppets.Util.ImGuiExt;
 
 namespace MasterOfPuppets;
 
@@ -35,7 +34,7 @@ public class MacroImportExportWindow : ThemedWindow {
     }
 
     public override void Draw() {
-        using (ImGuiGroupPanel.BeginGroupPanel("Macro Export")) {
+        using (ImUi.GroupPanel("Macro Export")) {
             ImGui.Text("Export Directory:");
             ImGui.Text(Plugin.Config.MacroExportPath.EllipsisPath(50));
 
@@ -43,7 +42,7 @@ public class MacroImportExportWindow : ThemedWindow {
             ImGuiHelpers.ScaledDummy(5);
 
             ImGui.SameLine();
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Folder, "##SetExportFolderBtn", "Set Export Folder")) {
+            if (ImUi.IconButton(FontAwesomeIcon.Folder, "##SetExportFolderBtn", "Set Export Folder")) {
                 FileDialogManager.OpenFolderDialog(
                     title: "Select Folder",
                     startPath: Plugin.Config.MacroExportPath,
@@ -56,13 +55,13 @@ public class MacroImportExportWindow : ThemedWindow {
             }
 
             ImGui.SameLine();
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Undo, "##ReseExportFolderBtn", "Reset")) {
+            if (ImUi.IconButton(FontAwesomeIcon.Undo, "##ReseExportFolderBtn", "Reset")) {
                 Plugin.Config.MacroExportPath = DalamudApi.PluginInterface.ConfigDirectory.FullName;
                 Plugin.IpcProvider.SyncConfiguration();
             }
 
             ImGui.SameLine();
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.FolderOpen, "##OpenExportFolderBtn", "Open Export Folder")) {
+            if (ImUi.IconButton(FontAwesomeIcon.FolderOpen, "##OpenExportFolderBtn", "Open Export Folder")) {
                 WindowsApi.OpenFolder(Plugin.Config.MacroExportPath);
             }
 
@@ -72,7 +71,7 @@ public class MacroImportExportWindow : ThemedWindow {
                 Plugin.Config.Save();
                 Plugin.IpcProvider.SyncConfiguration();
             }
-            ImGuiUtil.HelpMarker("""
+            ImUi.HelpMarker("""
         Include assigned characters cids data in the exported file
         (disable if you want to share the macro with someone without your character data)
         """);
@@ -142,15 +141,15 @@ public class MacroImportExportWindow : ThemedWindow {
         ImGui.Spacing();
         ImGui.Spacing();
 
-        using (ImGuiGroupPanel.BeginGroupPanel("Macro Import")) {
+        using (ImUi.GroupPanel("Macro Import")) {
             ImGui.Text("Import Mode:");
             var macroImportMode = Plugin.Config.MacroImportMode;
-            if (ImGuiUtil.EnumCombo("##MacroImportMode", ref macroImportMode)) {
+            if (ImUi.EnumCombo("##MacroImportMode", ref macroImportMode)) {
                 Plugin.Config.MacroImportMode = macroImportMode;
                 Plugin.Config.Save();
                 Plugin.IpcProvider.SyncConfiguration();
             }
-            ImGuiUtil.HelpMarker("""
+            ImUi.HelpMarker("""
         AppendAll:
             Imports all macros from the source.
             Macros with the same name will be duplicated with appended (copy) in the name.
@@ -178,7 +177,7 @@ public class MacroImportExportWindow : ThemedWindow {
                 Plugin.Config.Save();
                 Plugin.IpcProvider.SyncConfiguration();
             }
-            ImGuiUtil.HelpMarker("""
+            ImUi.HelpMarker("""
         Import macros with assigned characters cids data
         (if disabled only commands and actions will be imported)
         """);
@@ -192,7 +191,7 @@ public class MacroImportExportWindow : ThemedWindow {
                 Plugin.Config.Save();
                 Plugin.IpcProvider.SyncConfiguration();
             }
-            ImGuiUtil.HelpMarker("""
+            ImUi.HelpMarker("""
         Auto create a backup file with your current macros before import process
         """);
 

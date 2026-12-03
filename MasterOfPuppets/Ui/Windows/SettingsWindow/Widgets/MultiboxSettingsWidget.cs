@@ -24,14 +24,14 @@ public class MultiboxSettingsWidget : Widget {
     }
 
     public override void Draw() {
-        using (ImGuiGroupPanel.BeginGroupPanel("Multibox")) {
+        using (ImUi.GroupPanel("Multibox")) {
             var multiboxEnabled = Plugin.Config.MultiboxEnabled;
             if (ImGui.Checkbox("Enable Multibox (Remove client mutex on startup)", ref multiboxEnabled)) {
                 Plugin.Config.MultiboxEnabled = multiboxEnabled;
                 Plugin.IpcProvider.SyncConfiguration();
                 MultiboxManager.RemoveMutexes();
             }
-            ImGuiUtil.HelpMarker("Removes the FFXIV mutex to allow opening more than 2 game instances");
+            ImUi.HelpMarker("Removes the FFXIV mutex to allow opening more than 2 game instances");
         }
 
         ImGui.Spacing();
@@ -42,7 +42,7 @@ public class MultiboxSettingsWidget : Widget {
         ImGui.Spacing();
         ImGui.Spacing();
 
-        using (ImGuiGroupPanel.BeginGroupPanel("Render Hack")) {
+        using (ImUi.GroupPanel("Render Hack")) {
             bool enabled = Plugin.GameRenderManager.Enabled;
             if (ImGui.Checkbox("Render Hack", ref enabled)) {
                 if (enabled) {
@@ -50,21 +50,21 @@ public class MultiboxSettingsWidget : Widget {
                 } else
                     Plugin.GameRenderManager.SetDisableRendering(false);
             }
-            ImGuiUtil.HelpMarker("Disables game render, turns windows black to save GPU resources");
+            ImUi.HelpMarker("Disables game render, turns windows black to save GPU resources");
 
             bool vfxBlocked = Plugin.GameVfxManager.Enabled;
             using (ImRaii.Disabled(!Plugin.GameVfxManager.Available)) {
                 if (ImGui.Checkbox("Block All VFX", ref vfxBlocked))
                     Plugin.GameVfxManager.SetBlocking(vfxBlocked);
             }
-            ImGuiUtil.HelpMarker("Blocks every VFX (spells, abilities, environment effects) to save GPU resources (turns Block VFX List off)");
+            ImUi.HelpMarker("Blocks every VFX (spells, abilities, environment effects) to save GPU resources (turns Block VFX List off)");
 
             bool listBlocked = Plugin.GameVfxManager.ListEnabled;
             using (ImRaii.Disabled(!Plugin.GameVfxManager.Available)) {
                 if (ImGui.Checkbox("Block VFX List", ref listBlocked))
                     Plugin.GameVfxManager.SetListBlocking(listBlocked);
             }
-            ImGuiUtil.HelpMarker("Blocks only the VFX paths in the list below (turns Block All VFX off). Entries ending in .avfx must match the full path, anything else blocks every path starting with it (e.g. vfx/common/eff/emt_played).");
+            ImUi.HelpMarker("Blocks only the VFX paths in the list below (turns Block All VFX off). Entries ending in .avfx must match the full path, anything else blocks every path starting with it (e.g. vfx/common/eff/emt_played).");
 
             if (!ImGui.CollapsingHeader($"VFX Block List###VfxBlockListHeader")) {
                 DrawVfxBlockList(Plugin);
@@ -74,7 +74,7 @@ public class MultiboxSettingsWidget : Widget {
         ImGui.Spacing();
         ImGui.Spacing();
 
-        using (ImGuiGroupPanel.BeginGroupPanel("Cam Hack")) {
+        using (ImUi.GroupPanel("Cam Hack")) {
             bool enabled = GameCameraManager.Enabled;
             if (ImGui.Checkbox("Cam Hack", ref enabled)) {
                 if (enabled) {
@@ -83,7 +83,7 @@ public class MultiboxSettingsWidget : Widget {
                 } else
                     GameCameraManager.Disable();
             }
-            ImGuiUtil.HelpMarker("Sets game camera to a high altitude in order to save GPU resources");
+            ImUi.HelpMarker("Sets game camera to a high altitude in order to save GPU resources");
 
             ImGui.Text($"Camera Height Offset: {GameCameraManager.YOffset}");
             ImGui.SetNextItemWidth(150 * ImGuiHelpers.GlobalScale);
@@ -96,7 +96,7 @@ public class MultiboxSettingsWidget : Widget {
                 GameCameraManager.SetHeight(0, false);
             }
             ImGui.SameLine();
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Undo, "##ResetCameraOffsetBtn", "Reset")) {
+            if (ImUi.IconButton(FontAwesomeIcon.Undo, "##ResetCameraOffsetBtn", "Reset")) {
                 _cameraYOffset = GameCameraManager.MaxYOffset;
                 GameCameraManager.SetHeight(GameCameraManager.MaxYOffset, true);
             }
@@ -105,7 +105,7 @@ public class MultiboxSettingsWidget : Widget {
         ImGui.Spacing();
         ImGui.Spacing();
 
-        using (ImGuiGroupPanel.BeginGroupPanel("Game Window")) {
+        using (ImUi.GroupPanel("Game Window")) {
             var showCharacterNameInTitle = Plugin.Config.ShowCharacterNameInWindowTitle;
             if (ImGui.Checkbox("Show Character Name In Title Bar", ref showCharacterNameInTitle)) {
                 Plugin.Config.ShowCharacterNameInWindowTitle = showCharacterNameInTitle;
@@ -124,16 +124,16 @@ public class MultiboxSettingsWidget : Widget {
         ImGui.Spacing();
         ImGui.Spacing();
 
-        using (ImGuiGroupPanel.BeginGroupPanel("Auto Accept")) {
+        using (ImUi.GroupPanel("Auto Accept")) {
             var acceptParty = Plugin.Config.AutoAcceptPartyInvite;
             if (ImGui.Checkbox("Auto-accept party invites", ref acceptParty)) {
                 Plugin.Config.AutoAcceptPartyInvite = acceptParty;
                 Plugin.Config.Save();
                 Plugin.IpcProvider.SyncConfiguration();
             }
-            ImGuiUtil.HelpMarker("When enabled, dialogs for party invites are automatically confirmed. Per-character toggle available in Characters window.");
+            ImUi.HelpMarker("When enabled, dialogs for party invites are automatically confirmed. Per-character toggle available in Characters window.");
             ImGui.SameLine();
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Users, "##ShowCharactersBtnParty", Language.ShowCharactersBtn))
+            if (ImUi.IconButton(FontAwesomeIcon.Users, "##ShowCharactersBtnParty", Language.ShowCharactersBtn))
                 Plugin.Windows.OpenPage(Pages.Characters);
 
             using (ImRaii.PushIndent()) {
@@ -143,7 +143,7 @@ public class MultiboxSettingsWidget : Widget {
                     Plugin.Config.Save();
                     Plugin.IpcProvider.SyncConfiguration();
                 }
-                ImGuiUtil.HelpMarker("When enabled, party invites are accepted only if the inviter matches a character in the Characters window.");
+                ImUi.HelpMarker("When enabled, party invites are accepted only if the inviter matches a character in the Characters window.");
             }
 
             ImGui.Spacing();
@@ -153,9 +153,9 @@ public class MultiboxSettingsWidget : Widget {
                 Plugin.Config.Save();
                 Plugin.IpcProvider.SyncConfiguration();
             }
-            ImGuiUtil.HelpMarker("When enabled, dialogs for teleport requests are automatically confirmed. Per-character toggle available in Characters window.");
+            ImUi.HelpMarker("When enabled, dialogs for teleport requests are automatically confirmed. Per-character toggle available in Characters window.");
             ImGui.SameLine();
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Users, "##ShowCharactersBtnTP", Language.ShowCharactersBtn))
+            if (ImUi.IconButton(FontAwesomeIcon.Users, "##ShowCharactersBtnTP", Language.ShowCharactersBtn))
                 Plugin.Windows.OpenPage(Pages.Characters);
         }
 
@@ -163,7 +163,7 @@ public class MultiboxSettingsWidget : Widget {
     }
 
     private void DrawDisconnectRecovery() {
-        using (ImGuiGroupPanel.BeginGroupPanel("Disconnect Recovery")) {
+        using (ImUi.GroupPanel("Disconnect Recovery")) {
             var hookAvailable = Plugin.DisconnectRecoveryManager.IsAvailable;
             if (!hookAvailable)
                 ImGui.TextColored(ImGuiColors.DalamudRed, "Lobby error hook unavailable: game function not found.");
@@ -174,7 +174,7 @@ public class MultiboxSettingsWidget : Widget {
                     Plugin.Config.PreventClientCloseOnError = preventClose;
                     Plugin.IpcProvider.SyncConfiguration();
                 }
-                ImGuiUtil.HelpMarker("On a lobby/connection error the client returns to the title screen instead of closing.");
+                ImUi.HelpMarker("On a lobby/connection error the client returns to the title screen instead of closing.");
 
                 using (ImRaii.Disabled(!Plugin.Config.PreventClientCloseOnError)) {
                     var autoRelogin = Plugin.Config.AutoReloginOnDisconnect;
@@ -182,7 +182,7 @@ public class MultiboxSettingsWidget : Widget {
                         Plugin.Config.AutoReloginOnDisconnect = autoRelogin;
                         Plugin.IpcProvider.SyncConfiguration();
                     }
-                    ImGuiUtil.HelpMarker("After an intercepted lobby/connection error, runs the auto-login (characters with auto-login enabled).");
+                    ImUi.HelpMarker("After an intercepted lobby/connection error, runs the auto-login (characters with auto-login enabled).");
                 }
             }
 
@@ -191,7 +191,7 @@ public class MultiboxSettingsWidget : Widget {
                 Plugin.Config.AutoReloginOnGameDisconnect = autoReloginGame;
                 Plugin.IpcProvider.SyncConfiguration();
             }
-            ImGuiUtil.HelpMarker("When the connection drops while in game (e.g. error 90002), runs the auto-login.");
+            ImUi.HelpMarker("When the connection drops while in game (e.g. error 90002), runs the auto-login.");
 
             var anyRelogin = (hookAvailable && Plugin.Config.PreventClientCloseOnError && Plugin.Config.AutoReloginOnDisconnect)
                              || Plugin.Config.AutoReloginOnGameDisconnect;
@@ -217,7 +217,7 @@ public class MultiboxSettingsWidget : Widget {
             setter(Math.Clamp(value, min, max));
         if (ImGui.IsItemDeactivatedAfterEdit())
             Plugin.IpcProvider.SyncConfiguration();
-        ImGuiUtil.HelpMarker(help);
+        ImUi.HelpMarker(help);
     }
 
     private void DrawVfxBlockList(Plugin Plugin) {
@@ -227,17 +227,17 @@ public class MultiboxSettingsWidget : Widget {
         ImGui.SetNextItemWidth(300 * ImGuiHelpers.GlobalScale);
         var submit = ImGui.InputTextWithHint("##VfxPathInput", "full path (.avfx) or partial: vfx/common/eff/emt_", ref _vfxPathInput, 256, ImGuiInputTextFlags.EnterReturnsTrue);
         ImGui.SameLine();
-        if ((ImGuiUtil.IconButton(FontAwesomeIcon.Plus, "##AddVfxPath", "Add") || submit) && AddVfxPath(Plugin, _vfxPathInput))
+        if ((ImUi.IconButton(FontAwesomeIcon.Plus, "##AddVfxPath", "Add") || submit) && AddVfxPath(Plugin, _vfxPathInput))
             _vfxPathInput = string.Empty;
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Music, "##AddPerformancePreset", "Add preset: Performance music notes"))
+        if (ImUi.IconButton(FontAwesomeIcon.Music, "##AddPerformancePreset", "Add preset: Performance music notes"))
             AddVfxPaths(Plugin, GameVfxManager.PerformanceNotesPreset);
 
         string? remove = null;
         using (var child = ImRaii.Child("##VfxBlockList", new(0, 120 * ImGuiHelpers.GlobalScale), true)) {
             if (child) {
                 foreach (var path in paths) {
-                    if (ImGuiUtil.IconButton(FontAwesomeIcon.Trash, $"##RemoveVfx{path}", "Remove"))
+                    if (ImUi.IconButton(FontAwesomeIcon.Trash, $"##RemoveVfx{path}", "Remove"))
                         remove = path;
                     ImGui.SameLine();
                     ImGui.TextUnformatted(path);
@@ -255,16 +255,16 @@ public class MultiboxSettingsWidget : Widget {
             if (ImGui.Checkbox("Record requested VFX##VfxRecord", ref recording))
                 vfx.Recording = recording;
         }
-        ImGuiUtil.HelpMarker("Logs the VFX paths loaded by the game (most recent first, each path once). Paths already covered by the list are hidden. Use the + button to add one to the list");
+        ImUi.HelpMarker("Logs the VFX paths loaded by the game (most recent first, each path once). Paths already covered by the list are hidden. Use the + button to add one to the list");
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Eraser, "##ClearRecentVfx", "Clear"))
+        if (ImUi.IconButton(FontAwesomeIcon.Eraser, "##ClearRecentVfx", "Clear"))
             vfx.ClearRecentPaths();
 
         using (var child = ImRaii.Child("##VfxRecentList", new(0, 150 * ImGuiHelpers.GlobalScale), true)) {
             if (child) {
                 string? add = null;
                 foreach (var path in vfx.RecentPaths) {
-                    if (ImGuiUtil.IconButton(FontAwesomeIcon.Plus, $"##AddRecentVfx{path}", "Add to list"))
+                    if (ImUi.IconButton(FontAwesomeIcon.Plus, $"##AddRecentVfx{path}", "Add to list"))
                         add = path;
                     ImGui.SameLine();
                     ImGui.TextUnformatted(path);
@@ -296,7 +296,7 @@ public class MultiboxSettingsWidget : Widget {
     }
 
     private void DrawPreferredMountGroup(Plugin Plugin) {
-        using (ImGuiGroupPanel.BeginGroupPanel("Preferred Multi Rider Mount")) {
+        using (ImUi.GroupPanel("Preferred Multi Rider Mount")) {
             var preferredMultiRiderMountId = Plugin.Config.PreferredMultiRiderMountId;
 
             using (ImRaii.PushIndent()) {
@@ -326,7 +326,7 @@ public class MultiboxSettingsWidget : Widget {
             }
 
             ImGui.SameLine();
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Undo, "##ResetMountId", "Reset")) {
+            if (ImUi.IconButton(FontAwesomeIcon.Undo, "##ResetMountId", "Reset")) {
                 Plugin.Config.PreferredMultiRiderMountId = 0;
                 Plugin.Config.Save();
                 Plugin.IpcProvider.SyncConfiguration();

@@ -2,6 +2,7 @@ using System;
 using System.Numerics;
 
 using Dalamud.Bindings.ImGui;
+using Dalamud.Interface;
 using Dalamud.Interface.ImGuiNotification;
 using Dalamud.Interface.ImGuiSeStringRenderer;
 using Dalamud.Interface.Utility;
@@ -30,7 +31,181 @@ public sealed class UiElementDebugWidget : Widget {
         _inputTextMultiline = new ImGuiInputTextMultiline(plugin);
     }
 
+    private static readonly ImUiTone[] Tones = Enum.GetValues<ImUiTone>();
+
+    // gallery demo state
+    private bool _demoToggleA = true;
+    private bool _demoToggleB;
+    private bool _demoCardOpen = true;
+    private int _demoCount = 3;
+    private readonly bool[] _demoToggles = [true, true, false, true, false, true];
+
     public override void Draw() {
+        // drawn outside the cards: popups and the content that opens them must share an ID scope
+        ImGuiModalDialog.Draw();
+
+        DrawButtonsGallery();
+        DrawTogglesGallery();
+        DrawBadgesGallery();
+        DrawCardsGallery();
+        DrawSectionsGallery();
+        DrawFeedbackGallery();
+
+        using (var misc = ImUi.CollapsibleCard("Misc (legacy demos)", FontAwesomeIcon.Flask, defaultOpen: false)) {
+            if (misc.Open) DrawMisc();
+        }
+    }
+
+    private static void DrawButtonsGallery() {
+        using var card = ImUi.Card("Buttons", FontAwesomeIcon.HandPointer, trailing: "ImUi.ButtonStyled / IconButtonStyled");
+        foreach (var tone in Tones) {
+            ImUi.ButtonStyled($"{tone}##btn{tone}", tone);
+            ImGui.SameLine();
+        }
+        ImGui.NewLine();
+        foreach (var tone in Tones) {
+            ImUi.IconButtonStyled(FontAwesomeIcon.Star, tone, $"ibtn{tone}", tone.ToString());
+            ImGui.SameLine();
+        }
+        ImGui.NewLine();
+        ImUi.DrawCmdButton(FontAwesomeIcon.Running, "Command button", "ImUi.DrawCmdButton", Style.Colors.Orange, 180 * ImUi.Scale);
+    }
+
+    private void DrawTogglesGallery() {
+        using var card = ImUi.Card("Toggles", FontAwesomeIcon.ToggleOn, trailing: "ImUi.Toggle");
+        string[] labels = ["Option 1", "Option 1", "Option 2", "Option 3", "Disabled (off)", "Disabled (on)"];
+        using (var table = ImRaii.Table("##toggleTable", 2)) {
+            if (table) {
+                for (var i = 0; i < labels.Length; i++) {
+                    ImGui.TableNextColumn();
+                    ImUi.Toggle($"{labels[i]}##toggle{i}", ref _demoToggles[i], enabled: i < 4, tooltip: i < 4 ? null : "enabled: false");
+                }
+            }
+        }
+        foreach (var tone in Tones) {
+            ImUi.Toggle($"##toneToggle{tone}", ref _demoToggleA, tone, tooltip: tone.ToString());
+            ImGui.SameLine();
+        }
+        ImGui.NewLine();
+    }
+
+    private static void DrawBadgesGallery() {
+        using var card = ImUi.Card("Badges", FontAwesomeIcon.Tag, trailing: "ImUi.Badge / StatusBadge / CountBadge");
+        foreach (var tone in Tones) {
+            ImUi.Badge(tone.ToString(), tone);
+            ImGui.SameLine();
+        }
+        ImGui.NewLine();
+
+        ImUi.Badge("Owned", ImUiTone.Success, FontAwesomeIcon.Check);
+        ImGui.SameLine();
+        ImUi.Badge("Missing", ImUiTone.Danger, FontAwesomeIcon.Times);
+        ImGui.SameLine();
+        ImUi.Badge("Collectible", ImUiTone.Info, tooltip: "Badge with tooltip");
+        ImGui.SameLine();
+        ImUi.Badge("Custom", Style.Colors.Violet);
+        ImGui.NewLine();
+
+        ImUi.StatusBadge("Running", ImUiTone.Success);
+        ImGui.SameLine();
+        ImUi.StatusBadge("Waiting", ImUiTone.Warning);
+        ImGui.SameLine();
+        ImUi.StatusBadge("Offline", ImUiTone.Danger);
+        ImGui.SameLine();
+        ImUi.StatusBadge("Idle", ImUiTone.Default);
+        ImGui.SameLine();
+        ImUi.CountBadge(4, ImUiTone.Primary);
+        ImGui.SameLine();
+        ImUi.CountBadge(12, ImUiTone.Danger);
+
+        // badges in a table, as status columns
+        using var table = ImRaii.Table("##badgeTable", 3, ImGuiTableFlags.RowBg | ImGuiTableFlags.BordersInnerH);
+        if (!table) return;
+        ImGui.TableSetupColumn("Character");
+        ImGui.TableSetupColumn("Status A");
+        ImGui.TableSetupColumn("Status B");
+        ImGui.TableHeadersRow();
+        string[] names = ["Character One", "Character Two", "Character Three"];
+        for (var i = 0; i < names.Length; i++) {
+            ImGui.TableNextRow();
+            ImGui.TableNextColumn();
+            ImGui.TextUnformatted(names[i]);
+            ImGui.TableNextColumn();
+            ImUi.Badge(i == 0 ? "Status A" : "Status B", i == 0 ? ImUiTone.Success : ImUiTone.Danger);
+            ImGui.TableNextColumn();
+            ImUi.Badge("Status A", ImUiTone.Success);
+            ImGui.SameLine();
+            ImGui.TextUnformatted($"{169 + i * 100}");
+        }
+    }
+
+    private void DrawCardsGallery() {
+        using var card = ImUi.Card("Cards", FontAwesomeIcon.Clone, trailing: "ImUi.Card / CollapsibleCard");
+
+        using (ImUi.Card("Filled card", FontAwesomeIcon.SlidersH, ImUiTone.Warning, trailing: "trailing text")) {
+            ImGui.Checkbox("Option A", ref _demoToggleA);
+            ImGui.SameLine();
+            ImGui.Checkbox("Option B", ref _demoToggleB);
+            ImGui.SetNextItemWidth(-1);
+            ImGui.SliderInt("##demoCount", ref _demoCount, 0, 20);
+            ImGui.TextWrapped("Wrapped text stops at the card padding: Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.");
+        }
+
+        using (ImUi.Card("Outlined card", FontAwesomeIcon.BorderStyle, ImUiTone.Info, style: ImUiCardStyle.Outlined)) {
+            ImGui.TextUnformatted("Transparent background, stronger border.");
+        }
+
+        using (ImUi.Card("##noHeader")) {
+            ImUi.TextMuted("Card without header (title \"##id\").");
+        }
+
+        using (var collapsible = ImUi.CollapsibleCard("Collapsible card", FontAwesomeIcon.List, ImUiTone.Success,
+                   trailing: $"{_demoCount} tracked", badge: "New", badgeTone: ImUiTone.Info)) {
+            if (collapsible.Open) {
+                ImGui.TextUnformatted("State kept by ImUi per id.");
+                using (ImUi.Card("Nested card", FontAwesomeIcon.LayerGroup)) {
+                    ImGui.TextUnformatted("Cards nest freely.");
+                    ImGui.Button("Full width button", new Vector2(-1, 0));
+                }
+            }
+        }
+
+        using (var collapsible = ImUi.CollapsibleCard("Collapsible card (ref bool)", ref _demoCardOpen, FontAwesomeIcon.Robot,
+                   trailing: _demoCardOpen ? "On" : "Off")) {
+            if (collapsible.Open) ImGui.TextUnformatted("State owned by the caller (e.g. configuration).");
+        }
+    }
+
+    private void DrawSectionsGallery() {
+        using var card = ImUi.Card("Sections", FontAwesomeIcon.Stream, trailing: "ImUi.Section / SectionLabel");
+
+        if (ImUi.Section("Movement", count: 3)) {
+            ImGui.Checkbox("Follow leader", ref _demoToggleA);
+            ImGui.Checkbox("Auto dismount", ref _demoToggleB);
+        }
+        if (ImUi.Section("Advanced settings##demo", defaultOpen: false)) {
+            ImGui.TextUnformatted("Starts closed.");
+        }
+
+        ImUi.SectionLabel("Section label");
+        ImGui.TextUnformatted("Splits a card without folding.");
+        ImUi.SectionLabel("Section label with tone", ImUiTone.Primary);
+    }
+
+    private void DrawFeedbackGallery() {
+        using var card = ImUi.Card("Feedback", FontAwesomeIcon.CommentDots, trailing: "ToolTip / HelpMarker / Banner / Progress");
+
+        ImGui.TextUnformatted("Help marker");
+        ImUi.HelpMarker("ImUi.HelpMarker: tooltip on the info icon.");
+        ImUi.TextMuted("ImUi.TextMuted: secondary text.");
+        ImUi.DrawColoredBanner("ImUi.DrawColoredBanner", Style.Components.ButtonBlueNormal);
+
+        var progress = (float)(ImGui.GetTime() * 0.2 % 1.0);
+        ImUi.ProgressBarThin(progress);
+        ImUi.ProgressBarThin(_demoCount / 20f, ImUiTone.Success);
+    }
+
+    private void DrawMisc() {
         DrawSpinner();
 
         DrawIconPicker();
@@ -38,8 +213,6 @@ public sealed class UiElementDebugWidget : Widget {
         DrawConfirmModalDialog();
 
         DrawMultilineInput();
-
-        ImGuiModalDialog.Draw();
 
         ImGuiHelpers.SeStringWrapped(
             _textAnimator.GetAnimatedText("TEST RAINBOW TEXT MASTER OF PUPPETS"),
@@ -73,7 +246,7 @@ public sealed class UiElementDebugWidget : Widget {
         var spinnerRadius = ImGui.GetTextLineHeight();
         var spinnerThickness = 5 * ImGuiHelpers.GlobalScale;
         ImGui.SetCursorPosY(ImGui.GetCursorPosY() + spinnerRadius);
-        ImGuiUtil.Spinner(spinnerLabel, spinnerRadius, spinnerThickness, Style.Colors.Blue);
+        ImUi.Spinner(spinnerLabel, spinnerRadius, spinnerThickness, Style.Colors.Blue);
     }
 
     private void DrawIconPicker() {

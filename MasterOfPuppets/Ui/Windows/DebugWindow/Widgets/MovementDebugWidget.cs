@@ -7,7 +7,6 @@ using Dalamud.Utility;
 
 using MasterOfPuppets.Movement;
 using MasterOfPuppets.Resources;
-using MasterOfPuppets.Util.ImGuiExt;
 
 namespace MasterOfPuppets.Debug;
 
@@ -211,7 +210,7 @@ public sealed class MovementDebugWidget : Widget {
                     }
 
                 }
-                ImGuiUtil.ToolTip(Language.CtrlGuardProceedInstructionTooltip);
+                ImUi.ToolTip(Language.CtrlGuardProceedInstructionTooltip);
             }
 
             ImGui.EndListBox();
@@ -230,7 +229,7 @@ public sealed class MovementDebugWidget : Widget {
                     }
 
                 }
-                ImGuiUtil.ToolTip(Language.CtrlGuardProceedInstructionTooltip);
+                ImUi.ToolTip(Language.CtrlGuardProceedInstructionTooltip);
             }
 
             ImGui.EndListBox();

@@ -11,7 +11,6 @@ using Dalamud.Interface.Utility.Raii;
 
 using MasterOfPuppets.Extensions.Dalamud;
 using MasterOfPuppets.Resources;
-using MasterOfPuppets.Util.ImGuiExt;
 
 using MasterOfPuppets.Ipc;
 
@@ -102,14 +101,14 @@ public sealed class EmotesWidget : Widget {
     }
 
     private void DrawHeader() {
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Sync, $"##EmotesReloadDataBtn", "Reload")) {
+        if (ImUi.IconButton(FontAwesomeIcon.Sync, $"##EmotesReloadDataBtn", "Reload")) {
             ReloadData();
         }
 
         ImGui.SameLine();
-        if (ImGuiUtil.IconButtonStyled(
+        if (ImUi.IconButtonStyled(
             FontAwesomeIcon.SatelliteDish,
-            IpcProvider.CommonEmotes.Count > 0 ? ImGuiUtil.IconButtonStyle.Success : ImGuiUtil.IconButtonStyle.Danger,
+            IpcProvider.CommonEmotes.Count > 0 ? ImUiTone.Success : ImUiTone.Danger,
             "##EmotesSyncPeersBtn",
             "Request peers unlocked data (emotes, facewear, fashion, items, minions, mounts)")) {
             IpcProvider.RequestUnlockedState();
@@ -137,7 +136,7 @@ public sealed class EmotesWidget : Widget {
             Config.ActionIconSize = 48;
             IpcProvider.SyncConfiguration();
         }
-        ImGuiUtil.ToolTip("Icon size (drag or double-click to type)");
+        ImUi.ToolTip("Icon size (drag or double-click to type)");
 
         ImGui.Spacing();
         ImGui.Separator();
@@ -146,7 +145,7 @@ public sealed class EmotesWidget : Widget {
 
     private void DrawFilterButton() {
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Filter, "##btnShowEmotesFilter", "Filter")) {
+        if (ImUi.IconButton(FontAwesomeIcon.Filter, "##btnShowEmotesFilter", "Filter")) {
             ImGui.OpenPopup("EmotesFilterPopup");
         }
 
@@ -207,7 +206,7 @@ public sealed class EmotesWidget : Widget {
         ImGuiClip.ClippedDraw(itemsToDraw, (ExecutableAction emote) => {
             var tintColor = emote.Category == "InternalEmote" ? Style.Colors.Cyan : Vector4.One;
             DalamudApi.TextureProvider.DrawIcon(emote.IconId, new Vector2(iconSize), tintCol: tintColor);
-            ImGuiUtil.ToolTip($"""
+            ImUi.ToolTip($"""
             {emote.ActionName} ({emote.ActionId})
             Icon: {emote.IconId}
 

@@ -2,12 +2,10 @@ using System;
 using System.Numerics;
 
 using Dalamud.Bindings.ImGui;
-using Dalamud.Interface;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
 using MasterOfPuppets.Resources;
-using MasterOfPuppets.Util.ImGuiExt;
 
 namespace MasterOfPuppets;
 
@@ -23,7 +21,7 @@ public class InterfaceSettingsWidget : Widget {
             ImGui.TextDisabled("Drag items to reorder the sidebar menu. Check or uncheck to display or hide options.");
             ImGui.Spacing();
 
-            if (ImGuiUtil.ButtonStyled("Reset to Default Order##ResetMainMenu", ImGuiUtil.ButtonStyle.Default)) {
+            if (ImUi.ButtonStyled("Reset to Default Order##ResetMainMenu", ImUiTone.Default)) {
                 Plugin.Config.ResetMainMenuItems();
                 Plugin.IpcProvider.SyncConfiguration();
             }
@@ -57,10 +55,10 @@ public class InterfaceSettingsWidget : Widget {
                     ImGui.AlignTextToFramePadding();
                     if (Plugin.Config.DetachedPages.Contains($"{nameof(MainWindow)}/{def.Id}")) {
                         ImGui.TextColored(new Vector4(1f, 0.75f, 0.3f, 1f), "Window");
-                        ImGuiUtil.ToolTip("Opens in its own window (use the dock button to bring it back)");
+                        ImUi.ToolTip("Opens in its own window (use the dock button to bring it back)");
                     } else {
                         ImGui.TextColored(new Vector4(0.4f, 0.8f, 1f, 1f), "Panel");
-                        ImGuiUtil.ToolTip("Opens in the main window panel");
+                        ImUi.ToolTip("Opens in the main window panel");
                     }
 
                     // Col 2: Category (Icon + Label) with Selectable & DND
@@ -68,7 +66,7 @@ public class InterfaceSettingsWidget : Widget {
                     ImGui.AlignTextToFramePadding();
 
                     ImGui.Selectable($"{def.Label}##MenuSelectable_{item.Id}", false, ImGuiSelectableFlags.None);
-                    ImGuiUtil.ToolTip("Drag to reorder");
+                    ImUi.ToolTip("Drag to reorder");
 
                     if (ImGui.BeginDragDropSource()) {
                         unsafe {
@@ -112,7 +110,7 @@ public class InterfaceSettingsWidget : Widget {
         ImGui.Spacing();
         ImGui.Spacing();
 
-        using (ImGuiGroupPanel.BeginGroupPanel("Window Behavior")) {
+        using (ImUi.GroupPanel("Window Behavior")) {
             var allowCloseWithEscape = Plugin.Config.AllowCloseWithEscape;
             if (ImGui.Checkbox(Language.SettingsWindowAllowCloseWithEscape, ref allowCloseWithEscape)) {
                 Plugin.Config.AllowCloseWithEscape = allowCloseWithEscape;

@@ -5,8 +5,6 @@ using Dalamud.Interface;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Windowing;
 
-using MasterOfPuppets.Util.ImGuiExt;
-
 namespace MasterOfPuppets;
 
 /// <summary>
@@ -26,7 +24,7 @@ internal sealed class DetachedWidgetWindow : ThemedWindow {
         TitleBarButtons.Add(new TitleBarButton {
             AvailableClickthrough = false,
             Icon = FontAwesomeIcon.SignInAlt,
-            ShowTooltip = () => ImGuiUtil.ToolTip("Dock back to the main window"),
+            ShowTooltip = () => ImUi.ToolTip("Dock back to the main window"),
             Click = _ => dock(Entry),
         });
     }

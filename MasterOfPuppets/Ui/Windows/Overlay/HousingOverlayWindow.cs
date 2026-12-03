@@ -4,8 +4,6 @@ using System.Collections.Generic;
 using Dalamud.Game.ClientState.Conditions;
 using Dalamud.Interface;
 
-using MasterOfPuppets.Util.ImGuiExt;
-
 namespace MasterOfPuppets;
 
 /// <summary>
@@ -88,7 +86,7 @@ public class HousingOverlayWindow : ThemedWindow {
         foreach (var action in _actions) {
             if (OverlayBar.DrawButton(action.Id, action.Icon, action.Label, Style.Colors.White, iconsOnly))
                 action.Execute(Plugin);
-            ImGuiUtil.ToolTip(iconsOnly ? $"{action.Label}\n{action.Command}" : action.Command);
+            ImUi.ToolTip(iconsOnly ? $"{action.Label}\n{action.Command}" : action.Command);
         }
     }
 }

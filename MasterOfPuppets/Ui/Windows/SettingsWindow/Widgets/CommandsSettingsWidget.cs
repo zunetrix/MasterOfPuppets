@@ -6,8 +6,6 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
-using MasterOfPuppets.Util.ImGuiExt;
-
 namespace MasterOfPuppets;
 
 public class CommandsSettingsWidget : Widget {
@@ -33,7 +31,7 @@ public class CommandsSettingsWidget : Widget {
 
     public override void Draw() {
         ImGui.TextWrapped("Enable and rename aliases for built-in commands");
-        ImGuiUtil.HelpMarker("Example: enable '/br' as alias for '/mopbr', or rename it to '/broadcast'");
+        ImUi.HelpMarker("Example: enable '/br' as alias for '/mopbr', or rename it to '/broadcast'");
 
         ImGui.Spacing();
         ImGui.Separator();

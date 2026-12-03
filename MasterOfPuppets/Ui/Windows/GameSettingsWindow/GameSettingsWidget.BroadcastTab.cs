@@ -1,19 +1,17 @@
 ﻿using Dalamud.Bindings.ImGui;
 
-using MasterOfPuppets.Util.ImGuiExt;
-
 namespace MasterOfPuppets;
 
 public partial class GameSettingsWidget {
 
     private void DrawBroadcastTab() {
         ImGui.Text("Game Settings Broadcast");
-        ImGuiUtil.HelpMarker("Broadcast changes for all clients");
+        ImUi.HelpMarker("Broadcast changes for all clients");
         ImGui.Separator();
         ImGui.Spacing();
 
         ImGui.Text("Object Quantity Limit");
-        if (ImGuiUtil.EnumCombo("##GscBcastObjectQuantity", ref _objectQuantityType)) {
+        if (ImUi.EnumCombo("##GscBcastObjectQuantity", ref _objectQuantityType)) {
             Plugin.IpcProvider.SetGameSettingsObjectQuantity(_objectQuantityType);
         }
 
@@ -23,13 +21,13 @@ public partial class GameSettingsWidget {
 
         ImGui.Text("Keep game pad enabled when client is inactive");
         ImGui.Spacing();
-        if (ImGuiUtil.ButtonStyled("Enable##GscAlwaysInputEnable",
-                ImGuiUtil.ButtonStyle.Success)) {
+        if (ImUi.ButtonStyled("Enable##GscAlwaysInputEnable",
+                ImUiTone.Success)) {
             Plugin.IpcProvider.SetGameSettingsAlwaysInput(1);
         }
         ImGui.SameLine();
-        if (ImGuiUtil.ButtonStyled("Disable##GscAlwaysInputDisable",
-                ImGuiUtil.ButtonStyle.Danger)) {
+        if (ImUi.ButtonStyled("Disable##GscAlwaysInputDisable",
+                ImUiTone.Danger)) {
             Plugin.IpcProvider.SetGameSettingsAlwaysInput(0);
         }
     }

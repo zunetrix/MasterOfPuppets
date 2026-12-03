@@ -11,7 +11,6 @@ using Dalamud.Interface.Utility.Raii;
 
 using MasterOfPuppets.Extensions.Dalamud;
 using MasterOfPuppets.Resources;
-using MasterOfPuppets.Util.ImGuiExt;
 
 using MasterOfPuppets.Ipc;
 
@@ -84,13 +83,13 @@ public class GearSetListWidget : Widget {
     private void DrawHeader() {
         ImGui.Text($"{Language.GearSetTitle}");
         ImGui.SameLine();
-        ImGuiUtil.HelpMarker("""
+        ImUi.HelpMarker("""
         Click on icon to execute (broadcast)
         Right click to copy command
         """);
 
         ImGui.Spacing();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Sync, $"##GearSetReloadDataBtn", "Reload")) {
+        if (ImUi.IconButton(FontAwesomeIcon.Sync, $"##GearSetReloadDataBtn", "Reload")) {
             ReloadData();
         }
 
@@ -115,7 +114,7 @@ public class GearSetListWidget : Widget {
 
         ImGui.TableNextColumn();
         DalamudApi.TextureProvider.DrawIcon(gearset.IconId, ImGuiHelpers.ScaledVector2(30, 30));
-        ImGuiUtil.ToolTip($"""
+        ImUi.ToolTip($"""
         {gearset.ActionName}
 
         Command:
@@ -125,11 +124,11 @@ public class GearSetListWidget : Widget {
             ImGui.SetClipboardText(gearset.TextCommand);
             DalamudApi.ShowNotification(Language.ClipboardCopyMessage, NotificationType.Info, 5000);
         }
-        ImGuiUtil.ToolTip(Language.ClickToCopy);
+        ImUi.ToolTip(Language.ClickToCopy);
 
         ImGui.TableNextColumn();
         ImGui.Selectable($"{gearset.ActionName}");
-        ImGuiUtil.ToolTip("Drag to broadcast reorder");
+        ImUi.ToolTip("Drag to broadcast reorder");
 
         if (ImGui.BeginDragDropSource()) {
             unsafe {
@@ -159,29 +158,29 @@ public class GearSetListWidget : Widget {
         }
 
         ImGui.TableNextColumn();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Edit, $"##RenameGearset_{gearsetId}", "Broadcast rename gearset")) {
+        if (ImUi.IconButton(FontAwesomeIcon.Edit, $"##RenameGearset_{gearsetId}", "Broadcast rename gearset")) {
             _selectedGersetId = gearsetId;
             _gersetName = gearset.ActionName ?? string.Empty;
             _openRenamePopup = true;
         }
 
         ImGui.SameLine();
-        if (ImGuiUtil.IconButtonStyled(FontAwesomeIcon.Play, ImGuiUtil.IconButtonStyle.Success, $"##EquipGearsetLocal_{gearsetId}", "Equip Gearset Locally")) {
+        if (ImUi.IconButtonStyled(FontAwesomeIcon.Play, ImUiTone.Success, $"##EquipGearsetLocal_{gearsetId}", "Equip Gearset Locally")) {
             IpcProvider.ExecuteTextCommand(gearset.TextCommand);
         }
 
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Briefcase, $"##EquipGearsetInventory_{gearsetId}", "Broadcast Equip Gearset From Inventory")) {
+        if (ImUi.IconButton(FontAwesomeIcon.Briefcase, $"##EquipGearsetInventory_{gearsetId}", "Broadcast Equip Gearset From Inventory")) {
             IpcProvider.ChangeGearset(gearsetId);
         }
-        ImGuiUtil.ToolTip("""
+        ImUi.ToolTip("""
         Try equip gearset from inventory
         Move the items from inventory to armoury (first slot) then equip gearset
         """);
 
 
         ImGui.SameLine();
-        if (ImGuiUtil.IconButtonStyled(FontAwesomeIcon.BroadcastTower, ImGuiUtil.IconButtonStyle.Success, $"##EquipGearsetBroadcast_{gearsetId}", "Broadcast Equip Gearset")) {
+        if (ImUi.IconButtonStyled(FontAwesomeIcon.BroadcastTower, ImUiTone.Success, $"##EquipGearsetBroadcast_{gearsetId}", "Broadcast Equip Gearset")) {
             IpcProvider.ExecuteTextCommand($"/mopbr {gearset.TextCommand}");
         }
 
@@ -197,14 +196,14 @@ public class GearSetListWidget : Widget {
         ImGui.Text("Rename Gearset");
         ImGui.InputTextWithHint("##RenameGearsetInput", "Gearset Name", ref _gersetName, 15);
 
-        if (ImGuiUtil.ButtonStyled("Save##SaveGearsetName", ImGuiUtil.ButtonStyle.Success)) {
+        if (ImUi.ButtonStyled("Save##SaveGearsetName", ImUiTone.Success)) {
             if (_selectedGersetId < 0) return;
             RenameGearset(_selectedGersetId, _gersetName);
             ImGui.CloseCurrentPopup();
         }
 
         ImGui.SameLine();
-        if (ImGuiUtil.ButtonStyled("Cancel##CancelRenameGearset", ImGuiUtil.ButtonStyle.Danger))
+        if (ImUi.ButtonStyled("Cancel##CancelRenameGearset", ImUiTone.Danger))
             ImGui.CloseCurrentPopup();
     }
 

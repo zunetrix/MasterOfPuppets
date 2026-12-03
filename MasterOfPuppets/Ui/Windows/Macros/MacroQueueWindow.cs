@@ -10,7 +10,6 @@ using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
 using MasterOfPuppets.Resources;
-using MasterOfPuppets.Util.ImGuiExt;
 
 namespace MasterOfPuppets;
 
@@ -30,15 +29,15 @@ public class MacroQueueWindow : ThemedWindow {
         bool isPaused = Plugin.MacroHandler.IsPaused;
 
         if (isPaused) {
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Play, "##ResumeMacroExecutionQueueBtn", "Resume"))
+            if (ImUi.IconButton(FontAwesomeIcon.Play, "##ResumeMacroExecutionQueueBtn", "Resume"))
                 Plugin.IpcProvider.ResumeMacroExecution();
         } else {
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Pause, "##PauseMacroExecutionQueueBtn", "Pause"))
+            if (ImUi.IconButton(FontAwesomeIcon.Pause, "##PauseMacroExecutionQueueBtn", "Pause"))
                 Plugin.IpcProvider.PauseMacroExecution();
         }
 
         ImGui.SameLine();
-        if (ImGuiUtil.IconButtonStyled(FontAwesomeIcon.Stop, ImGuiUtil.IconButtonStyle.Danger, "##StopMacroExecutionQueueBtn", Language.StopMacroExecutionBtn)) {
+        if (ImUi.IconButtonStyled(FontAwesomeIcon.Stop, ImUiTone.Danger, "##StopMacroExecutionQueueBtn", Language.StopMacroExecutionBtn)) {
             Plugin.IpcProvider.StopMacroExecution();
             DalamudApi.ShowNotification("Macro execution queue stopped", NotificationType.Info, 3000);
         }
@@ -96,14 +95,14 @@ public class MacroQueueWindow : ThemedWindow {
 
         // Controls row
         if (controls.IsPaused) {
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Play, $"##Resume{childId}", "Resume"))
+            if (ImUi.IconButton(FontAwesomeIcon.Play, $"##Resume{childId}", "Resume"))
                 controls.OnResume();
         } else {
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Pause, $"##Pause{childId}", "Pause"))
+            if (ImUi.IconButton(FontAwesomeIcon.Pause, $"##Pause{childId}", "Pause"))
                 controls.OnPause();
         }
         ImGui.SameLine();
-        if (ImGuiUtil.IconButtonStyled(FontAwesomeIcon.Stop, ImGuiUtil.IconButtonStyle.Danger, $"##Stop{childId}", "Stop"))
+        if (ImUi.IconButtonStyled(FontAwesomeIcon.Stop, ImUiTone.Danger, $"##Stop{childId}", "Stop"))
             controls.OnStop();
         ImGui.SameLine();
         ImGui.Text(label);

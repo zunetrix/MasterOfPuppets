@@ -8,7 +8,6 @@ using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
 using MasterOfPuppets.Resources;
-using MasterOfPuppets.Util.ImGuiExt;
 
 namespace MasterOfPuppets;
 
@@ -55,7 +54,7 @@ public static class CmdGrid {
 
             var entry = entries[i];
             var tooltip = entry.CtrlGuard ? $"{entry.Tooltip}\n{Language.CtrlGuardProceedInstructionTooltip}" : entry.Tooltip;
-            if (ImGuiUtil.DrawCmdButton(entry.Icon, entry.Label, tooltip, entry.IconColor, btnW)
+            if (ImUi.DrawCmdButton(entry.Icon, entry.Label, tooltip, entry.IconColor, btnW)
                 && (!entry.CtrlGuard || ImGui.GetIO().KeyCtrl))
                 entry.OnClick();
         }
@@ -96,19 +95,19 @@ public static class CmdGrid {
 
             ImGui.SameLine();
             ImGui.SetCursorPosX(rowStartX + iconColW + spacing + labelColW + gap);
-            using (ImGuiUtil.PushCmdButtonColors()) {
+            using (ImUi.PushCmdButtonColors()) {
                 using (ImRaii.PushColor(ImGuiCol.Text, ThemeManager.ReadableIconColor(Style.Components.ButtonSuccessNormal))) {
                     if (ImGui.Button("On", new Vector2(smallBtnW, 0)))
                         entry.OnEnable();
                 }
-                ImGuiUtil.ToolTip(entry.OnTooltip);
+                ImUi.ToolTip(entry.OnTooltip);
 
                 ImGui.SameLine();
                 using (ImRaii.PushColor(ImGuiCol.Text, ThemeManager.ReadableIconColor(Style.Components.ButtonDangerNormal))) {
                     if (ImGui.Button("Off", new Vector2(smallBtnW, 0)))
                         entry.OnDisable();
                 }
-                ImGuiUtil.ToolTip(entry.OffTooltip);
+                ImUi.ToolTip(entry.OffTooltip);
             }
         }
     }

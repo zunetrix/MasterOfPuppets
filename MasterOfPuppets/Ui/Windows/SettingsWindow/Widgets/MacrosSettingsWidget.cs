@@ -8,7 +8,6 @@ using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
 using MasterOfPuppets.Resources;
-using MasterOfPuppets.Util.ImGuiExt;
 
 namespace MasterOfPuppets;
 
@@ -23,13 +22,13 @@ public class MacrosSettingsWidget : Widget {
     }
 
     public override void Draw() {
-        using (ImGuiGroupPanel.BeginGroupPanel("General Macro Settings")) {
+        using (ImUi.GroupPanel("General Macro Settings")) {
             var autoSaveMacro = Plugin.Config.AutoSaveMacro;
             if (ImGui.Checkbox(Language.SettingsWindowAutoSaveMacro, ref autoSaveMacro)) {
                 Plugin.Config.AutoSaveMacro = autoSaveMacro;
                 Plugin.IpcProvider.SyncConfiguration();
             }
-            ImGuiUtil.HelpMarker("Auto save macro on close editor");
+            ImUi.HelpMarker("Auto save macro on close editor");
 
             ImGui.Spacing();
 
@@ -41,7 +40,7 @@ public class MacrosSettingsWidget : Widget {
                 Plugin.Config.DelayBetweenActions = delayBetweenActions;
                 Plugin.IpcProvider.SyncConfiguration();
             }
-            ImGuiUtil.HelpMarker("""
+            ImUi.HelpMarker("""
             Set 0 to disable
             Be careful when disabling global delay along with loops to avoid spamming server actions
             """);
@@ -58,13 +57,13 @@ public class MacrosSettingsWidget : Widget {
     }
 
     private void DrawLoginMacroGroup(Plugin Plugin) {
-        using (ImGuiGroupPanel.BeginGroupPanel("Login Macro")) {
+        using (ImUi.GroupPanel("Login Macro")) {
             var run = Plugin.Config.RunLoginMacro;
             if (ImGui.Checkbox("Run macro on login", ref run)) {
                 Plugin.Config.RunLoginMacro = run;
                 Plugin.IpcProvider.SyncConfiguration();
             }
-            ImGuiUtil.HelpMarker("""
+            ImUi.HelpMarker("""
             Runs on every client when its character logs in. Use it to set each client up: game settings profile, sound,
             window layout, render / vfx hacks, getting the leader...
 
@@ -77,23 +76,24 @@ public class MacrosSettingsWidget : Widget {
             using var indent = ImRaii.PushIndent();
             var macro = Plugin.Config.OnLoginMacro;
 
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Edit, "##EditLoginMacro", "Edit login macro"))
+            if (ImUi.IconButton(FontAwesomeIcon.Edit, "##EditLoginMacro", "Edit login macro"))
                 EditLoginMacro();
 
             ImGui.SameLine();
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Magic, "##TemplateLoginMacro", "Create from template (main client + other clients)")) {
+            if (ImUi.IconButton(FontAwesomeIcon.Magic, "##TemplateLoginMacro", "Create from template (main client + other clients)")) {
                 if (macro.Commands.Count == 0)
                     ApplyLoginTemplate();
                 else
                     _dialog.Show("Replace login macro?",
                         "The login macro already has commands. Replace them with the template?",
                         ("Replace", ApplyLoginTemplate),
-                        ("Cancel", () => { }));
+                        ("Cancel", () => { }
+                    ));
             }
 
             ImGui.SameLine();
             using (ImRaii.Disabled(macro.Commands.Count == 0)) {
-                if (ImGuiUtil.IconButton(FontAwesomeIcon.Trash, "##ClearLoginMacro", $"Clear login macro. {Language.CtrlGuardProceedInstructionTooltip}") && ImGui.GetIO().KeyCtrl) {
+                if (ImUi.IconButton(FontAwesomeIcon.Trash, "##ClearLoginMacro", $"Clear login macro. {Language.CtrlGuardProceedInstructionTooltip}") && ImGui.GetIO().KeyCtrl) {
                     Plugin.Config.OnLoginMacro = new Macro { Name = Configuration.OnLoginMacroName };
                     Plugin.IpcProvider.SyncConfiguration();
                 }
@@ -128,7 +128,7 @@ public class MacrosSettingsWidget : Widget {
     private void DrawGlobalDelayExclusions(Plugin Plugin) {
         ImGui.SetNextItemWidth(180 * ImGuiHelpers.GlobalScale);
         ImGui.InputTextWithHint("##GlobalDelayExclusionInput", "Command name", ref _globalDelayExclusionInput, 64);
-        ImGuiUtil.HelpMarker("Commands in this list skip the global delay");
+        ImUi.HelpMarker("Commands in this list skip the global delay");
 
         ImGui.SameLine();
         if (ImGui.Button("Add##GlobalDelayExclusion")) {
@@ -166,7 +166,7 @@ public class MacrosSettingsWidget : Widget {
                     ImGui.TextUnformatted(command);
 
                     ImGui.TableNextColumn();
-                    if (ImGuiUtil.IconButton(FontAwesomeIcon.Trash, $"##RemoveExclusion_{i}", Language.CtrlGuardProceedInstructionTooltip)) {
+                    if (ImUi.IconButton(FontAwesomeIcon.Trash, $"##RemoveExclusion_{i}", Language.CtrlGuardProceedInstructionTooltip)) {
                         if (ImGui.GetIO().KeyCtrl) {
                             Plugin.Config.GlobalDelayExcludedCommands.Remove(command);
                             Plugin.IpcProvider.SyncConfiguration();

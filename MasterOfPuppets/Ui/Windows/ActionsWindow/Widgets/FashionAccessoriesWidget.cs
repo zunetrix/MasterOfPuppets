@@ -11,7 +11,6 @@ using Dalamud.Interface.Utility.Raii;
 
 using MasterOfPuppets.Extensions.Dalamud;
 using MasterOfPuppets.Resources;
-using MasterOfPuppets.Util.ImGuiExt;
 
 using MasterOfPuppets.Ipc;
 
@@ -83,14 +82,14 @@ public class FashionAccessoriesWidget : Widget {
     }
 
     private void DrawHeader() {
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Sync, $"##FashionAccessoriesReloadDataBtn", "Reload")) {
+        if (ImUi.IconButton(FontAwesomeIcon.Sync, $"##FashionAccessoriesReloadDataBtn", "Reload")) {
             ReloadData();
         }
 
         ImGui.SameLine();
-        if (ImGuiUtil.IconButtonStyled(
+        if (ImUi.IconButtonStyled(
             FontAwesomeIcon.SatelliteDish,
-            IpcProvider.CommonFashionAccessories.Count > 0 ? ImGuiUtil.IconButtonStyle.Success : ImGuiUtil.IconButtonStyle.Danger,
+            IpcProvider.CommonFashionAccessories.Count > 0 ? ImUiTone.Success : ImUiTone.Danger,
             "##FashionAccessoriesSyncPeersBtn",
             "Request peers unlocked data (emotes, facewear, fashion, items, minions, mounts)")) {
             IpcProvider.RequestUnlockedState();
@@ -118,7 +117,7 @@ public class FashionAccessoriesWidget : Widget {
             Config.ActionIconSize = 48;
             IpcProvider.SyncConfiguration();
         }
-        ImGuiUtil.ToolTip("Icon size (drag or double-click to type)");
+        ImUi.ToolTip("Icon size (drag or double-click to type)");
 
         ImGui.SameLine();
         var rainCheck = ActionHelper.GetExecutableAction(30869);
@@ -131,28 +130,28 @@ public class FashionAccessoriesWidget : Widget {
         if (ImGui.IsItemClicked()) {
             IpcProvider.ExecuteActionCommand(rainCheck.ActionId);
         }
-        ImGuiUtil.ToolTip(Language.ClickToExecute);
+        ImUi.ToolTip(Language.ClickToExecute);
 
         ImGui.SameLine();
         DalamudApi.TextureProvider.DrawIcon(umbrellaDance.IconId, iconSize);
         if (ImGui.IsItemClicked()) {
             IpcProvider.ExecuteActionCommand(umbrellaDance.ActionId);
         }
-        ImGuiUtil.ToolTip(Language.ClickToExecute);
+        ImUi.ToolTip(Language.ClickToExecute);
 
         ImGui.SameLine();
         DalamudApi.TextureProvider.DrawIcon(changePose.IconId, iconSize);
         if (ImGui.IsItemClicked()) {
             IpcProvider.ExecuteTextCommand(changePose.TextCommand);
         }
-        ImGuiUtil.ToolTip(Language.ClickToExecute);
+        ImUi.ToolTip(Language.ClickToExecute);
 
         ImGui.SameLine();
         DalamudApi.TextureProvider.DrawIcon(putUmbrellaAway.IconId, iconSize);
         if (ImGui.IsItemClicked()) {
             IpcProvider.ExecuteTextCommand(putUmbrellaAway.TextCommand);
         }
-        ImGuiUtil.ToolTip(Language.ClickToExecute);
+        ImUi.ToolTip(Language.ClickToExecute);
 
         ImGui.Spacing();
         ImGui.Separator();
@@ -161,7 +160,7 @@ public class FashionAccessoriesWidget : Widget {
 
     private void DrawFilterButton() {
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Filter, "##btnShowFashionFilter", "Filter")) {
+        if (ImUi.IconButton(FontAwesomeIcon.Filter, "##btnShowFashionFilter", "Filter")) {
             ImGui.OpenPopup("FashionFilterPopup");
         }
 
@@ -211,7 +210,7 @@ public class FashionAccessoriesWidget : Widget {
 
         ImGuiClip.ClippedDraw(itemsToDraw, (ExecutableAction fashionAccessorie) => {
             DalamudApi.TextureProvider.DrawIcon(fashionAccessorie.IconId, new Vector2(iconSize));
-            ImGuiUtil.ToolTip($"""
+            ImUi.ToolTip($"""
             {fashionAccessorie.ActionName} ({fashionAccessorie.ActionId})
             Icon: {fashionAccessorie.IconId}
 

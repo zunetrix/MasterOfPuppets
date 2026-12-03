@@ -46,7 +46,7 @@ public class ImGuiInputTextMultiline {
                     AutoCompletePopup.AutoCompleteFilter = currentWord;
                     AutoCompletePopup.PopupPos =
                         ImGui.GetItemRectMin() +
-                        ImGuiUtil.InputTextCalcText2dPos(text, TextState.CurrentEditWordStart()) +
+                        ImUi.InputTextCalcText2dPos(text, TextState.CurrentEditWordStart()) +
                         new Vector2(0, ImGui.GetFontSize() + ImGui.GetStyle().ItemSpacing.Y * 2);
 
                     AutoCompletePopup.Open();

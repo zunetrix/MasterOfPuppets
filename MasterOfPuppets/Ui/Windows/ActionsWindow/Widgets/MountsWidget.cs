@@ -11,8 +11,6 @@ using Dalamud.Interface.Utility.Raii;
 
 using MasterOfPuppets.Extensions.Dalamud;
 using MasterOfPuppets.Resources;
-using MasterOfPuppets.Util.ImGuiExt;
-
 using MasterOfPuppets.Ipc;
 
 namespace MasterOfPuppets.Actions;
@@ -83,14 +81,14 @@ public class MountsWidget : Widget {
     }
 
     private void DrawHeader() {
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Sync, $"##MountReloadDataBtn", "Reload")) {
+        if (ImUi.IconButton(FontAwesomeIcon.Sync, $"##MountReloadDataBtn", "Reload")) {
             ReloadData();
         }
 
         ImGui.SameLine();
-        if (ImGuiUtil.IconButtonStyled(
+        if (ImUi.IconButtonStyled(
             FontAwesomeIcon.SatelliteDish,
-            IpcProvider.CommonMounts.Count > 0 ? ImGuiUtil.IconButtonStyle.Success : ImGuiUtil.IconButtonStyle.Danger,
+            IpcProvider.CommonMounts.Count > 0 ? ImUiTone.Success : ImUiTone.Danger,
             "##MountSyncPeersBtn",
             "Request peers unlocked data (emotes, facewear, fashion, items, minions, mounts)")) {
             IpcProvider.RequestUnlockedState();
@@ -118,7 +116,7 @@ public class MountsWidget : Widget {
             Config.ActionIconSize = 48;
             IpcProvider.SyncConfiguration();
         }
-        ImGuiUtil.ToolTip("Icon size (drag or double-click to type)");
+        ImUi.ToolTip("Icon size (drag or double-click to type)");
 
         ImGui.SameLine();
         var unmount = GeneralActionHelper.GetExecutableAction(23);
@@ -126,7 +124,7 @@ public class MountsWidget : Widget {
         if (ImGui.IsItemClicked()) {
             IpcProvider.ExecuteGeneralActionCommand(unmount.ActionId);
         }
-        ImGuiUtil.ToolTip($"{Language.ClickToExecute} (unmount)");
+        ImUi.ToolTip($"{Language.ClickToExecute} (unmount)");
 
         ImGui.Spacing();
         ImGui.Separator();
@@ -135,7 +133,7 @@ public class MountsWidget : Widget {
 
     private void DrawFilterButton() {
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Filter, "##btnShowMountFilter", "Filter")) {
+        if (ImUi.IconButton(FontAwesomeIcon.Filter, "##btnShowMountFilter", "Filter")) {
             ImGui.OpenPopup("MountsFilterPopup");
         }
 
@@ -186,7 +184,7 @@ public class MountsWidget : Widget {
 
         ImGuiClip.ClippedDraw(itemsToDraw, (ExecutableAction mount) => {
             DalamudApi.TextureProvider.DrawIcon(mount.IconId, new Vector2(iconSize));
-            ImGuiUtil.ToolTip($"""
+            ImUi.ToolTip($"""
             {mount.ActionName} ({mount.ActionId})
             Icon: {mount.IconId}
 

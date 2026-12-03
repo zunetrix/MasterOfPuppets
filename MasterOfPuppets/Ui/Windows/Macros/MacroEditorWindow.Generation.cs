@@ -10,7 +10,6 @@ using Dalamud.Interface.Utility.Raii;
 using MasterOfPuppets.Extensions;
 using MasterOfPuppets.Formations;
 using MasterOfPuppets.Movement;
-using MasterOfPuppets.Util.ImGuiExt;
 
 namespace MasterOfPuppets;
 
@@ -153,7 +152,7 @@ public partial class MacroEditorWindow {
 
         if (_macroGenSource == 0) {
             ImGui.TextDisabled("Existing formations can use broadcast steps or local point commands.");
-            ImGuiUtil.HelpMarker("Broadcast uses controller steps. Local point commands run on each assigned client.");
+            ImUi.HelpMarker("Broadcast uses controller steps. Local point commands run on each assigned client.");
         }
 
         DrawMacroGenFloat("Seconds per unit", "Wait seconds per unit of path distance.", ref _macroGenTravelSecondsPerUnit, 0.01f, 0.01f, 10f, "%.2f");
@@ -342,7 +341,7 @@ public partial class MacroEditorWindow {
 
     private static void DrawMacroGeneratorLabel(string label, string help) {
         ImGui.Text(label);
-        ImGuiUtil.HelpMarker(help);
+        ImUi.HelpMarker(help);
         ImGui.SameLine(180);
     }
 

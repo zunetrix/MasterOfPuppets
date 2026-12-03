@@ -7,7 +7,6 @@ using Dalamud.Interface.ImGuiNotification;
 using FFXIVClientStructs.FFXIV.Client.UI.Misc;
 
 using MasterOfPuppets.Extensions;
-using MasterOfPuppets.Util.ImGuiExt;
 
 using MasterOfPuppets.Util;
 
@@ -103,11 +102,11 @@ public sealed class GeneralDebugWidget : Widget {
             DalamudApi.ShowNotification($"UseItem", NotificationType.Info, 5000);
         }
 
-        using (ImGuiGroupPanel.BeginGroupPanel("Game Settings")) {
-            if (ImGuiUtil.ButtonStyled("Enable Keep game pad enabled when client is inactive", ImGuiUtil.ButtonStyle.Success)) {
+        using (ImUi.GroupPanel("Game Settings")) {
+            if (ImUi.ButtonStyled("Enable Keep game pad enabled when client is inactive", ImUiTone.Success)) {
                 GameSettingsManager.SetAlwaysInput(1);
             }
-            if (ImGuiUtil.ButtonStyled("Disable Keep game pad enabled when client is inactive", ImGuiUtil.ButtonStyle.Danger)) {
+            if (ImUi.ButtonStyled("Disable Keep game pad enabled when client is inactive", ImUiTone.Danger)) {
                 GameSettingsManager.SetAlwaysInput(0);
             }
         }
@@ -116,7 +115,7 @@ public sealed class GeneralDebugWidget : Widget {
             PrintHotbar();
         }
 
-        if (ImGuiUtil.ButtonStyled("Free Process Memory", ImGuiUtil.ButtonStyle.Success)) {
+        if (ImUi.ButtonStyled("Free Process Memory", ImUiTone.Success)) {
             WindowsApi.FreeProcessWorkingMemory();
         }
 

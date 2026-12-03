@@ -4,8 +4,6 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
-using MasterOfPuppets.Util.ImGuiExt;
-
 namespace MasterOfPuppets;
 
 public partial class GameSettingsWidget {
@@ -14,15 +12,15 @@ public partial class GameSettingsWidget {
         bool isEnabled = GameSettingsManager.IsDebugEnabled;
 
         if (isEnabled) {
-            if (ImGuiUtil.ButtonStyled("Disable Debug##GscDbgDisable",
-                    ImGuiUtil.ButtonStyle.Danger)) {
+            if (ImUi.ButtonStyled("Disable Debug##GscDbgDisable",
+                    ImUiTone.Danger)) {
                 GameSettingsManager.DisableDebug();
             }
             ImGui.SameLine();
             ImGui.TextColored(Style.Colors.Green, "Debug: ENABLED");
         } else {
-            if (ImGuiUtil.ButtonStyled("Enable Debug##GscDbgEnable",
-                    ImGuiUtil.ButtonStyle.Success)) {
+            if (ImUi.ButtonStyled("Enable Debug##GscDbgEnable",
+                    ImUiTone.Success)) {
                 GameSettingsManager.EnableDebug();
             }
             ImGui.SameLine();
@@ -37,7 +35,7 @@ public partial class GameSettingsWidget {
                 GameSettingsManager.ClearDebugLog();
             }
         }
-        ImGuiUtil.HelpMarker("While debug is enabled, mapped game setting change is recorded below");
+        ImUi.HelpMarker("While debug is enabled, mapped game setting change is recorded below");
 
         ImGui.Spacing();
         ImGui.Separator();

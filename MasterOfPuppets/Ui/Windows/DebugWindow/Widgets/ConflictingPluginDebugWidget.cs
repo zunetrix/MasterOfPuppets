@@ -2,8 +2,6 @@
 using System;
 using System.Linq;
 
-using MasterOfPuppets.Util.ImGuiExt;
-
 namespace MasterOfPuppets.Debug;
 
 public sealed class ConflictingPluginDebugWidget : Widget {
@@ -13,7 +11,7 @@ public sealed class ConflictingPluginDebugWidget : Widget {
 
         var conflictPluginName = GetConflictingPluginName();
         if (!string.IsNullOrEmpty(conflictPluginName))
-            ImGuiUtil.DrawColoredBanner($"Conflicting Plugin Detected: {conflictPluginName}", Style.Colors.Red);
+            ImUi.DrawColoredBanner($"Conflicting Plugin Detected: {conflictPluginName}", Style.Colors.Red);
     }
 
     public string? GetConflictingPluginName() {

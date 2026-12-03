@@ -8,7 +8,6 @@ using Dalamud.Interface.Utility;
 
 using MasterOfPuppets.Camera;
 using MasterOfPuppets.Movement;
-using MasterOfPuppets.Util.ImGuiExt;
 
 namespace MasterOfPuppets.Debug;
 
@@ -43,7 +42,7 @@ public sealed class GameUiDebugWidget : Widget {
             GameCameraManager.SetHeight(YOffset, true);
         }
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Undo, "##ResetCameraOffsetBtn", "Reset")) {
+        if (ImUi.IconButton(FontAwesomeIcon.Undo, "##ResetCameraOffsetBtn", "Reset")) {
             GameCameraManager.SetHeight(GameCameraManager.MaxYOffset, true);
         }
 
@@ -57,7 +56,7 @@ public sealed class GameUiDebugWidget : Widget {
 
         ImGui.Separator();
 
-        using (ImGuiGroupPanel.BeginGroupPanel("Render")) {
+        using (ImUi.GroupPanel("Render")) {
             if (ImGui.Checkbox("Disable Rendering", ref _disableRendering)) {
                 GameRenderManager.SetDisableRendering(_disableRendering);
             }

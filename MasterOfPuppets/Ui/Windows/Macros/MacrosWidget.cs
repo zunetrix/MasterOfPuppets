@@ -11,7 +11,6 @@ using Dalamud.Interface.Utility.Raii;
 
 using MasterOfPuppets.Extensions.Dalamud;
 using MasterOfPuppets.Resources;
-using MasterOfPuppets.Util.ImGuiExt;
 
 namespace MasterOfPuppets;
 
@@ -64,7 +63,7 @@ public partial class MacrosWidget : Widget {
         float buttonWidth = ImGui.GetFrameHeight();
         float marginRight = 15f * ImGuiHelpers.GlobalScale;
 
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Tags, $"##ToggleMacroTagsPanelBtn", Language.TogglePanelBtn)) {
+        if (ImUi.IconButton(FontAwesomeIcon.Tags, $"##ToggleMacroTagsPanelBtn", Language.TogglePanelBtn)) {
             Plugin.Config.ShowPanelMacroTags = !Plugin.Config.ShowPanelMacroTags;
             Plugin.IpcProvider.SyncConfiguration();
         }
@@ -79,7 +78,7 @@ public partial class MacrosWidget : Widget {
         float totalButtonsMacroWidth = (buttonWidth * buttonMacroCount) + (spacing * (buttonMacroCount - 1)) + marginRight;
         ImGui.SameLine(ImGui.GetWindowContentRegionMax().X - totalButtonsMacroWidth);
 
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Plus, $"##AddMacroBtn", Language.AddMacroBtn)) {
+        if (ImUi.IconButton(FontAwesomeIcon.Plus, $"##AddMacroBtn", Language.AddMacroBtn)) {
             Windows.Get<MacroEditorWindow>().AddNewMacro();
         }
 
@@ -87,20 +86,20 @@ public partial class MacrosWidget : Widget {
                 .Push(ImGuiCol.ButtonHovered, Style.Components.ButtonDangerHovered)
                 .Push(ImGuiCol.ButtonActive, Style.Components.ButtonDangerActive)) {
             ImGui.SameLine();
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Ban, $"##StopMovementBtn", Language.StopMovementBtn)) {
+            if (ImUi.IconButton(FontAwesomeIcon.Ban, $"##StopMovementBtn", Language.StopMovementBtn)) {
                 Plugin.IpcProvider.StopMovement();
                 DalamudApi.ShowNotification($"Movement stoped", NotificationType.Info, 3000);
             }
 
             ImGui.SameLine();
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Stop, $"##StopMacroExecutionBtn", Language.StopMacroExecutionBtn)) {
+            if (ImUi.IconButton(FontAwesomeIcon.Stop, $"##StopMacroExecutionBtn", Language.StopMacroExecutionBtn)) {
                 Plugin.IpcProvider.StopMacroExecution();
                 DalamudApi.ShowNotification($"Macro execution queue stoped", NotificationType.Info, 3000);
             }
         }
 
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.List, $"##ShowMacroQueueBtn", Language.ShowMacroQueueBtn)) {
+        if (ImUi.IconButton(FontAwesomeIcon.List, $"##ShowMacroQueueBtn", Language.ShowMacroQueueBtn)) {
             Windows.Toggle<MacroQueueWindow>();
         }
 
@@ -142,7 +141,7 @@ public partial class MacrosWidget : Widget {
         ImGui.TableNextColumn();
         DalamudApi.TextureProvider.DrawIcon(macro.IconId, ImGuiHelpers.ScaledVector2(30, 30));
         if (macro.Tags.Count > 0) {
-            ImGuiUtil.ToolTip($"{string.Join("\n", macro.Tags)}");
+            ImUi.ToolTip($"{string.Join("\n", macro.Tags)}");
         }
 
         ImGui.TableNextColumn();
@@ -176,7 +175,7 @@ public partial class MacrosWidget : Widget {
             }
         }
 
-        ImGuiUtil.ToolTip("""
+        ImUi.ToolTip("""
         Right click for more options
         Drag to reorder
         """);
@@ -219,7 +218,7 @@ public partial class MacrosWidget : Widget {
         }
 
         ImGui.TableNextColumn();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Trash, $"##DeleteMacro_{macroIdx}", Language.CtrlGuardProceedInstructionTooltip)) {
+        if (ImUi.IconButton(FontAwesomeIcon.Trash, $"##DeleteMacro_{macroIdx}", Language.CtrlGuardProceedInstructionTooltip)) {
             if (ImGui.GetIO().KeyCtrl) {
                 Plugin.MacroManager.DeleteMacro(macroIdx);
                 Plugin.IpcProvider.SyncConfiguration();
@@ -227,12 +226,12 @@ public partial class MacrosWidget : Widget {
         }
 
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Edit, $"##EditMacro_{macroIdx}", Language.EditMacroBtn)) {
+        if (ImUi.IconButton(FontAwesomeIcon.Edit, $"##EditMacro_{macroIdx}", Language.EditMacroBtn)) {
             Windows.Get<MacroEditorWindow>().EditMacro(macroIdx);
         }
 
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Play, $"##RunMacro_{macroIdx}", Language.RunMacroBtn)) {
+        if (ImUi.IconButton(FontAwesomeIcon.Play, $"##RunMacro_{macroIdx}", Language.RunMacroBtn)) {
             Plugin.IpcProvider.RunMacro(macroIdx);
         }
         ImGui.OpenPopupOnItemClick("ContextMenuRunMacro", ImGuiPopupFlags.MouseButtonRight);
@@ -296,7 +295,7 @@ public partial class MacrosWidget : Widget {
         var itemCount = visibleIndexes.Count;
 
         if (isFiltered && itemCount == 0) {
-            ImGuiUtil.DrawColoredBanner("Your search did not match any result", Style.Colors.Red);
+            ImUi.DrawColoredBanner("Your search did not match any result", Style.Colors.Red);
         }
 
         if (ImGui.BeginTable("##MacrosTableFiltered", tableColumnCount, tableFlags)) {
@@ -315,7 +314,7 @@ public partial class MacrosWidget : Widget {
                 else
                     Plugin.MacroManager.ClearMacroSelection();
             }
-            ImGuiUtil.ToolTip("Select / Unselect All");
+            ImUi.ToolTip("Select / Unselect All");
 
             ImGui.TableSetColumnIndex(1);
             ImGui.TableHeader("#");
@@ -383,14 +382,14 @@ public partial class MacrosWidget : Widget {
 
         ImGui.BeginGroup();
         {
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Filter, $"##SelectAllTagsBtn", "Filter all tags")) {
+            if (ImUi.IconButton(FontAwesomeIcon.Filter, $"##SelectAllTagsBtn", "Filter all tags")) {
                 _filterNoTags = false;
                 _selectedTags.Clear();
                 foreach (var t in allTags) _selectedTags.Add(t);
             }
 
             ImGui.SameLine();
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Eraser, $"##ClearAllTagsBtn", "Clear filter")) {
+            if (ImUi.IconButton(FontAwesomeIcon.Eraser, $"##ClearAllTagsBtn", "Clear filter")) {
                 _selectedTags.Clear();
                 _filterNoTags = false;
             }
@@ -459,7 +458,7 @@ public partial class MacrosWidget : Widget {
     public void DrawConflictingPluginAlert() {
         var conflictPluginName = GetConflictingPluginName();
         if (!string.IsNullOrEmpty(conflictPluginName))
-            ImGuiUtil.DrawColoredBanner($"Conflicting Plugin Detected: {conflictPluginName}", Style.Colors.Red);
+            ImUi.DrawColoredBanner($"Conflicting Plugin Detected: {conflictPluginName}", Style.Colors.Red);
     }
 
     public string? GetConflictingPluginName() {

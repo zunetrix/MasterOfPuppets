@@ -12,7 +12,6 @@ using Dalamud.Interface.Utility.Raii;
 
 using MasterOfPuppets.Extensions.Dalamud;
 using MasterOfPuppets.Resources;
-using MasterOfPuppets.Util.ImGuiExt;
 
 using MasterOfPuppets.Ipc;
 
@@ -84,14 +83,14 @@ public class FacewearWidget : Widget {
     }
 
     private void DrawHeader() {
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Sync, $"##FacewearReloadDataBtn", "Reload")) {
+        if (ImUi.IconButton(FontAwesomeIcon.Sync, $"##FacewearReloadDataBtn", "Reload")) {
             ReloadData();
         }
 
         ImGui.SameLine();
-        if (ImGuiUtil.IconButtonStyled(
+        if (ImUi.IconButtonStyled(
             FontAwesomeIcon.SatelliteDish,
-            IpcProvider.CommonFaceWear.Count > 0 ? ImGuiUtil.IconButtonStyle.Success : ImGuiUtil.IconButtonStyle.Danger,
+            IpcProvider.CommonFaceWear.Count > 0 ? ImUiTone.Success : ImUiTone.Danger,
             "##FacewearSyncPeersBtn",
             "Request peers unlocked data (emotes, facewear, fashion, items, minions, mounts)")) {
             IpcProvider.RequestUnlockedState();
@@ -119,7 +118,7 @@ public class FacewearWidget : Widget {
             Config.ActionIconSize = 48;
             IpcProvider.SyncConfiguration();
         }
-        ImGuiUtil.ToolTip("Icon size (drag or double-click to type)");
+        ImUi.ToolTip("Icon size (drag or double-click to type)");
 
         ImGui.SameLine();
         if (ImGui.Button(Language.UnequipBtn)) {
@@ -133,7 +132,7 @@ public class FacewearWidget : Widget {
 
     private void DrawFilterButton() {
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Filter, "##btnShowFacewearFilter", "Filter")) {
+        if (ImUi.IconButton(FontAwesomeIcon.Filter, "##btnShowFacewearFilter", "Filter")) {
             ImGui.OpenPopup("FacewearFilterPopup");
         }
 
@@ -183,7 +182,7 @@ public class FacewearWidget : Widget {
 
         ImGuiClip.ClippedDraw(itemsToDraw, (ExecutableAction facewear) => {
             DalamudApi.TextureProvider.DrawIcon(facewear.IconId, new Vector2(iconSize));
-            ImGuiUtil.ToolTip($"""
+            ImUi.ToolTip($"""
             {facewear.ActionName} ({facewear.ActionId})
             Icon: {facewear.IconId}
 

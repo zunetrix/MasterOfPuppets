@@ -4,7 +4,6 @@ using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
 using MasterOfPuppets.Resources;
-using MasterOfPuppets.Util.ImGuiExt;
 
 namespace MasterOfPuppets;
 
@@ -25,7 +24,7 @@ public partial class GameSettingsWidget {
             ref _showOnlyEnabledProfileKeys);
 
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.List, "##GscPKDefault", "Select Default")) {
+        if (ImUi.IconButton(FontAwesomeIcon.List, "##GscPKDefault", "Select Default")) {
             Plugin.Config.GameSettingsProfileKeys.Clear();
             foreach (var key in GameSettingsManager.DefaultGameSettingsProfileKeys)
                 Plugin.Config.GameSettingsProfileKeys.Add(key);
@@ -34,7 +33,7 @@ public partial class GameSettingsWidget {
         }
 
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Check, "##GscPKAll", "Select All")) {
+        if (ImUi.IconButton(FontAwesomeIcon.Check, "##GscPKAll", "Select All")) {
             foreach (var k in GameSettingsManager.GetAllGameSettingsKeys())
                 Plugin.Config.GameSettingsProfileKeys.Add(k);
             Plugin.Config.Save();
@@ -42,7 +41,7 @@ public partial class GameSettingsWidget {
         }
 
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Times, "##GscPKNone", "Select None")) {
+        if (ImUi.IconButton(FontAwesomeIcon.Times, "##GscPKNone", "Select None")) {
             Plugin.Config.GameSettingsProfileKeys.Clear();
             Plugin.Config.Save();
             Plugin.IpcProvider.SyncConfiguration();

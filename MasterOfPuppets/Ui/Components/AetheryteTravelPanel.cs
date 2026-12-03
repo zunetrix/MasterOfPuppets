@@ -7,8 +7,6 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
-using MasterOfPuppets.Util.ImGuiExt;
-
 namespace MasterOfPuppets;
 
 /// <summary>
@@ -91,7 +89,7 @@ internal static class AetheryteTravelPanel {
         }
         if (ImGui.IsItemHovered()) HoveredAethernet = entry;
         var command = $"/mop aethernet \"{entry.Name}\"";
-        ImGuiUtil.ToolTip(isCurrent ? $"Current location\n{command}" : command);
+        ImUi.ToolTip(isCurrent ? $"Current location\n{command}" : command);
     }
 
     private static string GetAethernetLabel(AethernetCatalog.AethernetEntry entry) =>
@@ -130,7 +128,7 @@ internal static class AetheryteTravelPanel {
             }
         }
         var command = $"/mop ward {ward}";
-        ImGuiUtil.ToolTip(isCurrent ? $"Current ward\n{command}" : command);
+        ImUi.ToolTip(isCurrent ? $"Current ward\n{command}" : command);
     }
 
     // World Visit
@@ -215,7 +213,7 @@ internal static class AetheryteTravelPanel {
             var tooltip = $"/mop world {name}";
             if (isHome) tooltip = $"Home world\n{tooltip}";
             if (isCurrent) tooltip = $"Current world\n{tooltip}";
-            ImGuiUtil.ToolTip(tooltip);
+            ImUi.ToolTip(tooltip);
         }
     }
 

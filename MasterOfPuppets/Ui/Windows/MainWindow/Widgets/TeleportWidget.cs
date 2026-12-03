@@ -6,8 +6,6 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Utility.Raii;
 
-using MasterOfPuppets.Util.ImGuiExt;
-
 namespace MasterOfPuppets;
 
 /// <summary>House / estate commands, residential and world travel, Lifestream data center travel.</summary>
@@ -21,7 +19,7 @@ public sealed class TeleportWidget : Widget {
     public override void Draw() {
         using var scroll = ImRaii.Child("##TeleportSectionScroll", new Vector2(-1, -1), false);
 
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Cog, "##TeleportOverlaySettingsBtn", "Overlay settings"))
+        if (ImUi.IconButton(FontAwesomeIcon.Cog, "##TeleportOverlaySettingsBtn", "Overlay settings"))
             SettingsWidget.Open(Plugin.Windows, OverlaySettingsWidget.TabId);
         ImGui.SameLine();
         ImGui.TextDisabled("Aetheryte and housing overlay settings");
@@ -44,21 +42,21 @@ public sealed class TeleportWidget : Widget {
 
         ImGui.Spacing();
 
-        using (ImGuiGroupPanel.BeginGroupPanel("Residential Travel")) {
-            ImGuiUtil.ToolTip("/mop ward <1-30>");
+        using (ImUi.GroupPanel("Residential Travel")) {
+            ImUi.ToolTip("/mop ward <1-30>");
             AetheryteTravelPanel.DrawResidential(Plugin, 6);
         }
 
         ImGui.Spacing();
 
-        using (ImGuiGroupPanel.BeginGroupPanel("World Visit")) {
-            ImGuiUtil.ToolTip("/mop world <WorldName>");
+        using (ImUi.GroupPanel("World Visit")) {
+            ImUi.ToolTip("/mop world <WorldName>");
             AetheryteTravelPanel.DrawWorldVisit(Plugin);
         }
 
         // ImGui.Spacing();
 
-        // using (ImGuiGroupPanel.BeginGroupPanel("Aethernet")) {
+        // using (ImUi.GroupPanel("Aethernet")) {
         //     AethernetCatalog.TryGetContext(out var ctx);
         //     AetheryteTravelPanel.DrawAethernet(Plugin, ctx.Object != null ? ctx : null);
         // }
@@ -71,7 +69,7 @@ public sealed class TeleportWidget : Widget {
     }
 
     private void DrawLifestreamDataCenterTravelSection() {
-        using var group = ImGuiGroupPanel.BeginGroupPanel("Lifestream Data Center Travel");
+        using var group = ImUi.GroupPanel("Lifestream Data Center Travel");
 
         var localPlayer = DalamudApi.PlayerState;
         var currentWorld = localPlayer.IsLoaded ? localPlayer.CurrentWorld.ValueNullable : null;

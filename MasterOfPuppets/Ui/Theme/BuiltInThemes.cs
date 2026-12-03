@@ -41,6 +41,7 @@ internal static class BuiltInThemes {
         Create("tropical",        "Tropical",          "#17212E", "#F4FBFF", "#2E9EEB", "#7ED321", vivid: true),
         Create("sunset",          "Sunset",            "#FFFBDA", "#33261A", "#ED9455", "#C8553D"),
         Create("orange",          "Orange",            "#261A0D", "#FFF2D9", "#E08A33", "#FFCC66"),
+        Create("honey-b",         "Honey B",           "#0F1115", "#F2F2F2", "#FFB300", "#FFD60A", vivid: true),
         Create("nord",            "Nord",              "#2E3440", "#ECEFF4", "#88C0D0", "#A3BE8C"),
         Create("solarized-dark",  "Solarized Dark",    "#002B36", "#EEE8D5", "#268BD2", "#2AA198"),
         Create("solarized-light", "Solarized Light",   "#FDF6E3", "#073642", "#268BD2", "#D33682"),

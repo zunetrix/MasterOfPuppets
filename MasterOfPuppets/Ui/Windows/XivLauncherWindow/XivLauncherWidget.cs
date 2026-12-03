@@ -8,11 +8,9 @@ using Dalamud.Interface;
 using Dalamud.Interface.ImGuiFileDialog;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
-using Dalamud.Interface.Windowing;
 
 using MasterOfPuppets.Extensions;
 using MasterOfPuppets.Util;
-using MasterOfPuppets.Util.ImGuiExt;
 
 namespace MasterOfPuppets;
 
@@ -105,7 +103,7 @@ public partial class XivLauncherWidget : Widget {
 
         ImGui.Spacing();
 
-        using (ImGuiGroupPanel.BeginGroupPanel("Settings")) {
+        using (ImUi.GroupPanel("Settings")) {
             ImGui.Text("XIVLauncher Path:");
             ImGui.Text(Plugin.Config.XivLauncherPath.EllipsisPath(50));
 
@@ -113,7 +111,7 @@ public partial class XivLauncherWidget : Widget {
             ImGuiHelpers.ScaledDummy(5);
 
             ImGui.SameLine();
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Folder, "##SetXivLaunchFolderBtn", "Select Launcher Path")) {
+            if (ImUi.IconButton(FontAwesomeIcon.Folder, "##SetXivLaunchFolderBtn", "Select Launcher Path")) {
                 _fileDialogManager.OpenFileDialog(
                     title: "Open",
                      filters: ".exe",
@@ -131,14 +129,14 @@ public partial class XivLauncherWidget : Widget {
             }
 
             ImGui.SameLine();
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Undo, "##ReseXivLaunchFolderBtn", "Reset to Default")) {
+            if (ImUi.IconButton(FontAwesomeIcon.Undo, "##ReseXivLaunchFolderBtn", "Reset to Default")) {
                 Plugin.Config.XivLauncherPath = XivLauncherManager.GetDefaultLauncherPath();
                 Plugin.Config.Save();
                 Plugin.IpcProvider.SyncConfiguration();
             }
 
             ImGui.SameLine();
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.FolderOpen, "##OpenXivLaunchFolderBtn", "Open Launcher Folder")) {
+            if (ImUi.IconButton(FontAwesomeIcon.FolderOpen, "##OpenXivLaunchFolderBtn", "Open Launcher Folder")) {
                 WindowsApi.OpenFolder(Path.GetDirectoryName(Plugin.Config.XivLauncherPath));
             }
 
@@ -157,7 +155,7 @@ public partial class XivLauncherWidget : Widget {
                 Plugin.Config.Save();
                 Plugin.IpcProvider.SyncConfiguration();
             }
-            ImGuiUtil.ToolTip("Right-click to reset");
+            ImUi.ToolTip("Right-click to reset");
         }
     }
 }

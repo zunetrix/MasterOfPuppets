@@ -7,7 +7,6 @@ using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
 using MasterOfPuppets.Util;
-using MasterOfPuppets.Util.ImGuiExt;
 using MasterOfPuppets.WindowLayouts;
 
 namespace MasterOfPuppets;
@@ -18,7 +17,7 @@ public partial class WindowLayoutWidget {
 
         // Toolbar
         using (ImRaii.Disabled(layout == null)) {
-            if (ImGuiUtil.IconButtonStyled(FontAwesomeIcon.Plus, ImGuiUtil.IconButtonStyle.Primary, "##wladdslot", "Add slot")) {
+            if (ImUi.IconButtonStyled(FontAwesomeIcon.Plus, ImUiTone.Primary, "##wladdslot", "Add slot")) {
                 var slot = new WindowLayoutSlot { X = 0, Y = 0, Width = 960, Height = 540 };
                 layout.Slots.Add(slot);
                 _selSlot = layout.Slots.Count - 1;
@@ -38,14 +37,14 @@ public partial class WindowLayoutWidget {
                         BeginCapture();
                 }
             }
-            ImGuiUtil.ToolTip("Ask all connected clients to report their current window position and size, then populate slots automatically.");
+            ImUi.ToolTip("Ask all connected clients to report their current window position and size, then populate slots automatically.");
 
             ImGui.SameLine();
 
             if (ImGui.Button("Generate...##wlgenerate")) {
                 ImGui.OpenPopup("Generate Layout##wlgenpop");
             }
-            ImGuiUtil.ToolTip("Generate a layout pattern like Tile, Stack, or Titlebar.");
+            ImUi.ToolTip("Generate a layout pattern like Tile, Stack, or Titlebar.");
         }
         // DrawGeneratePopup must stay outside tabs - popups are global
         DrawGeneratePopup();

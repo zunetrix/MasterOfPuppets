@@ -11,8 +11,6 @@ using Dalamud.Interface.Utility.Raii;
 
 using MasterOfPuppets.Extensions.Dalamud;
 using MasterOfPuppets.Resources;
-using MasterOfPuppets.Util.ImGuiExt;
-
 namespace MasterOfPuppets;
 
 public partial class CharactersWidget {
@@ -35,7 +33,7 @@ public partial class CharactersWidget {
         ImGui.SetNextItemWidth(-resetBtnWidth);
         ImGui.InputTextWithHint("##CharSearchFilter", "Search...", ref _charSearchFilter, 128);
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Undo, "##ResetCopiedCidsBtn", "Reset Copied"))
+        if (ImUi.IconButton(FontAwesomeIcon.Undo, "##ResetCopiedCidsBtn", "Reset Copied"))
             ResetCopiedCids();
 
         // row 2: add party member combo + help marker
@@ -59,7 +57,7 @@ public partial class CharactersWidget {
         }
 
         // ImGui.SameLine();
-        // if (ImGuiUtil.IconButton(FontAwesomeIcon.Crosshairs, $"##AddFromTargetBtn", "Add From Target")) {
+        // if (ImUi.IconButton(FontAwesomeIcon.Crosshairs, $"##AddFromTargetBtn", "Add From Target")) {
         //     if (GameTargetManager.GetTargetPlayerInfo() is { } target) {
         //         Plugin.Config.AddCharacter(new Character { Cid = target.Cid, Name = target.FullName });
         //         Plugin.IpcProvider.SyncConfiguration();
@@ -67,7 +65,7 @@ public partial class CharactersWidget {
         // }
 
         ImGui.SameLine();
-        ImGuiUtil.HelpMarker(
+        ImUi.HelpMarker(
         """
         Added characters are used for assigning macro actions; once they're in the list, they don't need to be in the party to be used in macros
         """);
@@ -127,7 +125,7 @@ public partial class CharactersWidget {
             // col 1: name + drag-drop
             ImGui.TableNextColumn();
             ImGui.Selectable($"{allCharacters[i].Name}");
-            ImGuiUtil.ToolTip("Drag to reorder");
+            ImUi.ToolTip("Drag to reorder");
 
             if (ImGui.BeginDragDropSource()) {
                 unsafe {
@@ -169,7 +167,7 @@ public partial class CharactersWidget {
                 else if (!AutoLoginPlanner.HasEnabledCandidates(Plugin.Config.Characters))
                     Plugin.AutoLoginManager.Stop();
             }
-            ImGuiUtil.ToolTip("Use this character for title-screen auto-login.");
+            ImUi.ToolTip("Use this character for title-screen auto-login.");
 
             // col 3: keyboard broadcast toggle
             ImGui.TableNextColumn();
@@ -180,7 +178,7 @@ public partial class CharactersWidget {
                 Plugin.Config.Save();
                 Plugin.IpcProvider.SyncConfiguration();
             }
-            ImGuiUtil.ToolTip("Allow this character to receive keyboard broadcast from the master client");
+            ImUi.ToolTip("Allow this character to receive keyboard broadcast from the master client");
 
             // col 4: auto accept party invite toggle
             ImGui.TableNextColumn();
@@ -191,7 +189,7 @@ public partial class CharactersWidget {
                 Plugin.Config.Save();
                 Plugin.IpcProvider.SyncConfiguration();
             }
-            ImGuiUtil.ToolTip("Allow this character to auto-accept party invites (requires global toggle in Settings)");
+            ImUi.ToolTip("Allow this character to auto-accept party invites (requires global toggle in Settings)");
 
             // col 5: auto accept teleport toggle
             ImGui.TableNextColumn();
@@ -202,7 +200,7 @@ public partial class CharactersWidget {
                 Plugin.Config.Save();
                 Plugin.IpcProvider.SyncConfiguration();
             }
-            ImGuiUtil.ToolTip("Allow this character to auto-accept teleport requests (requires global toggle in Settings)");
+            ImUi.ToolTip("Allow this character to auto-accept teleport requests (requires global toggle in Settings)");
 
             // col 6: aetheryte overlay toggle
             ImGui.TableNextColumn();
@@ -213,19 +211,19 @@ public partial class CharactersWidget {
                 Plugin.Config.Save();
                 Plugin.IpcProvider.SyncConfiguration();
             }
-            ImGuiUtil.ToolTip("Show the aetheryte travel and housing overlays on this character (requires global toggles in Settings > Interface)");
+            ImUi.ToolTip("Show the aetheryte travel and housing overlays on this character (requires global toggles in Settings > Interface)");
 
             // col 7: action buttons (right-aligned by column sizing)
             ImGui.TableNextColumn();
             bool alreadyCopied = _copiedCids.Contains(allCharacters[i].Cid);
             var copyColor = alreadyCopied ? Style.Colors.Green : Style.Colors.White;
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Copy, $"##CopyCharacterName_{allCharacters[i].Cid}", "Copy Name", copyColor)) {
+            if (ImUi.IconButton(FontAwesomeIcon.Copy, $"##CopyCharacterName_{allCharacters[i].Cid}", "Copy Name", copyColor)) {
                 ImGui.SetClipboardText(allCharacters[i].Name);
                 _copiedCids.Add(allCharacters[i].Cid);
                 DalamudApi.ShowNotification(Language.ClipboardCopyMessage, NotificationType.Info, 5000);
             }
             ImGui.SameLine();
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Trash, $"##RemoveCharacter_{allCharacters[i].Cid}", Language.CtrlGuardProceedInstructionTooltip)) {
+            if (ImUi.IconButton(FontAwesomeIcon.Trash, $"##RemoveCharacter_{allCharacters[i].Cid}", Language.CtrlGuardProceedInstructionTooltip)) {
                 if (ImGui.GetIO().KeyCtrl) {
                     Plugin.Config.RemoveCharacter(allCharacters[i].Cid);
                     Plugin.IpcProvider.SyncConfiguration();

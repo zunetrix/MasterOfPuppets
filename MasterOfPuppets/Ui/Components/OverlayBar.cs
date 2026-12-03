@@ -7,8 +7,6 @@ using Dalamud.Interface;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
-using MasterOfPuppets.Util.ImGuiExt;
-
 namespace MasterOfPuppets;
 
 /// <summary>
@@ -42,23 +40,23 @@ internal static class OverlayBar {
     public static bool DrawButton(string id, FontAwesomeIcon icon, string label, Vector4 iconColor, bool iconsOnly) =>
         iconsOnly
             ? DrawIconOnlyButton(id, icon, iconColor)
-            : ImGuiUtil.DrawCmdButton(icon, label, null, iconColor, ButtonWidth);
+            : ImUi.DrawCmdButton(icon, label, null, iconColor, ButtonWidth);
 
-    /// <summary>Square icon-only button, same look as <see cref="ImGuiUtil.DrawCmdButton"/>.</summary>
+    /// <summary>Square icon-only button, same look as <see cref="ImUi.DrawCmdButton"/>.</summary>
     private static bool DrawIconOnlyButton(string id, FontAwesomeIcon icon, Vector4 iconColor) {
         var size = new Vector2(IconButtonSize, IconButtonSize);
         var rounding = 6f * Scale;
         var pos = ImGui.GetCursorScreenPos();
 
         bool clicked;
-        using (ImGuiUtil.PushCmdButtonColors())
+        using (ImUi.PushCmdButtonColors())
         using (ImRaii.PushStyle(ImGuiStyleVar.FrameRounding, rounding)) {
             clicked = ImGui.Button($"##overlayButton_{id}", size);
         }
 
         var hovered = ImGui.IsItemHovered();
         var drawList = ImGui.GetWindowDrawList();
-        var borderCol = ImGuiUtil.GetCmdButtonBorderColor(hovered);
+        var borderCol = ImUi.GetCmdButtonBorderColor(hovered);
         drawList.AddRect(pos, pos + size, borderCol, rounding, ImDrawFlags.None, hovered ? 1.2f : 0.5f);
 
         using (ImRaii.PushFont(UiBuilder.IconFont)) {

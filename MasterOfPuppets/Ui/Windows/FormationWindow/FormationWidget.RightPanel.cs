@@ -7,7 +7,6 @@ using Dalamud.Interface;
 using Dalamud.Interface.Utility.Raii;
 
 using MasterOfPuppets.Resources;
-using MasterOfPuppets.Util.ImGuiExt;
 
 namespace MasterOfPuppets;
 
@@ -33,17 +32,17 @@ public partial class FormationWidget {
                 Plugin.Config.Save();
                 Plugin.IpcProvider.SyncConfiguration();
             }
-            ImGuiUtil.ToolTip("Drag to change, right-click to reset");
+            ImUi.ToolTip("Drag to change, right-click to reset");
 
             ImGui.SameLine();
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.ArrowCircleLeft, "##ShiftAssignedPointsBackward", "Shift Assigned Characters/Groups Backward")) {
+            if (ImUi.IconButton(FontAwesomeIcon.ArrowCircleLeft, "##ShiftAssignedPointsBackward", "Shift Assigned Characters/Groups Backward")) {
                 formation.ShiftAssignments(forward: false);
                 Plugin.Config.Save();
                 Plugin.IpcProvider.SyncConfiguration();
             }
 
             ImGui.SameLine();
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.ArrowCircleRight, "##ShiftAssignedPointsForward", "Shift Assigned Characters/Groups Forward")) {
+            if (ImUi.IconButton(FontAwesomeIcon.ArrowCircleRight, "##ShiftAssignedPointsForward", "Shift Assigned Characters/Groups Forward")) {
                 formation.ShiftAssignments(forward: true);
                 Plugin.Config.Save();
                 Plugin.IpcProvider.SyncConfiguration();
@@ -85,7 +84,7 @@ public partial class FormationWidget {
                             if (ImGui.Selectable($"{i + 1:00}##firow", i == _selPoint))
                                 _selPoint = i;
                         }
-                        ImGuiUtil.ToolTip("Drag to reorder");
+                        ImUi.ToolTip("Drag to reorder");
 
                         if (ImGui.BeginDragDropSource()) {
                             unsafe {
@@ -173,11 +172,11 @@ public partial class FormationWidget {
 
                         // Column 4: options
                         ImGui.TableNextColumn();
-                        if (ImGuiUtil.IconButton(FontAwesomeIcon.Crosshairs, $"##fisel{i}", "Select point"))
+                        if (ImUi.IconButton(FontAwesomeIcon.Crosshairs, $"##fisel{i}", "Select point"))
                             _selPoint = i;
 
                         ImGui.SameLine();
-                        if (ImGuiUtil.IconButtonStyled(FontAwesomeIcon.Trash, ImGuiUtil.IconButtonStyle.Danger, $"##fidp{i}", Language.CtrlGuardProceedInstructionTooltip) && ImGui.GetIO().KeyCtrl)
+                        if (ImUi.IconButtonStyled(FontAwesomeIcon.Trash, ImUiTone.Danger, $"##fidp{i}", Language.CtrlGuardProceedInstructionTooltip) && ImGui.GetIO().KeyCtrl)
                             delIdx = i;
 
                         ImGui.PopID();
@@ -193,7 +192,7 @@ public partial class FormationWidget {
                 }
             }
             ImGui.Spacing();
-            if (ImGuiUtil.ButtonStyled("Clear All##ficlear", ImGuiUtil.ButtonStyle.Danger, new Vector2(-1, 0)) && ImGui.GetIO().KeyCtrl) {
+            if (ImUi.ButtonStyled("Clear All##ficlear", ImUiTone.Danger, new Vector2(-1, 0)) && ImGui.GetIO().KeyCtrl) {
                 formation.Points.Clear();
                 _selPoint = -1;
                 Plugin.Config.Save();
@@ -247,7 +246,7 @@ public partial class FormationWidget {
                         ImGui.TableNextColumn(); ImGui.Text($"{i + 1}");
                         ImGui.TableNextColumn(); ImGui.Text(cn);
                         ImGui.TableNextColumn();
-                        if (ImGuiUtil.IconButtonStyled(FontAwesomeIcon.Trash, ImGuiUtil.IconButtonStyle.Danger, $"##fidc{i}", Language.CtrlGuardProceedInstructionTooltip) && ImGui.GetIO().KeyCtrl)
+                        if (ImUi.IconButtonStyled(FontAwesomeIcon.Trash, ImUiTone.Danger, $"##fidc{i}", Language.CtrlGuardProceedInstructionTooltip) && ImGui.GetIO().KeyCtrl)
                             delIdx = i;
                     }
                     ImGui.EndTable();
@@ -291,7 +290,7 @@ public partial class FormationWidget {
                 }
 
                 ImGui.SameLine();
-                if (ImGuiUtil.IconButtonStyled(FontAwesomeIcon.Users, ImGuiUtil.IconButtonStyle.Primary, $"##CharactersMenu", "Characters/Groups")) {
+                if (ImUi.IconButtonStyled(FontAwesomeIcon.Users, ImUiTone.Primary, $"##CharactersMenu", "Characters/Groups")) {
                     Plugin.Windows.OpenPage(Pages.Characters);
                 }
 
@@ -312,7 +311,7 @@ public partial class FormationWidget {
                         ImGui.TableNextColumn(); ImGui.Text($"{i + 1}");
                         ImGui.TableNextColumn(); ImGui.Text(gn);
                         ImGui.TableNextColumn();
-                        if (ImGuiUtil.IconButtonStyled(FontAwesomeIcon.Trash, ImGuiUtil.IconButtonStyle.Danger, $"##fidg{i}", Language.CtrlGuardProceedInstructionTooltip) && ImGui.GetIO().KeyCtrl)
+                        if (ImUi.IconButtonStyled(FontAwesomeIcon.Trash, ImUiTone.Danger, $"##fidg{i}", Language.CtrlGuardProceedInstructionTooltip) && ImGui.GetIO().KeyCtrl)
                             delIdx = i;
                     }
                     ImGui.EndTable();

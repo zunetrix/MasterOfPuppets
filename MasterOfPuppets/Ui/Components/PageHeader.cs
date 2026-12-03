@@ -6,8 +6,6 @@ using Dalamud.Interface;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
-using MasterOfPuppets.Util.ImGuiExt;
-
 namespace MasterOfPuppets;
 
 /// <summary>
@@ -85,7 +83,7 @@ public static class PageHeader {
                     drawList.AddText(min + (new Vector2(buttonSize) - glyphSize) * 0.5f, ImGui.GetColorU32(ImGuiCol.Text), glyph);
                 }
 
-                ImGuiUtil.ToolTip(action.Tooltip);
+                ImUi.ToolTip(action.Tooltip);
             }
         }
 

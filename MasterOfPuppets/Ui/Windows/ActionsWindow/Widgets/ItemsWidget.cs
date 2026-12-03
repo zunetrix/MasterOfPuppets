@@ -11,8 +11,6 @@ using Dalamud.Interface.Utility.Raii;
 
 using MasterOfPuppets.Extensions.Dalamud;
 using MasterOfPuppets.Resources;
-using MasterOfPuppets.Util.ImGuiExt;
-
 using MasterOfPuppets.Ipc;
 
 namespace MasterOfPuppets.Actions;
@@ -83,14 +81,14 @@ public class ItemsWidget : Widget {
     }
 
     private void DrawHeader() {
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Sync, $"##ItemReloadDataBtn", "Reload")) {
+        if (ImUi.IconButton(FontAwesomeIcon.Sync, $"##ItemReloadDataBtn", "Reload")) {
             ReloadData();
         }
 
         ImGui.SameLine();
-        if (ImGuiUtil.IconButtonStyled(
+        if (ImUi.IconButtonStyled(
             FontAwesomeIcon.SatelliteDish,
-            IpcProvider.CommonItems.Count > 0 ? ImGuiUtil.IconButtonStyle.Success : ImGuiUtil.IconButtonStyle.Danger,
+            IpcProvider.CommonItems.Count > 0 ? ImUiTone.Success : ImUiTone.Danger,
             "##ItemSyncPeersBtn",
             "Request peers unlocked data (emotes, facewear, fashion, items, minions, mounts)")) {
             IpcProvider.RequestUnlockedState();
@@ -118,7 +116,7 @@ public class ItemsWidget : Widget {
             Config.ActionIconSize = 48;
             IpcProvider.SyncConfiguration();
         }
-        ImGuiUtil.ToolTip("Icon size (drag or double-click to type)");
+        ImUi.ToolTip("Icon size (drag or double-click to type)");
 
         ImGui.Spacing();
         ImGui.Separator();
@@ -127,7 +125,7 @@ public class ItemsWidget : Widget {
 
     private void DrawFilterButton() {
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Filter, "##btnShowItemsFilter", "Filter")) {
+        if (ImUi.IconButton(FontAwesomeIcon.Filter, "##btnShowItemsFilter", "Filter")) {
             ImGui.OpenPopup("ItemsFilterPopup");
         }
 
@@ -177,7 +175,7 @@ public class ItemsWidget : Widget {
 
         ImGuiClip.ClippedDraw(itemsToDraw, (ExecutableAction item) => {
             DalamudApi.TextureProvider.DrawIcon(item.IconId, new Vector2(iconSize));
-            ImGuiUtil.ToolTip($"""
+            ImUi.ToolTip($"""
             {item.ActionName} ({item.ActionId})
             Icon: {item.IconId}
 

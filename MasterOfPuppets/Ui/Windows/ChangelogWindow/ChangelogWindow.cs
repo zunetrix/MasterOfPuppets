@@ -4,8 +4,6 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
-using MasterOfPuppets.Util.ImGuiExt;
-
 namespace MasterOfPuppets;
 
 /// <summary>What's new: opens on login after an update (see <see cref="Changelog"/>), and with /mop changelog or from the Help page.</summary>
@@ -45,7 +43,7 @@ public class ChangelogWindow : ThemedWindow {
             Plugin.Config.LastSeenChangelogVersion = dontShow ? Changelog.Latest.Version : string.Empty;
             Plugin.IpcProvider.SyncConfiguration();
         }
-        ImGuiUtil.ToolTip("Open it again at any time with /mop changelog or from the Help page");
+        ImUi.ToolTip("Open it again at any time with /mop changelog or from the Help page");
 
         ImGui.SameLine(ImGui.GetContentRegionMax().X - 80 * ImGuiHelpers.GlobalScale);
         if (ImGui.Button("Close##ChangelogClose", new Vector2(80 * ImGuiHelpers.GlobalScale, 0)))

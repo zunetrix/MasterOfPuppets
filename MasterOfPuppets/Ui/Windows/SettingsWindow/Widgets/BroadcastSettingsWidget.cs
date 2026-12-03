@@ -7,7 +7,6 @@ using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
 using MasterOfPuppets.Resources;
-using MasterOfPuppets.Util.ImGuiExt;
 using MasterOfPuppets.Extensions;
 using MasterOfPuppets.Extensions.Dalamud;
 
@@ -52,7 +51,7 @@ public class BroadcastSettingsWidget : Widget {
     }
 
     public override void Draw() {
-        using (ImGuiGroupPanel.BeginGroupPanel("Keyboard Broadcast")) {
+        using (ImUi.GroupPanel("Keyboard Broadcast")) {
             var kbEnabled = Plugin.Config.KeyboardBroadcastEnabled;
             if (ImGui.Checkbox("Enabled for all clients", ref kbEnabled)) {
                 Plugin.Config.KeyboardBroadcastEnabled = kbEnabled;
@@ -60,17 +59,17 @@ public class BroadcastSettingsWidget : Widget {
                 Plugin.IpcProvider.SyncConfiguration();
                 if (!kbEnabled) Plugin.KeyboardBroadcastManager.IsReceiving = false;
             }
-            ImGuiUtil.HelpMarker("Global feature toggle synced to all clients. When disabled, no client receives key broadcasts.");
+            ImUi.HelpMarker("Global feature toggle synced to all clients. When disabled, no client receives key broadcasts.");
 
             ImGui.SameLine();
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Users, $"##ShowCharactersBtn", Language.ShowCharactersBtn)) {
+            if (ImUi.IconButton(FontAwesomeIcon.Users, $"##ShowCharactersBtn", Language.ShowCharactersBtn)) {
                 Plugin.Windows.OpenPage(Pages.Characters);
             }
 
             bool isCapturing = Plugin.KeyboardBroadcastManager.IsCapturing;
             if (ImGui.Checkbox("Broadcast my keyboard input", ref isCapturing))
                 Plugin.IpcProvider.ToggleKeyboardBroadcast();
-            ImGuiUtil.HelpMarker("When enabled, key presses on this client are broadcast to all other clients (master mode).");
+            ImUi.HelpMarker("When enabled, key presses on this client are broadcast to all other clients (master mode).");
 
             ImGui.SameLine();
             if (ImGui.Button("Key Filter##KbFilterBtn"))
@@ -90,13 +89,13 @@ public class BroadcastSettingsWidget : Widget {
         ImGui.Spacing();
         ImGui.Spacing();
 
-        using (ImGuiGroupPanel.BeginGroupPanel("Chat Sync")) {
+        using (ImUi.GroupPanel("Chat Sync")) {
             var useChatSync = Plugin.Config.UseChatSync;
             if (ImGui.Checkbox(Language.SettingsWindowUseChatSync, ref useChatSync)) {
                 Plugin.Config.UseChatSync = useChatSync;
                 Plugin.IpcProvider.SyncConfiguration();
             }
-            ImGuiUtil.HelpMarker("""
+            ImUi.HelpMarker("""
                 Enable chat synchronization to run actions across multiple devices.
                 This turns on the chat watcher for the moprun and mopstop commands.
                 Set the same macro on both devices and trigger it via chat(party / linkshell etc).
@@ -143,7 +142,7 @@ public class BroadcastSettingsWidget : Widget {
                     }
                 }
             }
-            ImGuiUtil.HelpMarker("Default chat prefix used when running macros from the list");
+            ImUi.HelpMarker("Default chat prefix used when running macros from the list");
 
             ImGui.Spacing();
             ImGui.Spacing();
@@ -192,7 +191,7 @@ public class BroadcastSettingsWidget : Widget {
                 ImGuiHelpers.ScaledDummy(0, 20);
                 ImGui.SameLine();
 
-                if (ImGuiUtil.IconButton(FontAwesomeIcon.Crosshairs, $"##AddSenderNameFromTarget", "Add From Target")) {
+                if (ImUi.IconButton(FontAwesomeIcon.Crosshairs, $"##AddSenderNameFromTarget", "Add From Target")) {
                     _characterName = GameTargetManager.GetTargetName();
                 }
 
@@ -226,7 +225,7 @@ public class BroadcastSettingsWidget : Widget {
                             ImGui.Text(senderName);
 
                             ImGui.TableNextColumn();
-                            if (ImGuiUtil.IconButton(FontAwesomeIcon.Trash, "##RemoveSender", Language.CtrlGuardProceedInstructionTooltip)) {
+                            if (ImUi.IconButton(FontAwesomeIcon.Trash, "##RemoveSender", Language.CtrlGuardProceedInstructionTooltip)) {
                                 if (ImGui.GetIO().KeyCtrl) {
                                     Plugin.Config.ChatCommandSenderWhitelist.Remove(senderName);
                                     Plugin.IpcProvider.SyncConfiguration();

@@ -8,7 +8,6 @@ using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
 using MasterOfPuppets.Resources;
-using MasterOfPuppets.Util.ImGuiExt;
 
 namespace MasterOfPuppets;
 
@@ -23,23 +22,23 @@ public partial class WindowLayoutWidget {
                 if (ImGui.Button("Auto-Tiled##wlautoall")) {
                     Plugin.IpcProvider.ApplyAutoTiledLayout(AutoTileMode.Grid);
                 }
-                ImGuiUtil.ToolTip("Automatically apply tiled layout to all running clients");
+                ImUi.ToolTip("Automatically apply tiled layout to all running clients");
 
                 ImGui.SameLine();
                 if (ImGui.Button("Auto-Tiled 16:9##wlautoall169")) {
                     Plugin.IpcProvider.ApplyAutoTiledLayout(AutoTileMode.Grid16x9);
                 }
-                ImGuiUtil.ToolTip("Automatically apply tiled layout (maintaining 16:9 aspect ratio) to all running clients.");
+                ImUi.ToolTip("Automatically apply tiled layout (maintaining 16:9 aspect ratio) to all running clients.");
 
                 ImGui.SameLine();
                 if (ImGui.Button("Auto-Tiled 4 Cols##wlautoall4c")) {
                     Plugin.IpcProvider.ApplyAutoTiledLayout(AutoTileMode.FourColumns);
                 }
-                ImGuiUtil.ToolTip("Automatically apply a 4-column tiled layout filling the whole screen.");
+                ImUi.ToolTip("Automatically apply a 4-column tiled layout filling the whole screen.");
             }
             ImGui.Separator();
 
-            if (ImGuiUtil.IconButtonStyled(FontAwesomeIcon.Plus, ImGuiUtil.IconButtonStyle.Primary, "##wladd", "New layout"))
+            if (ImUi.IconButtonStyled(FontAwesomeIcon.Plus, ImUiTone.Primary, "##wladd", "New layout"))
                 ImGui.OpenPopup("##wlnew");
 
             using (ImRaii.PushColor(ImGuiCol.Border, Style.Components.TooltipBorderColor)) {
@@ -171,7 +170,7 @@ public partial class WindowLayoutWidget {
 
             // Col 2: actions - Delete | Rename | Apply
             ImGui.TableNextColumn();
-            if (ImGuiUtil.IconButtonStyled(FontAwesomeIcon.Trash, ImGuiUtil.IconButtonStyle.Danger, $"##wldel{i}", Language.CtrlGuardProceedInstructionTooltip)
+            if (ImUi.IconButtonStyled(FontAwesomeIcon.Trash, ImUiTone.Danger, $"##wldel{i}", Language.CtrlGuardProceedInstructionTooltip)
                 && ImGui.GetIO().KeyCtrl) {
                 Plugin.Config.WindowLayouts.RemoveAt(i);
                 if (_selLayout == i)
@@ -188,7 +187,7 @@ public partial class WindowLayoutWidget {
             }
 
             ImGui.SameLine();
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Pen, $"##wlrnm{i}", "Rename")) {
+            if (ImUi.IconButton(FontAwesomeIcon.Pen, $"##wlrnm{i}", "Rename")) {
                 _renamingIdx = i;
                 _renameBuffer = layout.Name;
                 _renamingFocusPending = true;
@@ -196,7 +195,7 @@ public partial class WindowLayoutWidget {
 
             ImGui.SameLine();
             using (ImRaii.Disabled(Plugin.IpcProvider.IsDiscoveringInstances)) {
-                if (ImGuiUtil.IconButtonStyled(FontAwesomeIcon.Play, ImGuiUtil.IconButtonStyle.Success, $"##wlexec{i}",
+                if (ImUi.IconButtonStyled(FontAwesomeIcon.Play, ImUiTone.Success, $"##wlexec{i}",
                         "Apply layout to all clients.\nClients not logged in fill the slots whose characters aren't online, in launch order."))
                     Plugin.IpcProvider.ApplyWindowLayout(layout.Name);
             }

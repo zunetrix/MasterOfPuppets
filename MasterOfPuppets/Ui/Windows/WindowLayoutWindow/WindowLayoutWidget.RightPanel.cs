@@ -7,7 +7,6 @@ using Dalamud.Interface;
 using Dalamud.Interface.Utility.Raii;
 
 using MasterOfPuppets.Resources;
-using MasterOfPuppets.Util.ImGuiExt;
 
 namespace MasterOfPuppets;
 
@@ -56,7 +55,7 @@ public partial class WindowLayoutWidget {
                             if (ImGui.Selectable($"{i + 1:00}##wlsrow{i}", i == _selSlot))
                                 _selSlot = i;
                         }
-                        ImGuiUtil.ToolTip("Drag to reorder");
+                        ImUi.ToolTip("Drag to reorder");
 
                         if (ImGui.BeginDragDropSource()) {
                             unsafe {
@@ -148,7 +147,7 @@ public partial class WindowLayoutWidget {
 
                         // Col 5: Delete
                         ImGui.TableNextColumn();
-                        if (ImGuiUtil.IconButtonStyled(FontAwesomeIcon.Trash, ImGuiUtil.IconButtonStyle.Danger, $"##wldslt{i}", Language.CtrlGuardProceedInstructionTooltip)
+                        if (ImUi.IconButtonStyled(FontAwesomeIcon.Trash, ImUiTone.Danger, $"##wldslt{i}", Language.CtrlGuardProceedInstructionTooltip)
                             && ImGui.GetIO().KeyCtrl)
                             delIdx = i;
 
@@ -167,7 +166,7 @@ public partial class WindowLayoutWidget {
             }
 
             ImGui.Spacing();
-            if (ImGuiUtil.ButtonStyled("Clear All##wlclearslots", ImGuiUtil.ButtonStyle.Danger, new Vector2(-1, 0)) && ImGui.GetIO().KeyCtrl) {
+            if (ImUi.ButtonStyled("Clear All##wlclearslots", ImUiTone.Danger, new Vector2(-1, 0)) && ImGui.GetIO().KeyCtrl) {
                 layout.Slots.Clear();
                 _selSlot = -1;
                 Plugin.Config.Save();
@@ -223,7 +222,7 @@ public partial class WindowLayoutWidget {
                     ImGui.TableNextColumn(); ImGui.Text($"{i + 1}");
                     ImGui.TableNextColumn(); ImGui.Text(cn);
                     ImGui.TableNextColumn();
-                    if (ImGuiUtil.IconButtonStyled(FontAwesomeIcon.Trash, ImGuiUtil.IconButtonStyle.Danger, $"##wldc{i}", Language.CtrlGuardProceedInstructionTooltip)
+                    if (ImUi.IconButtonStyled(FontAwesomeIcon.Trash, ImUiTone.Danger, $"##wldc{i}", Language.CtrlGuardProceedInstructionTooltip)
                         && ImGui.GetIO().KeyCtrl)
                         delIdx = i;
                 }
@@ -272,7 +271,7 @@ public partial class WindowLayoutWidget {
                     ImGui.TableNextColumn(); ImGui.Text($"{i + 1}");
                     ImGui.TableNextColumn(); ImGui.Text(gn);
                     ImGui.TableNextColumn();
-                    if (ImGuiUtil.IconButtonStyled(FontAwesomeIcon.Trash, ImGuiUtil.IconButtonStyle.Danger, $"##wldg{i}", Language.CtrlGuardProceedInstructionTooltip)
+                    if (ImUi.IconButtonStyled(FontAwesomeIcon.Trash, ImUiTone.Danger, $"##wldg{i}", Language.CtrlGuardProceedInstructionTooltip)
                         && ImGui.GetIO().KeyCtrl)
                         delIdx = i;
                 }
@@ -289,8 +288,8 @@ public partial class WindowLayoutWidget {
         // ImGui.Spacing();
         // ImGui.Separator();
         // ImGui.Spacing();
-        // if (ImGuiUtil.SuccessButton($"Apply \"{layout.Name}\"##wlapply", new Vector2(-1, 0)))
+        // if (ImUi.SuccessButton($"Apply \"{layout.Name}\"##wlapply", new Vector2(-1, 0)))
         //     Plugin.IpcProvider.ApplyWindowLayout(layout.Name);
-        // ImGuiUtil.ToolTip("Broadcast layout to all clients. Each client moves its own window to the assigned slot.");
+        // ImUi.ToolTip("Broadcast layout to all clients. Each client moves its own window to the assigned slot.");
     }
 }

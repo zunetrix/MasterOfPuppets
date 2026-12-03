@@ -6,7 +6,6 @@ using FFXIVClientStructs.FFXIV.Client.UI.Misc;
 
 using MasterOfPuppets.Extensions.Dalamud;
 using MasterOfPuppets.Resources;
-using MasterOfPuppets.Util.ImGuiExt;
 
 namespace MasterOfPuppets.Debug;
 
@@ -49,7 +48,7 @@ public sealed class HotbarPetDebugWidget : Widget {
                         ImGui.SetClipboardText($"{slot.ApparentActionId}");
                         DalamudApi.ShowNotification(Language.ClipboardCopyMessage, NotificationType.Info, 5000);
                     }
-                    ImGuiUtil.ToolTip(Language.ClickToCopy);
+                    ImUi.ToolTip(Language.ClickToCopy);
 
                     ImGui.TableNextColumn();
                     ImGui.Text($"{slot.IconId}");
@@ -57,7 +56,7 @@ public sealed class HotbarPetDebugWidget : Widget {
                     if (ImGui.IsItemClicked()) {
                         HotbarManager.ExecutePetHotbarActionByIndex((uint)slotIndex);
                     }
-                    ImGuiUtil.ToolTip(Language.ClickToExecute);
+                    ImUi.ToolTip(Language.ClickToExecute);
 
                     ImGui.TableNextColumn();
                     ImGui.Text($"{slot.GetDisplayNameForSlot(slot.ApparentSlotType, slot.ApparentActionId)}");

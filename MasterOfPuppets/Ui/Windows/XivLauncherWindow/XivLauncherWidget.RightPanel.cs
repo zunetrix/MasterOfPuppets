@@ -8,7 +8,6 @@ using Dalamud.Interface.Utility;
 using MasterOfPuppets.Extensions;
 using MasterOfPuppets.Resources;
 using MasterOfPuppets.Util;
-using MasterOfPuppets.Util.ImGuiExt;
 
 namespace MasterOfPuppets;
 
@@ -103,7 +102,7 @@ public partial class XivLauncherWidget {
             ImGuiHelpers.ScaledDummy(5);
 
             ImGui.SameLine();
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Folder, "##SetXivEntryRoamingPathBtn", "Select Roaming Directory")) {
+            if (ImUi.IconButton(FontAwesomeIcon.Folder, "##SetXivEntryRoamingPathBtn", "Select Roaming Directory")) {
                 _fileDialogManager.OpenFolderDialog(
                     title: "Select Roaming Directory",
                     startPath: DalamudApi.PluginInterface.ConfigDirectory.FullName,
@@ -117,14 +116,14 @@ public partial class XivLauncherWidget {
             }
 
             ImGui.SameLine();
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Undo, "##ResetRoamingFolderBtn", "Reset")) {
+            if (ImUi.IconButton(FontAwesomeIcon.Undo, "##ResetRoamingFolderBtn", "Reset")) {
                 entry.RoamingPath = string.Empty;
                 Plugin.Config.Save();
                 Plugin.IpcProvider.SyncConfiguration();
             }
 
             ImGui.SameLine();
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.FolderOpen, "##OpenRoamingDirectoryBtn", "Open Roaming Directory")) {
+            if (ImUi.IconButton(FontAwesomeIcon.FolderOpen, "##OpenRoamingDirectoryBtn", "Open Roaming Directory")) {
                 WindowsApi.OpenFolder(entry.RoamingPath);
             }
 
@@ -134,14 +133,14 @@ public partial class XivLauncherWidget {
 
             ImGui.Text("Override XIVLauncher Path (optional):");
             ImGui.SameLine();
-            ImGuiUtil.HelpMarker("Set if you need use different launcher path for each account");
+            ImUi.HelpMarker("Set if you need use different launcher path for each account");
             ImGui.Text(entry.XivLauncherPath.EllipsisPath(50));
 
             ImGui.SameLine();
             ImGuiHelpers.ScaledDummy(5);
 
             ImGui.SameLine();
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Folder, "##SetOverrideXivLaunchFolderBtn", "Select Launcher Path")) {
+            if (ImUi.IconButton(FontAwesomeIcon.Folder, "##SetOverrideXivLaunchFolderBtn", "Select Launcher Path")) {
                 _fileDialogManager.OpenFileDialog(
                     title: "Open",
                      filters: ".exe",
@@ -159,14 +158,14 @@ public partial class XivLauncherWidget {
             }
 
             ImGui.SameLine();
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Undo, "##ReseOverrideXivLaunchFolderBtn", "Reset")) {
+            if (ImUi.IconButton(FontAwesomeIcon.Undo, "##ReseOverrideXivLaunchFolderBtn", "Reset")) {
                 entry.XivLauncherPath = string.Empty;
                 Plugin.Config.Save();
                 Plugin.IpcProvider.SyncConfiguration();
             }
 
             ImGui.SameLine();
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.FolderOpen, "##OpenOverrideXivLaunchFolderBtn", "Open Launcher Folder")) {
+            if (ImUi.IconButton(FontAwesomeIcon.FolderOpen, "##OpenOverrideXivLaunchFolderBtn", "Open Launcher Folder")) {
                 WindowsApi.OpenFolder(Path.GetDirectoryName(entry.XivLauncherPath));
             }
 
@@ -175,7 +174,7 @@ public partial class XivLauncherWidget {
             ImGui.Spacing();
 
             ImGui.Text("Extra Arguments (optional):");
-            ImGuiUtil.HelpMarker("Appended as-is to the end of the XIVLauncher command line for this account.");
+            ImUi.HelpMarker("Appended as-is to the end of the XIVLauncher command line for this account.");
             var extraArguments = entry.ExtraArguments ?? string.Empty;
             ImGui.SetNextItemWidth(-1);
             if (ImGui.InputTextWithHint("##xlextraargs", "e.g. --dalamud-no-plugins", ref extraArguments, 512)) {
@@ -200,7 +199,7 @@ public partial class XivLauncherWidget {
         var command = XivLauncherManager.GenerateLaunchCommand(globalLauncherPath, entry);
         var problem = XivLauncherManager.GetLaunchProblem(globalLauncherPath, entry);
 
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Copy, "##CopyLaunchCommandBtn", "Copy command")) {
+        if (ImUi.IconButton(FontAwesomeIcon.Copy, "##CopyLaunchCommandBtn", "Copy command")) {
             ImGui.SetClipboardText(command);
             DalamudApi.ShowNotification(Language.ClipboardCopyMessage, NotificationType.Info, 5000);
         }

@@ -10,7 +10,6 @@ using Lumina.Excel.Sheets;
 using MasterOfPuppets.Extensions.Dalamud;
 using MasterOfPuppets.Resources;
 using MasterOfPuppets.Util;
-using MasterOfPuppets.Util.ImGuiExt;
 
 namespace MasterOfPuppets.Debug;
 
@@ -73,7 +72,7 @@ public sealed class HotbarDebugWidget : Widget {
                         ImGui.SetClipboardText($"{slot->IconId}");
                         DalamudApi.ShowNotification(Language.ClipboardCopyMessage, NotificationType.Info, 5000);
                     }
-                    ImGuiUtil.ToolTip($"{Language.ClickToCopy}: {slot->IconId}");
+                    ImUi.ToolTip($"{Language.ClickToCopy}: {slot->IconId}");
                 }
 
                 ImGui.TableNextColumn(); // Name
@@ -195,7 +194,7 @@ public sealed class HotbarDebugWidget : Widget {
     //                         ImGui.SetClipboardText($"{slot.ApparentActionId}");
     //                         DalamudApi.ShowNotification(Language.ClipboardCopyMessage, NotificationType.Info, 5000);
     //                     }
-    //                     ImGuiUtil.ToolTip(Language.ClickToCopy);
+    //                     ImUi.ToolTip(Language.ClickToCopy);
 
     //                     ImGui.TableNextColumn();
     //                     ImGui.Text($"{slot.IconId}");
@@ -203,7 +202,7 @@ public sealed class HotbarDebugWidget : Widget {
     //                     if (ImGui.IsItemClicked()) {
     //                         HotbarManager.ExecuteHotbarActionByIndex((uint)hotbarIndex, (uint)slotIndex);
     //                     }
-    //                     ImGuiUtil.ToolTip(Language.ClickToExecute);
+    //                     ImUi.ToolTip(Language.ClickToExecute);
 
     //                     ImGui.TableNextColumn();
     //                     ImGui.Text($"{slot.GetDisplayNameForSlot(slot.ApparentSlotType, slot.ApparentActionId)}");

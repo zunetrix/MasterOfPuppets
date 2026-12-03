@@ -3,7 +3,6 @@ using Dalamud.Interface;
 using Dalamud.Interface.Utility.Raii;
 
 using MasterOfPuppets.Resources;
-using MasterOfPuppets.Util.ImGuiExt;
 
 namespace MasterOfPuppets;
 
@@ -12,7 +11,7 @@ public partial class MacrosWidget : Widget {
         using var color = ImRaii.PushColor(ImGuiCol.Border, Style.Components.TooltipBorderColor);
         using var style = ImRaii.PushStyle(ImGuiStyleVar.PopupBorderSize, 1);
 
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Plus, "##MacroToolbarAdd", Language.AddMacroBtn)) {
+        if (ImUi.IconButton(FontAwesomeIcon.Plus, "##MacroToolbarAdd", Language.AddMacroBtn)) {
             Windows.Get<MacroEditorWindow>().AddNewMacro();
         }
 
@@ -20,32 +19,32 @@ public partial class MacrosWidget : Widget {
         using (ImRaii.PushColor(ImGuiCol.Button, Style.Components.ButtonDangerNormal)
             .Push(ImGuiCol.ButtonHovered, Style.Components.ButtonDangerHovered)
             .Push(ImGuiCol.ButtonActive, Style.Components.ButtonDangerActive)) {
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Trash, "##MacroToolbarDeleteSelected", Language.DeleteSelectedMacrosBtn)) {
+            if (ImUi.IconButton(FontAwesomeIcon.Trash, "##MacroToolbarDeleteSelected", Language.DeleteSelectedMacrosBtn)) {
                 if (ImGui.GetIO().KeyCtrl) {
                     Plugin.MacroManager.DeleteSelectedMacros();
                     Plugin.IpcProvider.SyncConfiguration();
                 }
             }
         }
-        ImGuiUtil.ToolTip(Language.CtrlGuardProceedInstructionTooltip);
+        ImUi.ToolTip(Language.CtrlGuardProceedInstructionTooltip);
 
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.ExchangeAlt, "##MacroToolbarImportExport", "Import / Export Macros")) {
+        if (ImUi.IconButton(FontAwesomeIcon.ExchangeAlt, "##MacroToolbarImportExport", "Import / Export Macros")) {
             Windows.Toggle<MacroImportExportWindow>();
         }
 
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.FileImport, "##MacroToolbarImportClipboard", Language.ImportMacroBtn)) {
+        if (ImUi.IconButton(FontAwesomeIcon.FileImport, "##MacroToolbarImportClipboard", Language.ImportMacroBtn)) {
             ImportMacroFromClipboard();
         }
 
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.FilePen, "##MacroToolbarBatchEditor", Language.MacroBatchEditorTitle)) {
+        if (ImUi.IconButton(FontAwesomeIcon.FilePen, "##MacroToolbarBatchEditor", Language.MacroBatchEditorTitle)) {
             Windows.Toggle<MacroBatchEditorWindow>();
         }
 
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.FileArchive, "##MacroToolbarBackup", Language.MacroBackup)) {
+        if (ImUi.IconButton(FontAwesomeIcon.FileArchive, "##MacroToolbarBackup", Language.MacroBackup)) {
             Plugin.MacroManager.BackupMacros();
         }
 

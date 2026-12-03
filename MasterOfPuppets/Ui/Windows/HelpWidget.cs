@@ -10,7 +10,6 @@ using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
 using MasterOfPuppets.Resources;
-using MasterOfPuppets.Util.ImGuiExt;
 
 namespace MasterOfPuppets;
 
@@ -107,12 +106,12 @@ public class HelpWidget : Widget {
 
         ImGui.BeginGroup();
         ImGui.BeginChild("##MacroHelpContent", new Vector2(0, -ImGui.GetFrameHeightWithSpacing()));
-        ImGuiUtil.DrawColoredBanner($"{MacroHelpData.SuggestionCommand}", ThemeManager.Resolve(ImGuiCol.Header, Style.Components.ButtonBlueHovered));
+        ImUi.DrawColoredBanner($"{MacroHelpData.SuggestionCommand}", ThemeManager.Resolve(ImGuiCol.Header, Style.Components.ButtonBlueHovered));
         ImGui.Spacing();
         ImGui.Indent();
 
         ImGui.Text("Usage:");
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Copy, $"##CopyMopActionTextCommand", "Copy Text Command")) {
+        if (ImUi.IconButton(FontAwesomeIcon.Copy, $"##CopyMopActionTextCommand", "Copy Text Command")) {
             ImGui.SetClipboardText($"{MacroHelpData.SuggestionCommand}");
             DalamudApi.ShowNotification(Language.ClipboardCopyMessage, NotificationType.Info, 5000);
         }
@@ -129,7 +128,7 @@ public class HelpWidget : Widget {
             ImGui.SetClipboardText(MacroHelpData.Example);
             DalamudApi.ShowNotification(Language.ClipboardCopyMessage, NotificationType.Info, 5000);
         }
-        ImGuiUtil.ToolTip(Language.ClickToCopy);
+        ImUi.ToolTip(Language.ClickToCopy);
 
         ImGui.Spacing();
         ImGui.Separator();
@@ -150,7 +149,7 @@ public class HelpWidget : Widget {
         }
 
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Bullhorn, "##ShowChangelogBtn", "What's new (/mop changelog)"))
+        if (ImUi.IconButton(FontAwesomeIcon.Bullhorn, "##ShowChangelogBtn", "What's new (/mop changelog)"))
             Plugin.Windows.Toggle<ChangelogWindow>();
 
         ImGui.Spacing();

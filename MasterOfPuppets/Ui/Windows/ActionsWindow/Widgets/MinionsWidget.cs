@@ -11,8 +11,6 @@ using Dalamud.Interface.Utility.Raii;
 
 using MasterOfPuppets.Extensions.Dalamud;
 using MasterOfPuppets.Resources;
-using MasterOfPuppets.Util.ImGuiExt;
-
 using MasterOfPuppets.Ipc;
 
 namespace MasterOfPuppets.Actions;
@@ -83,14 +81,14 @@ public class MinionsWidget : Widget {
     }
 
     private void DrawHeader() {
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Sync, $"##MinionReloadDataBtn", "Reload")) {
+        if (ImUi.IconButton(FontAwesomeIcon.Sync, $"##MinionReloadDataBtn", "Reload")) {
             ReloadData();
         }
 
         ImGui.SameLine();
-        if (ImGuiUtil.IconButtonStyled(
+        if (ImUi.IconButtonStyled(
             FontAwesomeIcon.SatelliteDish,
-            IpcProvider.CommonMinions.Count > 0 ? ImGuiUtil.IconButtonStyle.Success : ImGuiUtil.IconButtonStyle.Danger,
+            IpcProvider.CommonMinions.Count > 0 ? ImUiTone.Success : ImUiTone.Danger,
             "##MinionSyncPeersBtn",
             "Request peers unlocked data (emotes, facewear, fashion, items, minions, mounts)")) {
             IpcProvider.RequestUnlockedState();
@@ -118,7 +116,7 @@ public class MinionsWidget : Widget {
             Config.ActionIconSize = 48;
             IpcProvider.SyncConfiguration();
         }
-        ImGuiUtil.ToolTip("Icon size (drag or double-click to type)");
+        ImUi.ToolTip("Icon size (drag or double-click to type)");
 
         ImGui.SameLine();
         if (ImGui.Button(Language.DismissBtn)) {
@@ -132,7 +130,7 @@ public class MinionsWidget : Widget {
 
     private void DrawFilterButton() {
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Filter, "##btnShowMinionsFilter", "Filter")) {
+        if (ImUi.IconButton(FontAwesomeIcon.Filter, "##btnShowMinionsFilter", "Filter")) {
             ImGui.OpenPopup("MinionsFilterPopup");
         }
 
@@ -182,7 +180,7 @@ public class MinionsWidget : Widget {
 
         ImGuiClip.ClippedDraw(itemsToDraw, (ExecutableAction minion) => {
             DalamudApi.TextureProvider.DrawIcon(minion.IconId, new Vector2(iconSize));
-            ImGuiUtil.ToolTip($"""
+            ImUi.ToolTip($"""
             {minion.ActionName} ({minion.ActionId})
             Icon: {minion.IconId}
 

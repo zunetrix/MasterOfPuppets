@@ -7,7 +7,6 @@ using Dalamud.Interface.Utility.Raii;
 
 using MasterOfPuppets.RemoteControl;
 using MasterOfPuppets.Util;
-using MasterOfPuppets.Util.ImGuiExt;
 
 namespace MasterOfPuppets;
 
@@ -24,14 +23,14 @@ public class RemoteControlSettingsWidget : Widget {
 
         // Server
         if (ImGui.CollapsingHeader("Remote Control Server", ImGuiTreeNodeFlags.DefaultOpen)) {
-            using (ImGuiGroupPanel.BeginGroupPanel("Server")) {
+            using (ImUi.GroupPanel("Server")) {
                 var enabled = cfg.RemoteControlEnabled;
                 if (ImGui.Checkbox("Enable Remote Control##RCEnabled", ref enabled)) {
                     cfg.RemoteControlEnabled = enabled;
                     cfg.Save();
                     Plugin.RefreshRemoteControlServer();
                 }
-                ImGuiUtil.HelpMarker(
+                ImUi.HelpMarker(
                     "Starts a local HTTP server that exposes a REST API and WebSocket endpoint.\n" +
                     "Allows controlling the plugin from a web browser");
 
@@ -56,7 +55,7 @@ public class RemoteControlSettingsWidget : Widget {
 
                 // Token
                 ImGui.Text("API Token");
-                ImGuiUtil.HelpMarker(
+                ImUi.HelpMarker(
                     "Clients must include this token as 'Authorization: Bearer <token>' header\n" +
                     "Leave empty to allow unauthenticated access (localhost only)");
 
@@ -91,7 +90,7 @@ public class RemoteControlSettingsWidget : Widget {
             ImGui.Spacing();
 
             // Tunnel
-            using (ImGuiGroupPanel.BeginGroupPanel("HTTP Tunnel")) {
+            using (ImUi.GroupPanel("HTTP Tunnel")) {
                 using (ImRaii.Disabled(!cfg.RemoteControlEnabled)) {
                     var tunnelEnabled = cfg.TunnelEnabled;
                     if (ImGui.Checkbox("Enable Tunnel##TunnelEnabled", ref tunnelEnabled)) {
@@ -100,7 +99,7 @@ public class RemoteControlSettingsWidget : Widget {
                         Plugin.RefreshTunnelService();
                     }
                 }
-                ImGuiUtil.HelpMarker(
+                ImUi.HelpMarker(
                     "Runs an external tunnel process (Cloudflare or NGROK) to expose the\n" +
                     "local server via a public HTTPS URL. Requires the tunnel binary to be installed. (if you install the tunnel while game is open you will need restart the game client)");
 
@@ -111,7 +110,7 @@ public class RemoteControlSettingsWidget : Widget {
 
                 ImGui.Spacing();
                 ImGui.Text("Tunnel Command");
-                ImGuiUtil.HelpMarker("Use {port} as a placeholder for the configured port.");
+                ImUi.HelpMarker("Use {port} as a placeholder for the configured port.");
 
                 var tunnelCmd = cfg.TunnelCommand ?? string.Empty;
                 ImGui.SetNextItemWidth(ImGui.GetContentRegionAvail().X);
@@ -148,7 +147,7 @@ public class RemoteControlSettingsWidget : Widget {
 
         // Client
         if (ImGui.CollapsingHeader("Client")) {
-            using (ImGuiGroupPanel.BeginGroupPanel("Client Mode")) {
+            using (ImUi.GroupPanel("Client Mode")) {
                 ImGui.TextWrapped(
                     "Connect this plugin instance to a remote server" +
                     "Received pluginCommand messages will be dispatched locally");
@@ -161,7 +160,7 @@ public class RemoteControlSettingsWidget : Widget {
                     cfg.Save();
                     Plugin.RefreshRemoteControlClient();
                 }
-                ImGuiUtil.HelpMarker(
+                ImUi.HelpMarker(
                     "When enabled, this instance acts as a client:\n" +
                     "it connects via WebSocket to the server and executes\n" +
                     "any 'pluginCommand' messages received from it.");
@@ -169,7 +168,7 @@ public class RemoteControlSettingsWidget : Widget {
                 ImGui.Spacing();
 
                 ImGui.Text("Remote Server URL");
-                ImGuiUtil.HelpMarker(
+                ImUi.HelpMarker(
                     "The HTTP or HTTPS URL of the master's Remote Control Server.\n" +
                     "e.g. http://192.168.1.10:4782 or https://xxxx.trycloudflare.com");
 
@@ -258,7 +257,7 @@ public class RemoteControlSettingsWidget : Widget {
         ImGui.TextDisabled(serverWsUrl);
         if (!string.IsNullOrWhiteSpace(cfg.RemoteControlToken)) {
             ImGui.SameLine();
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Copy, "##SrvWsCopy", "Copy WS URL"))
+            if (ImUi.IconButton(FontAwesomeIcon.Copy, "##SrvWsCopy", "Copy WS URL"))
                 ImGui.SetClipboardText(serverWsUrl + "?token=" + cfg.RemoteControlToken);
         }
         ImGui.TableNextColumn();
@@ -287,7 +286,7 @@ public class RemoteControlSettingsWidget : Widget {
                 ImGui.TextDisabled(tunnelWsUrl);
                 if (!string.IsNullOrWhiteSpace(cfg.RemoteControlToken)) {
                     ImGui.SameLine();
-                    if (ImGuiUtil.IconButton(FontAwesomeIcon.Copy, "##TunWsCopy", "Copy WS URL"))
+                    if (ImUi.IconButton(FontAwesomeIcon.Copy, "##TunWsCopy", "Copy WS URL"))
                         ImGui.SetClipboardText(tunnelWsUrl + "?token=" + cfg.RemoteControlToken);
                 }
             } else {
@@ -326,7 +325,7 @@ public class RemoteControlSettingsWidget : Widget {
 
             // ID
             ImGui.TableNextColumn();
-            ImGuiUtil.IconButton(FontAwesomeIcon.IdBadge, $"##ID_{client.Id}");
+            ImUi.IconButton(FontAwesomeIcon.IdBadge, $"##ID_{client.Id}");
             if (ImGui.IsItemHovered()) ImGui.SetTooltip(client.Id.ToString());
 
             // IP
@@ -348,7 +347,7 @@ public class RemoteControlSettingsWidget : Widget {
 
             // UA
             // ImGui.TableNextColumn();
-            // ImGuiUtil.IconButton(FontAwesomeIcon.InfoCircle, $"##UA_{client.Id}");
+            // ImUi.IconButton(FontAwesomeIcon.InfoCircle, $"##UA_{client.Id}");
             // if (ImGui.IsItemHovered()) ImGui.SetTooltip(ua);
         }
 
@@ -362,14 +361,14 @@ public class RemoteControlSettingsWidget : Widget {
     }
 
     private static void DrawUrlActions(string id, string url, string accessUrl, string token) {
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.Copy, $"##{id}Copy", "Copy URL")) ImGui.SetClipboardText(url);
+        if (ImUi.IconButton(FontAwesomeIcon.Copy, $"##{id}Copy", "Copy URL")) ImGui.SetClipboardText(url);
 
         ImGui.SameLine();
-        if (ImGuiUtil.IconButton(FontAwesomeIcon.ExternalLinkAlt, $"##{id}Open", "Open in browser")) WindowsApi.OpenUrl(accessUrl);
+        if (ImUi.IconButton(FontAwesomeIcon.ExternalLinkAlt, $"##{id}Open", "Open in browser")) WindowsApi.OpenUrl(accessUrl);
 
         if (!string.IsNullOrWhiteSpace(token)) {
             ImGui.SameLine();
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Link, $"##{id}Token", "Copy Access URL")) ImGui.SetClipboardText(accessUrl);
+            if (ImUi.IconButton(FontAwesomeIcon.Link, $"##{id}Token", "Copy Access URL")) ImGui.SetClipboardText(accessUrl);
         }
     }
 

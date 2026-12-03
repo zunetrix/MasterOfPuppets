@@ -7,8 +7,6 @@ using Dalamud.Interface;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
-using MasterOfPuppets.Util.ImGuiExt;
-
 namespace MasterOfPuppets;
 
 /// <summary>
@@ -69,7 +67,7 @@ public sealed class SidebarNav {
             return;
 
         if (Collapsible) {
-            if (ImGuiUtil.IconButton(Collapsed ? FontAwesomeIcon.AngleDoubleRight : FontAwesomeIcon.AngleDoubleLeft, $"##{_id}_Collapse",
+            if (ImUi.IconButton(Collapsed ? FontAwesomeIcon.AngleDoubleRight : FontAwesomeIcon.AngleDoubleLeft, $"##{_id}_Collapse",
                     Collapsed ? "Expand sidebar" : "Collapse sidebar", size: new Vector2(ItemHeight, ImGui.GetFrameHeight()))) {
                 Collapsed = !Collapsed;
             }
@@ -141,9 +139,9 @@ public sealed class SidebarNav {
             ImGui.PopClipRect();
 
             if (hovered && labelMin.X + labelSize.X > labelMax.X)
-                ImGuiUtil.ToolTip(item.Label);
+                ImUi.ToolTip(item.Label);
         } else if (hovered) {
-            ImGuiUtil.ToolTip(item.Label);
+            ImUi.ToolTip(item.Label);
         }
 
         return clicked;

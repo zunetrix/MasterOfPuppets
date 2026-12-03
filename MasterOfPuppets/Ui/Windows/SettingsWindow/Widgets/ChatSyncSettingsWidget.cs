@@ -6,7 +6,6 @@ using Dalamud.Interface;
 using Dalamud.Interface.Utility;
 
 using MasterOfPuppets.Resources;
-using MasterOfPuppets.Util.ImGuiExt;
 using MasterOfPuppets.Extensions;
 using MasterOfPuppets.Extensions.Dalamud;
 
@@ -27,7 +26,7 @@ public class ChatSyncSettingsWidget : Widget {
             Plugin.Config.UseChatSync = useChatSync;
             Plugin.IpcProvider.SyncConfiguration();
         }
-        ImGuiUtil.HelpMarker("""
+        ImUi.HelpMarker("""
             Enable chat synchronization to run actions across multiple devices.
             This turns on the chat watcher for the moprun and mopstop commands.
             Set the same macro on both devices and trigger it via chat(party / linkshell etc).
@@ -74,7 +73,7 @@ public class ChatSyncSettingsWidget : Widget {
 
             ImGui.EndCombo();
         }
-        ImGuiUtil.HelpMarker("Default chat prefix used when running macros from the list");
+        ImUi.HelpMarker("Default chat prefix used when running macros from the list");
 
         ImGui.Spacing();
         ImGui.Spacing();
@@ -109,7 +108,7 @@ public class ChatSyncSettingsWidget : Widget {
                             Plugin.IpcProvider.SyncConfiguration();
                         }
                     }
-                    ImGuiUtil.ToolTip(Language.CtrlGuardProceedInstructionTooltip);
+                    ImUi.ToolTip(Language.CtrlGuardProceedInstructionTooltip);
                 }
                 ImGui.EndListBox();
             }
@@ -129,7 +128,7 @@ public class ChatSyncSettingsWidget : Widget {
             ImGuiHelpers.ScaledDummy(0, 20);
             ImGui.SameLine();
 
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Crosshairs, $"##AddSenderNameFromTarget", "Add From Target")) {
+            if (ImUi.IconButton(FontAwesomeIcon.Crosshairs, $"##AddSenderNameFromTarget", "Add From Target")) {
                 _characterName = GameTargetManager.GetTargetName();
             }
 
@@ -157,7 +156,7 @@ public class ChatSyncSettingsWidget : Widget {
                             Plugin.IpcProvider.SyncConfiguration();
                         }
                     }
-                    ImGuiUtil.ToolTip(Language.CtrlGuardProceedInstructionTooltip);
+                    ImUi.ToolTip(Language.CtrlGuardProceedInstructionTooltip);
                 }
                 ImGui.EndListBox();
             }

@@ -12,14 +12,13 @@ using Dalamud.Interface.Utility.Raii;
 using MasterOfPuppets.Formations;
 using MasterOfPuppets.Resources;
 using MasterOfPuppets.Util;
-using MasterOfPuppets.Util.ImGuiExt;
 
 namespace MasterOfPuppets;
 
 public partial class FormationWidget {
     private void DrawLeftPanel() {
         using (ImRaii.Group()) {
-            if (ImGuiUtil.IconButtonStyled(FontAwesomeIcon.Plus, ImGuiUtil.IconButtonStyle.Primary, "##fiadd_s", "New formation"))
+            if (ImUi.IconButtonStyled(FontAwesomeIcon.Plus, ImUiTone.Primary, "##fiadd_s", "New formation"))
                 ImGui.OpenPopup("##finew");
 
             using (ImRaii.PushColor(ImGuiCol.Border, Style.Components.TooltipBorderColor)) {
@@ -46,7 +45,7 @@ public partial class FormationWidget {
             }
 
             ImGui.SameLine();
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.FileImport, "##fiimport", "Import"))
+            if (ImUi.IconButton(FontAwesomeIcon.FileImport, "##fiimport", "Import"))
                 ImGui.OpenPopup("##fiimportpopup");
 
             using (ImRaii.PushColor(ImGuiCol.Border, Style.Components.TooltipBorderColor)) {
@@ -69,7 +68,7 @@ public partial class FormationWidget {
 
                         ImGui.Text("Import Mode:");
                         var importMode = Plugin.Config.FormationImportMode;
-                        if (ImGuiUtil.EnumCombo("##FormationImportMode", ref importMode)) {
+                        if (ImUi.EnumCombo("##FormationImportMode", ref importMode)) {
                             Plugin.Config.FormationImportMode = importMode;
                             Plugin.Config.Save();
                             Plugin.IpcProvider.SyncConfiguration();
@@ -186,7 +185,7 @@ public partial class FormationWidget {
                     ImGui.Text(f.Name.Length > 0 ? f.Name : "(unnamed)");
                     ImGui.EndDragDropSource();
                 }
-                ImGuiUtil.ToolTip("Drag to reorder");
+                ImUi.ToolTip("Drag to reorder");
 
                 // Drop target
                 using (ImRaii.PushColor(ImGuiCol.DragDropTarget, Style.Components.DragDropTarget)) {
@@ -220,7 +219,7 @@ public partial class FormationWidget {
 
             // Col 2: actions
             ImGui.TableNextColumn();
-            if (ImGuiUtil.IconButtonStyled(FontAwesomeIcon.Trash, ImGuiUtil.IconButtonStyle.Danger, $"##fidel{i}", Language.CtrlGuardProceedInstructionTooltip)
+            if (ImUi.IconButtonStyled(FontAwesomeIcon.Trash, ImUiTone.Danger, $"##fidel{i}", Language.CtrlGuardProceedInstructionTooltip)
                 && ImGui.GetIO().KeyCtrl) {
                 Plugin.Config.Formations.RemoveAt(i);
                 if (_selFormation == i)
@@ -237,14 +236,14 @@ public partial class FormationWidget {
             }
 
             ImGui.SameLine();
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Pen, $"##firnm{i}", "Rename")) {
+            if (ImUi.IconButton(FontAwesomeIcon.Pen, $"##firnm{i}", "Rename")) {
                 _renamingIdx = i;
                 _renameBuffer = f.Name;
                 _renamingFocusPending = true;
             }
 
             ImGui.SameLine();
-            if (ImGuiUtil.IconButtonStyled(FontAwesomeIcon.Play, ImGuiUtil.IconButtonStyle.Success, $"##fiexec{i}", Language.ExecuteFormationBtn))
+            if (ImUi.IconButtonStyled(FontAwesomeIcon.Play, ImUiTone.Success, $"##fiexec{i}", Language.ExecuteFormationBtn))
                 Plugin.IpcProvider.ExecuteFormation(f.Name);
             ImGui.OpenPopupOnItemClick($"##fiexecmenu{i}", ImGuiPopupFlags.MouseButtonRight);
 

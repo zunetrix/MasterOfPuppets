@@ -8,7 +8,6 @@ using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
 using MasterOfPuppets.Resources;
-using MasterOfPuppets.Util.ImGuiExt;
 
 namespace MasterOfPuppets;
 
@@ -61,14 +60,14 @@ public partial class GameSettingsWidget {
 
         // Toolbar
         using (ImRaii.Group()) {
-            if (ImGuiUtil.IconButtonStyled(FontAwesomeIcon.Plus, ImGuiUtil.IconButtonStyle.Primary,
+            if (ImUi.IconButtonStyled(FontAwesomeIcon.Plus, ImUiTone.Primary,
                     "##GscPAdd", "New profile"))
                 ImGui.OpenPopup("##GscPNew");
 
             DrawNewProfilePopup(profiles);
 
             ImGui.SameLine();
-            ImGuiUtil.HelpMarker("""
+            ImUi.HelpMarker("""
             A profile is a snapshot of the game's settings (System Configuration) that can be applied at any time
             with /mop settingsprofile "name". Only the keys checked in the Profile Settings Keys tab are saved and applied.
 
@@ -185,7 +184,7 @@ public partial class GameSettingsWidget {
             // Col 2: action buttons
             ImGui.TableNextColumn();
 
-            if (ImGuiUtil.IconButtonStyled(FontAwesomeIcon.Trash, ImGuiUtil.IconButtonStyle.Danger,
+            if (ImUi.IconButtonStyled(FontAwesomeIcon.Trash, ImUiTone.Danger,
                     "##GscPDel", Language.CtrlGuardProceedInstructionTooltip) && ImGui.GetIO().KeyCtrl) {
                 profiles.RemoveAt(i);
                 if (_renamingProfileIdx == i) _renamingProfileIdx = -1;
@@ -199,14 +198,14 @@ public partial class GameSettingsWidget {
             }
 
             ImGui.SameLine();
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Pen, "##GscPRnm", "Rename")) {
+            if (ImUi.IconButton(FontAwesomeIcon.Pen, "##GscPRnm", "Rename")) {
                 _renamingProfileIdx = i;
                 _renameProfileBuffer = profile.Name;
                 _renamingProfileFocusPending = true;
             }
 
             ImGui.SameLine();
-            if (ImGuiUtil.IconButton(FontAwesomeIcon.Save, "##GscPSave",
+            if (ImUi.IconButton(FontAwesomeIcon.Save, "##GscPSave",
                     "Update snapshot from current game settings configuration")) {
                 var updated = GameSettingsManager.CreateProfile(profile.Name,
                     Plugin.Config.GameSettingsProfileKeys);
@@ -218,14 +217,14 @@ public partial class GameSettingsWidget {
             }
 
             ImGui.SameLine();
-            if (ImGuiUtil.IconButtonStyled(FontAwesomeIcon.Play, ImGuiUtil.IconButtonStyle.Success,
+            if (ImUi.IconButtonStyled(FontAwesomeIcon.Play, ImUiTone.Success,
                     "##GscPApp", "Apply locally")) {
                 GameSettingsManager.ApplyProfile(profile, Plugin.Config.GameSettingsProfileKeys);
             }
 
             ImGui.SameLine();
-            if (ImGuiUtil.IconButtonStyled(FontAwesomeIcon.BroadcastTower,
-                    ImGuiUtil.IconButtonStyle.Success, "##GscPBr",
+            if (ImUi.IconButtonStyled(FontAwesomeIcon.BroadcastTower,
+                    ImUiTone.Success, "##GscPBr",
                     "Broadcast apply to all clients")) {
                 Plugin.IpcProvider.BroadcastApplyGameSettingsProfile(profile.Name);
             }

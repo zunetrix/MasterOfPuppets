@@ -7,7 +7,6 @@ using Dalamud.Interface;
 using Dalamud.Interface.Utility.Raii;
 
 using MasterOfPuppets.Ipc;
-using MasterOfPuppets.Util.ImGuiExt;
 
 namespace MasterOfPuppets;
 
@@ -34,7 +33,7 @@ public class PeerMonitorWidget : Widget {
         // Toolbar
         if (ImGui.Button("Request Data"))
             Plugin.IpcProvider.RequestCharacterData();
-        ImGuiUtil.ToolTip("Peers already send a heartbeat every few seconds, use this to force an update");
+        ImUi.ToolTip("Peers already send a heartbeat every few seconds, use this to force an update");
 
         ImGui.SameLine();
 
@@ -48,7 +47,7 @@ public class PeerMonitorWidget : Widget {
         ImGui.SameLine();
         ImGui.Text($"{onlineCount}/{peers.Count} online");
         ImGui.SameLine();
-        ImGuiUtil.HelpMarker($"""
+        ImUi.HelpMarker($"""
         Online: heartbeat received in the last {IpcProvider.PeerOnlineMaxAge.TotalSeconds:0}s
         Stale: no heartbeat, not used by broadcasts/auto-accept (removed after {IpcProvider.PeerRemoveMaxAge.TotalSeconds:0}s)
         """);
@@ -79,8 +78,8 @@ public class PeerMonitorWidget : Widget {
             // last seen only in the tooltip: online peers refresh every heartbeat, so a visible counter would flicker
             ImGui.TableNextColumn();
             var isOnline = IpcProvider.GetPeerStatus(info, now) == PeerStatus.Online;
-            ImGuiUtil.TextIcon(FontAwesomeIcon.Circle, isOnline ? Style.Colors.Green : Style.Colors.Red);
-            ImGuiUtil.ToolTip(isOnline ? "Online" : $"Stale\nLast seen {FormatElapsed(now - info.LastSeen)} ago");
+            ImUi.TextIcon(FontAwesomeIcon.Circle, isOnline ? Style.Colors.Green : Style.Colors.Red);
+            ImUi.ToolTip(isOnline ? "Online" : $"Stale\nLast seen {FormatElapsed(now - info.LastSeen)} ago");
 
             ImGui.TableNextColumn();
             ImGui.Text(info.ContentId == selfCid ? $"{info.CharacterName} (you)" : info.CharacterName);

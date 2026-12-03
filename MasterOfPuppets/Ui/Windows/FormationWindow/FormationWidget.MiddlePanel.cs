@@ -11,7 +11,6 @@ using MasterOfPuppets.Extensions;
 using MasterOfPuppets.Extensions.Dalamud;
 using MasterOfPuppets.Formations;
 using MasterOfPuppets.Movement;
-using MasterOfPuppets.Util.ImGuiExt;
 
 namespace MasterOfPuppets;
 
@@ -226,7 +225,7 @@ public partial class FormationWidget {
         ImGui.DragInt("##shapePointCount", ref _shapeN, 0.2f, 1, 64);
 
         ImGui.Text("Anchor mode");
-        ImGuiUtil.HelpMarker("""
+        ImUi.HelpMarker("""
             Shape only: every generated point lies on the selected shape.
             Anchor at center: point 1, or the first character in the selected group, is placed at the center. Remaining characters form the shape around it.
             """);
