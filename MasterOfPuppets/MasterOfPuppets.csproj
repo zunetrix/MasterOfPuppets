@@ -49,8 +49,8 @@ Use it to trigger custom actions like emotes, minions, mounts, glamour changes, 
     <PackageReference Include="Fody" Version="6.9.3" PrivateAssets="all" />
     <PackageReference Include="Resourcer.Fody" Version="1.8.1" PrivateAssets="all" />
     <!-- IPC -->
-    <PackageReference Include="TinyIpc" Version="5.2.2" />
-    <PackageReference Include="protobuf-net" Version="3.4.30" />
+    <PackageReference Include="TinyIpc" Version="5.3.0" />
+    <PackageReference Include="protobuf-net" Version="3.4.51" />
     <!-- linux wrapper for TinyIpc -->
     <PackageReference Include="XivIpc " Version="0.0.8" />
     <!-- Parser combinators for condition expressions -->
