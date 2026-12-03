@@ -164,5 +164,25 @@ internal static class GearCommands {
                 Use items like fireworks, prisms etc
                 """
             });
+
+        r.Add("repair", _ => GameRepairManager.RepairAtNearestMender(plugin))
+            .Doc(new MopAction {
+                Category = MopActionCategory.PluginCommand,
+                TextCommand = "/mop repair",
+                SuggestionCommand = "/mop repair",
+                Example = """
+                /mop repair
+
+                Broadcast:
+                /mopbr /mop repair
+                """,
+                Notes = """
+                * This is a plugin command (works only on local clients)
+                Repairs all equipped gear at a mender NPC: uses the current target if it is a mender,
+                otherwise the nearest mender within 10 yalms. Dismounts, targets and walks to the NPC,
+                picks the repair option, clicks Repair All and confirms.
+                Does nothing when no equipped item is damaged.
+                """
+            });
     }
 }

@@ -19,6 +19,7 @@ internal static unsafe partial class GameDialogManager {
         public const string Dialogue = "Dialogue"; // lobby error dialog (message + OK)
         public const string Repair = "Repair";
         public const string SelectString = "SelectString";
+        public const string SelectIconString = "SelectIconString"; // NPC talk menu with icons (menders, vendors...)
         // teleport
         public const string HousingMenu = "HousingMenu";
         public const string HousingSelectBlock = "HousingSelectBlock";
@@ -228,6 +229,40 @@ internal static unsafe partial class GameDialogManager {
     }
 
     public static bool ClickRepairAll() => ClickAddonButton<AddonRepair>(AddonName.Repair, a => a->RepairAllButton);
+
+    /// <summary>Closes the NPC repair window (and the talk that opened it).</summary>
+    public static void CloseRepair() {
+        var agent = AgentModule.Instance()->GetAgentByInternalId(AgentId.Repair);
+        if (agent != null && agent->IsAgentActive()) agent->Hide();
+    }
+
+    /// <summary>
+    /// Clicks the SelectIconString entry matching <paramref name="text"/> (exact first, then contains),
+    /// falling back to <paramref name="fallbackIndex"/> (ignored when negative).
+    /// </summary>
+    public static bool SelectIconStringByTextOrIndex(string? text, int fallbackIndex) {
+        var addon = (AddonSelectIconString*)GetAddonByName(AddonName.SelectIconString);
+        if (addon == null) return false;
+        var count = addon->PopupMenu.PopupMenu.EntryCount;
+        if (count == 0) return false;
+
+        if (!string.IsNullOrWhiteSpace(text)) {
+            var needle = text.Trim();
+            var entries = new string[count];
+            for (var i = 0; i < count; i++) {
+                var ptr = addon->PopupMenu.PopupMenu.EntryNames[i].Value;
+                entries[i] = ptr == null ? string.Empty : new ReadOnlySeStringSpan(ptr).ExtractText().Trim();
+            }
+            for (var i = 0; i < count; i++)
+                if (string.Equals(entries[i], needle, System.StringComparison.OrdinalIgnoreCase))
+                    return FireCallback(AddonName.SelectIconString, i);
+            for (var i = 0; i < count; i++)
+                if (entries[i].Contains(needle, System.StringComparison.OrdinalIgnoreCase))
+                    return FireCallback(AddonName.SelectIconString, i);
+        }
+
+        return fallbackIndex >= 0 && count > fallbackIndex && FireCallback(AddonName.SelectIconString, fallbackIndex);
+    }
     public static bool ClickContentsFinderConfirm() => ClickAddonButton<AddonContentsFinderConfirm>(AddonName.ContentsFinderConfirm, a => a->CommenceButton);
     // ContentsFinderConfirm // addon->ReceiveEvent(AtkEventType.ButtonClick, 8, &eventData, &inputData);
 
