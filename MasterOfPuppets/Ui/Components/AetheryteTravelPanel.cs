@@ -165,9 +165,15 @@ internal static class AetheryteTravelPanel {
                 foreach (var world in group.Worlds)
                     buttonWidth = Math.Max(buttonWidth, ImGui.CalcTextSize(GetWorldLabel(world)).X + padding);
 
+            // SameLine after a group aligns the next text to the previous group's last baseline (button FramePadding),
+            // pushing the following headers down: pin every column to the same top
+            var top = ImGui.GetCursorPosY();
             for (var i = 0; i < columns.Count; i++) {
                 var column = columns[i];
-                if (i > 0) ImGui.SameLine();
+                if (i > 0) {
+                    ImGui.SameLine();
+                    ImGui.SetCursorPosY(top);
+                }
                 using (ImRaii.Group()) {
                     var header = column.Group.Id == currentDisplayDc ? $"> {column.Group.Name}" : column.Group.Name;
                     if (column.Index > 0) {
