@@ -24,8 +24,9 @@ internal static unsafe partial class GameDialogManager {
 
     // WorldTranslate string array: world names start at 3 when there are no tabs,
     // or at (2 + tabCount) when tabs are present (JP/NA have 4 tabs -> offset 6; EU has 2 tabs -> offset 4).
+    // The list ends at the first empty entry: 8 worlds on a regular DC, every world of the region on CN
+    // (single merged DC, no tabs, ~27 entries). Capped by the array size, never by a fixed count.
     private const int WorldNamesOffset = 3;
-    private const int WorldNamesCount = 8;
 
     private static int GetWorldNamesOffset() {
         var tabCount = WorldCatalog.GetCurrentWorldTravelTabCount();
@@ -37,7 +38,7 @@ internal static unsafe partial class GameDialogManager {
         var stringArray = RaptureAtkModule.Instance()->AtkArrayDataHolder.StringArrays[(int)StringArrayType.WorldTranslate];
         if (stringArray != null) {
             var start = GetWorldNamesOffset();
-            for (var i = start; i < start + WorldNamesCount; i++) {
+            for (var i = start; i < stringArray->Size; i++) {
                 var str = stringArray->StringArray[i];
                 if (str.HasValue) {
                     var worldName = MemoryHelper.ReadStringNullTerminated((nint)str.Value).Trim();

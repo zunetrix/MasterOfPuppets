@@ -46,7 +46,14 @@ internal static class WorldCatalog {
     public static IEnumerable<World> GetPublicWorlds() =>
         DalamudApi.DataManager.GetExcelSheet<World>().Where(IsPublicWorld);
 
+    /// <summary>
+    /// Worlds flagged like public worlds in the sheet but not playable.
+    /// 1200 亚马乌罗提 (CN): UserType 101 / DC 陆行鸟 like the real CN worlds, but not open.
+    /// </summary>
+    private static readonly HashSet<uint> ExcludedWorldIds = [1200];
+
     private static bool IsPublicWorld(World w) {
+        if (ExcludedWorldIds.Contains(w.RowId)) return false;
         if (w.DataCenter.ValueNullable is not { } dc || dc.RowId == 0 || dc.IsCloud) return false;
         if (dc.Region.RowId == 0) return false; // Unknown / Beta
         if (w.IsPublic) return true;

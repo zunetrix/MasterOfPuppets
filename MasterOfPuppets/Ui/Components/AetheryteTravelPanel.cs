@@ -153,7 +153,11 @@ internal static class AetheryteTravelPanel {
 
         var currentDisplayDc = WorldCatalog.GetDisplayDataCenterId(current.Value);
 
-        // fixed width (overlay): one ImGui group per DC side by side, no table
+        var columns = groups
+            .SelectMany(g => g.Worlds.Chunk(WorldsPerColumn).Select((worlds, index) => new WorldColumn(g, worlds, index)))
+            .ToList();
+
+        // fixed width (overlay): one ImGui group per column side by side, no table
         if (buttonWidth > 0) {
             // grow to the longest label so names are never clipped
             var padding = ImGui.GetStyle().FramePadding.X * 2;
@@ -161,34 +165,44 @@ internal static class AetheryteTravelPanel {
                 foreach (var world in group.Worlds)
                     buttonWidth = Math.Max(buttonWidth, ImGui.CalcTextSize(GetWorldLabel(world)).X + padding);
 
-            for (var i = 0; i < groups.Count; i++) {
-                var group = groups[i];
+            for (var i = 0; i < columns.Count; i++) {
+                var column = columns[i];
                 if (i > 0) ImGui.SameLine();
                 using (ImRaii.Group()) {
-                    if (group.Id == currentDisplayDc)
-                        ImGui.TextUnformatted($"> {group.Name}");
+                    if (column.Index > 0)
+                        ImGui.TextUnformatted(string.Empty); // keeps buttons aligned with the first column
+                    else if (column.Group.Id == currentDisplayDc)
+                        ImGui.TextUnformatted($"> {column.Group.Name}");
                     else
-                        ImGui.TextDisabled(group.Name);
-                    DrawWorldButtons(plugin, group.Worlds, current.Value.RowId, homeWorldId, buttonWidth);
+                        ImGui.TextDisabled(column.Group.Name);
+                    DrawWorldButtons(plugin, column.Worlds, current.Value.RowId, homeWorldId, buttonWidth);
                 }
             }
             return;
         }
 
-        using var table = ImRaii.Table("##AetheryteWorldVisitTable", groups.Count,
+        using var table = ImRaii.Table("##AetheryteWorldVisitTable", columns.Count,
             ImGuiTableFlags.SizingStretchSame | ImGuiTableFlags.BordersInnerV | ImGuiTableFlags.NoSavedSettings);
         if (!table) return;
 
-        foreach (var group in groups)
-            ImGui.TableSetupColumn($"{(group.Id == currentDisplayDc ? "> " : "")}{group.Name}##dc{group.Id}");
+        foreach (var column in columns) {
+            var header = column.Index > 0 ? string.Empty : $"{(column.Group.Id == currentDisplayDc ? "> " : "")}{column.Group.Name}";
+            ImGui.TableSetupColumn($"{header}##dc{column.Group.Id}_{column.Index}");
+        }
         ImGui.TableHeadersRow();
         ImGui.TableNextRow();
 
-        foreach (var group in groups) {
+        foreach (var column in columns) {
             ImGui.TableNextColumn();
-            DrawWorldButtons(plugin, group.Worlds, current.Value.RowId, homeWorldId, buttonWidth);
+            DrawWorldButtons(plugin, column.Worlds, current.Value.RowId, homeWorldId, buttonWidth);
         }
     }
+
+    /// <summary>Max worlds per World Visit column (same as a regular DC).</summary>
+    private const int WorldsPerColumn = 8;
+
+    /// <summary>A World Visit column: <paramref name="Index"/>-th chunk of <paramref name="Group"/>.</summary>
+    private readonly record struct WorldColumn(WorldCatalog.DataCenterGroup Group, IReadOnlyList<Lumina.Excel.Sheets.World> Worlds, int Index);
 
     // current world = button color, home world = border (no text markers)
     private static string GetWorldLabel(Lumina.Excel.Sheets.World world) => world.Name.ExtractText();
