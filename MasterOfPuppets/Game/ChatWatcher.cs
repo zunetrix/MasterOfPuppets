@@ -73,7 +73,7 @@ internal class ChatWatcher : IDisposable {
 
     private void HandleRunMacro(string[] args, string senderName) {
         if (args.Length < 1) {
-            DalamudApi.ChatGui.PrintError($"Invalid command arguments expected 1 <macro name>");
+            Chat.PrintError($"Invalid command arguments expected 1 <macro name>");
             return;
         }
 
@@ -105,7 +105,7 @@ internal class ChatWatcher : IDisposable {
 
     private void HandleBroadcastCommandExecution(string[] args, string senderName) {
         if (args.Length < 1) {
-            DalamudApi.ChatGui.PrintError($"Invalid command arguments expected 1 <command>");
+            Chat.PrintError($"Invalid command arguments expected 1 <command>");
             return;
         }
 
@@ -117,7 +117,7 @@ internal class ChatWatcher : IDisposable {
 
     private void HandleBroadcastNotMeCommandExecution(string[] args, string senderName) {
         if (args.Length < 1) {
-            DalamudApi.ChatGui.PrintError($"Invalid command arguments expected 1 <command>");
+            Chat.PrintError($"Invalid command arguments expected 1 <command>");
             return;
         }
 
@@ -132,7 +132,7 @@ internal class ChatWatcher : IDisposable {
 
     private void HandleBroadcastCharacterCommandExecution(string[] args, string senderName) {
         if (args.Length < 2) {
-            DalamudApi.ChatGui.PrintError($"Invalid command arguments expected 2 \"Character Name\" <command>");
+            Chat.PrintError($"Invalid command arguments expected 2 \"Character Name\" <command>");
             return;
         }
 
@@ -148,7 +148,7 @@ internal class ChatWatcher : IDisposable {
 
     private void HandleBroadcastGroupCommandExecution(string[] args, string senderName) {
         if (args.Length < 2) {
-            DalamudApi.ChatGui.PrintError($"Invalid command arguments expected 2 \"Group Name\" <command>");
+            Chat.PrintError($"Invalid command arguments expected 2 \"Group Name\" <command>");
             return;
         }
 
@@ -181,13 +181,13 @@ internal class ChatWatcher : IDisposable {
             return false;
 
         if (parsedArgs.Count < 2) {
-            DalamudApi.ChatGui.PrintError("Invalid ChatSync variable update. Usage: mopbr /mop setvar -var=$name=value[;$other=value]");
+            Chat.PrintError("Invalid ChatSync variable update. Usage: mopbr /mop setvar -var=$name=value[;$other=value]");
             return true;
         }
 
         var variables = ArgumentParser.ParseInlineVars(parsedArgs[1]);
         if (variables.Count == 0) {
-            DalamudApi.ChatGui.PrintError("ChatSync variable update contained no valid variables.");
+            Chat.PrintError("ChatSync variable update contained no valid variables.");
             return true;
         }
 
@@ -198,7 +198,7 @@ internal class ChatWatcher : IDisposable {
 
     private void HandleFormationCommand(string[] args, string senderName) {
         if (args.Length < 1) {
-            DalamudApi.ChatGui.PrintError("Invalid command arguments expected 1 <formation name>");
+            Chat.PrintError("Invalid command arguments expected 1 <formation name>");
             return;
         }
 
@@ -206,7 +206,7 @@ internal class ChatWatcher : IDisposable {
             args.Skip(1),
             FormationAnchorReference.Sender);
         if (anchor.InvalidArgument != null) {
-            DalamudApi.ChatGui.PrintError($"Invalid command argument: {anchor.InvalidArgument}");
+            Chat.PrintError($"Invalid command argument: {anchor.InvalidArgument}");
             return;
         }
 
@@ -215,7 +215,7 @@ internal class ChatWatcher : IDisposable {
         }
 
         if (anchor.Anchor.Kind == FormationAnchorKind.FocusTarget) {
-            DalamudApi.ChatGui.PrintError(
+            Chat.PrintError(
                 "Focus target anchor is not supported for chat-sync formation commands. Use /mopformationmove or /mop formation instead.");
             return;
         }
