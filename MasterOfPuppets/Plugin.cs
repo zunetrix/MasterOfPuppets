@@ -22,6 +22,7 @@ public class Plugin : IDalamudPlugin {
 
     internal Configuration Config { get; }
     internal WindowManager Windows { get; }
+    internal FileDialogService FileDialogService { get; } = new();
     internal PluginCommandManager PluginCommandManager { get; }
     internal IpcProvider IpcProvider { get; }
     internal ChatWatcher ChatWatcher { get; }
@@ -103,7 +104,7 @@ public class Plugin : IDalamudPlugin {
 
         DalamudApi.ClientState.Login += OnLogin;
         DalamudApi.ClientState.Logout += OnLogout;
-        DalamudApi.PluginInterface.UiBuilder.Draw += Windows.Draw;
+        DalamudApi.PluginInterface.UiBuilder.Draw += DrawUi;
         DalamudApi.PluginInterface.UiBuilder.OpenConfigUi += ToggleSettingsUi;
         DalamudApi.PluginInterface.UiBuilder.OpenMainUi += ToggleMainUi;
         DalamudApi.Framework.Update += OnFrameworkUpdate;
@@ -174,6 +175,12 @@ public class Plugin : IDalamudPlugin {
         FormationTrackingSession.Stop();
         SimpleInputMovement.StopMove();
         MovementManager.StopMove();
+    }
+
+    private void DrawUi() {
+        // drawn outside the windows so a dialog survives its window or page being closed
+        FileDialogService.Draw();
+        Windows.Draw();
     }
 
     private void ToggleMainUi() => Windows.Toggle<MainWindow>();
@@ -289,7 +296,7 @@ public class Plugin : IDalamudPlugin {
     public void Dispose() {
         DalamudApi.PluginInterface.UiBuilder.OpenConfigUi -= ToggleSettingsUi;
         DalamudApi.PluginInterface.UiBuilder.OpenMainUi -= ToggleMainUi;
-        DalamudApi.PluginInterface.UiBuilder.Draw -= Windows.Draw;
+        DalamudApi.PluginInterface.UiBuilder.Draw -= DrawUi;
         DalamudApi.ClientState.Logout -= OnLogout;
         DalamudApi.ClientState.Login -= OnLogin;
         DalamudApi.PluginInterface.LanguageChanged -= OnLanguageChange;

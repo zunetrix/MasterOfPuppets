@@ -215,7 +215,7 @@ internal unsafe class GameWindowManager : IDisposable {
 
         // restore windows from maximize status before move resize / operations
         if (WindowsApi.IsZoomed(hwnd)) {
-            WindowsApi.ShowWindow(hwnd, WindowsApi.SW_RESTORE);
+            WindowsApi.ShowWindow(hwnd, WindowsApi.ShowWindowCommand.SW_RESTORE);
         }
 
         if (WindowsApi.GetWindowRect(hwnd, out var windowRect) &&

@@ -89,7 +89,7 @@ public partial class FormationWidget {
                         }
 
                         if (ImGui.Button("Import File")) {
-                            _fileDialogManager.OpenFileDialog(
+                            Plugin.FileDialogService.FileDialogManager.OpenFileDialog(
                                 title: "Import BardToolbox JSON",
                                 filters: ".json",
                                 startPath: Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "XIVLauncher", "pluginConfigs"),

@@ -116,7 +116,7 @@ public sealed class GeneralDebugWidget : Widget {
         }
 
         if (ImUi.ButtonStyled("Free Process Memory", ImUiTone.Success)) {
-            WindowsApi.FreeProcessWorkingMemory();
+            WindowsApi.FreeProcessWorkingMemory("ffxiv_dx11");
         }
 
         if (ImGui.Button("Reset Macros Color To White")) {

@@ -3,7 +3,6 @@ using System.Linq;
 using System.Numerics;
 
 using Dalamud.Bindings.ImGui;
-using Dalamud.Interface.ImGuiFileDialog;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
@@ -15,7 +14,6 @@ public partial class FormationWidget : Widget {
     private Plugin Plugin { get; }
 
     // Left panel
-    private readonly FileDialogManager _fileDialogManager = new();
     private string _searchFilter = string.Empty;
     private int _selFormation = -1;
     private string _newFmName = string.Empty;
@@ -70,7 +68,6 @@ public partial class FormationWidget : Widget {
     }
 
     public override void Draw() {
-        _fileDialogManager.Draw();
         float splitterW = 6f * ImGuiHelpers.GlobalScale;
         float minLeftW = 150f * ImGuiHelpers.GlobalScale;
         float minRightW = 300f * ImGuiHelpers.GlobalScale;

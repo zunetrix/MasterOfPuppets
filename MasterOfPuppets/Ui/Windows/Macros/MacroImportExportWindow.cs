@@ -16,21 +16,15 @@ namespace MasterOfPuppets;
 
 public class MacroImportExportWindow : ThemedWindow {
     private Plugin Plugin { get; }
-    private FileDialogManager FileDialogManager { get; }
+    private FileDialogManager FileDialogManager => Plugin.FileDialogService.FileDialogManager;
 
     public MacroImportExportWindow(Plugin plugin) : base($"{Language.MacroImportExportTitle}###MacroImportExportWindow") {
         Plugin = plugin;
-        FileDialogManager = new FileDialogManager();
 
         Size = ImGuiHelpers.ScaledVector2(350, 320);
         SizeCondition = ImGuiCond.FirstUseEver;
         // SizeCondition = ImGuiCond.Always;
         // Flags = ImGuiWindowFlags.NoResize;
-    }
-
-    public override void PreDraw() {
-        FileDialogManager.Draw();
-        base.PreDraw();
     }
 
     public override void Draw() {

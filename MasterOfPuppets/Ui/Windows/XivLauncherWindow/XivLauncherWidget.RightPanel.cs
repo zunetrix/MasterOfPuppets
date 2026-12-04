@@ -103,7 +103,7 @@ public partial class XivLauncherWidget {
 
             ImGui.SameLine();
             if (ImUi.IconButton(FontAwesomeIcon.Folder, "##SetXivEntryRoamingPathBtn", "Select Roaming Directory")) {
-                _fileDialogManager.OpenFolderDialog(
+                Plugin.FileDialogService.FileDialogManager.OpenFolderDialog(
                     title: "Select Roaming Directory",
                     startPath: DalamudApi.PluginInterface.ConfigDirectory.FullName,
                     callback: (result, selectedPath) => {
@@ -141,7 +141,7 @@ public partial class XivLauncherWidget {
 
             ImGui.SameLine();
             if (ImUi.IconButton(FontAwesomeIcon.Folder, "##SetOverrideXivLaunchFolderBtn", "Select Launcher Path")) {
-                _fileDialogManager.OpenFileDialog(
+                Plugin.FileDialogService.FileDialogManager.OpenFileDialog(
                     title: "Open",
                      filters: ".exe",
                     startPath: XivLauncherManager.GetDefaultLauncherDirectory(),

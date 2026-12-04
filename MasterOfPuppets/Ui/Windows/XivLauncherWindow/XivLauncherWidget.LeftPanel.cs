@@ -43,7 +43,7 @@ public partial class XivLauncherWidget {
 
             ImGui.SameLine();
             if (ImUi.IconButtonStyled(FontAwesomeIcon.Memory, ImUiTone.Danger, "##freeXivMem", "EXPERIMENTAL:\n Forces ffxiv_dx11 process free memory usage")) {
-                WindowsApi.FreeProcessWorkingMemory();
+                WindowsApi.FreeProcessWorkingMemory("ffxiv_dx11");
             }
 
             ImGui.Spacing();

@@ -5,7 +5,6 @@ using System.Numerics;
 
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
-using Dalamud.Interface.ImGuiFileDialog;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
@@ -16,7 +15,6 @@ namespace MasterOfPuppets;
 
 public partial class XivLauncherWidget : Widget {
     private readonly Plugin Plugin;
-    private readonly FileDialogManager _fileDialogManager = new();
 
     private float _leftPanelWidth;
     private float _rightPanelWidth;
@@ -38,7 +36,6 @@ public partial class XivLauncherWidget : Widget {
     }
 
     public override void Draw() {
-        _fileDialogManager.Draw();
         if (ImGui.BeginTabBar("##xltabs")) {
             if (ImGui.BeginTabItem("Accounts")) {
                 DrawAccountsTab();
@@ -112,7 +109,7 @@ public partial class XivLauncherWidget : Widget {
 
             ImGui.SameLine();
             if (ImUi.IconButton(FontAwesomeIcon.Folder, "##SetXivLaunchFolderBtn", "Select Launcher Path")) {
-                _fileDialogManager.OpenFileDialog(
+                Plugin.FileDialogService.FileDialogManager.OpenFileDialog(
                     title: "Open",
                      filters: ".exe",
                     startPath: XivLauncherManager.GetDefaultLauncherDirectory(),
