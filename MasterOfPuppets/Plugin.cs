@@ -306,6 +306,7 @@ public class Plugin : IDalamudPlugin {
         DalamudApi.ClientState.Logout -= OnLogout;
         DalamudApi.ClientState.Login -= OnLogin;
         DalamudApi.PluginInterface.LanguageChanged -= OnLanguageChange;
+        ChatLinks.RemoveAll();
         DalamudApi.Framework.Update -= OnFrameworkUpdate;
         GameCameraManager.Dispose();
         IpcProvider.Dispose();
