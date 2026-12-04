@@ -94,6 +94,38 @@ public class ArgsParserTests
         Assert.Equal(expected, result);
     }
 
+    [Theory]
+    [InlineData("Formation")]
+    [InlineData("My \"Cool\" F")]
+    [InlineData("\"Quoted\"")]
+    [InlineData("Name with -var= inside")]
+    public void EscapeQuotedArgument_RoundTripsThroughParsers(string name)
+    {
+        var escaped = ArgumentParser.EscapeQuotedArgument(name);
+
+        // /mopformationmove "<name>" ... (macro handler path)
+        Assert.Equal(new List<string> { name, "next", "1" },
+            ArgumentParser.ParseMacroArgs($"\"{escaped}\" next 1"));
+
+        // /mop formation "<name>" target (subcommand path)
+        Assert.Equal(new List<string> { "formation", name, "target" },
+            ArgumentParser.ParseCommandArgs($"formation \"{escaped}\" target"));
+
+        // mopformation "<name>" precise (chat path)
+        Assert.Equal(new List<string> { "mopformation", name, "precise" },
+            ArgumentParser.ParseChatArgs($"mopformation \"{escaped}\" precise"));
+    }
+
+    [Theory]
+    // only -var= is a flag: other " -word" text is part of the command
+    [InlineData("mopbr /s I am -happy", "mopbr", "/s I am -happy")]
+    [InlineData("mopbr /s hello -world -var=$x=1", "mopbr", "/s hello -world", "-var=$x=1")]
+    [InlineData("moprun \"Macro\" -VAR=$x=1", "moprun", "Macro", "-VAR=$x=1")]
+    public void ParseChatArgs_OnlyVarIsTreatedAsFlag(string input, params string[] expected)
+    {
+        Assert.Equal(expected, ArgumentParser.ParseChatArgs(input));
+    }
+
     [Fact(DisplayName = "Command with character name and command")]
     public void CommandWithQuotedName_ReturnsTwoArgs()
     {

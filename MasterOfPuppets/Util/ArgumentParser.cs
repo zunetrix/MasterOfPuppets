@@ -6,30 +6,48 @@ using System.Text.RegularExpressions;
 
 namespace MasterOfPuppets.Util;
 
-public static class ArgumentParser {
-    private static readonly Regex TokenRegex =
-        new("\"[^\"]*\"|[^ ]+", RegexOptions.Compiled);
+public static partial class ArgumentParser {
+    private const string InlineVarsFlag = "-var=";
+    private const string EscapedQuote = "\\\"";
 
-    private static readonly Regex InlineVarRegex =
-        new(@"\$(?<name>[A-Za-z_]\w*)\s*=\s*(?<value>""[^""]*""|'[^']*'|[^;$]+)",
-            RegexOptions.Compiled);
+    // A quoted group may contain escaped quotes (\"), as produced by EscapeQuotedArgument.
+    [GeneratedRegex("\"(?:\\\\\"|[^\"])*\"|[^ ]+")]
+    private static partial Regex TokenRegex();
+
+    [GeneratedRegex(@"\$(?<name>[A-Za-z_]\w*)\s*=\s*(?<value>""[^""]*""|'[^']*'|[^;$]+)")]
+    private static partial Regex InlineVarRegex();
+
+    [GeneratedRegex(@"\[(1|2|3|4|5|6|7|8|t|me|tt)\]", RegexOptions.IgnoreCase)]
+    private static partial Regex ChatPlaceholderRegex();
 
     /// <summary>
-    /// Scans for the first occurrence of ` -letter` (space + single-dash + letter) outside
-    /// double-quoted groups. Returns the index of the space, or -1 if not found.
+    /// Scans for the first occurrence of ` -var=` outside double-quoted groups (escaped
+    /// quotes inside a group do not close it). Returns the index of the space, or -1.
+    /// Only the known inline-vars flag is recognized, so chat text such as
+    /// "/s hello -world" is left intact.
     /// </summary>
     private static int IndexOfFlagsStart(string input) {
         bool inQuotes = false;
-        for (int i = 0; i < input.Length - 2; i++) {
-            if (input[i] == '"') { inQuotes = !inQuotes; continue; }
-            if (!inQuotes && input[i] == ' ' && input[i + 1] == '-' && char.IsLetter(input[i + 2]))
+        for (int i = 0; i < input.Length; i++) {
+            char c = input[i];
+            if (inQuotes && c == '\\' && i + 1 < input.Length && input[i + 1] == '"') { i++; continue; }
+            if (c == '"') { inQuotes = !inQuotes; continue; }
+            if (!inQuotes && c == ' ' &&
+                input.AsSpan(i + 1).StartsWith(InlineVarsFlag, StringComparison.OrdinalIgnoreCase))
                 return i;
         }
         return -1;
     }
 
+    /// <summary>
+    /// Escapes double quotes so the value can be embedded in a double-quoted argument.
+    /// ParseCommandArgs and ParseMacroArgs turn <c>\"</c> inside a quoted group back into <c>"</c>.
+    /// </summary>
     public static string EscapeQuotedArgument(string value) =>
-        value.Replace("\"", "\\\"", StringComparison.Ordinal);
+        value.Replace("\"", EscapedQuote, StringComparison.Ordinal);
+
+    private static string UnescapeQuotedArgument(string value) =>
+        value.Replace(EscapedQuote, "\"", StringComparison.Ordinal);
 
     /// <summary>
     /// Parses a full chat message into tokens, delegating to ParseCommandArgs
@@ -54,19 +72,15 @@ public static class ArgumentParser {
     /// Used so commands typed in chat can include target placeholders.
     /// </summary>
     public static string TranspileChatTextCommand(string textCommand) {
-        return Regex.Replace(
-            textCommand,
-            @"\[(1|2|3|4|5|6|7|8|t|me|tt)\]",
-            m => $"<{m.Groups[1].Value}>",
-            RegexOptions.IgnoreCase
-        );
+        return ChatPlaceholderRegex().Replace(textCommand, m => $"<{m.Groups[1].Value}>");
     }
 
     /// <summary>
     /// Parses a command argument string into tokens, respecting double-quoted groups
     /// and treating everything from the first slash-prefixed token onwards as a single
-    /// raw token (preserving inner quotes for nested game commands). Any `-flags` token
-    /// (starting with `-letter` outside quotes) is extracted as one raw trailing token.
+    /// raw token (preserving inner quotes for nested game commands). A `-var=` flag
+    /// (outside quotes) and everything after it is extracted as one raw trailing token.
+    /// Escaped quotes (\") inside a quoted group are unescaped in the resulting token.
     ///
     /// Fast path (no quotes, no slash, no single-dash flag):
     ///   0 spaces  -> single token:  "mopstop"           -> ["mopstop"]
@@ -88,7 +102,7 @@ public static class ArgumentParser {
 
         input = input.Trim();
 
-        // Extract any --flags portion as a single raw trailing token before tokenization.
+        // Extract the -var= portion as a single raw trailing token before tokenization.
         string? flagsToken = null;
         int flagsIdx = IndexOfFlagsStart(input);
         if (flagsIdx >= 0) {
@@ -115,12 +129,12 @@ public static class ArgumentParser {
             return result;
         }
 
-        var rawMatches = TokenRegex.Matches(input);
+        var rawMatches = TokenRegex().Matches(input);
         var tokens = new List<string>();
         foreach (Match m in rawMatches) {
             string token = m.Value;
-            if (token.StartsWith("\"") && token.EndsWith("\"") && token.Length >= 2)
-                token = token[1..^1];
+            if (token.StartsWith('"') && token.EndsWith('"') && token.Length >= 2)
+                token = UnescapeQuotedArgument(token[1..^1]);
             tokens.Add(token);
         }
 
@@ -147,12 +161,11 @@ public static class ArgumentParser {
     ///   -> <c>{ "emote": "/clap", "delay": "0.5", "target": "Character Name" }</c>
     /// </summary>
     public static Dictionary<string, string> ParseInlineVars(string flagsToken) {
-        const string prefix = "-var=";
-        if (!flagsToken.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+        if (!flagsToken.StartsWith(InlineVarsFlag, StringComparison.OrdinalIgnoreCase))
             return new Dictionary<string, string>();
 
         var vars = new Dictionary<string, string>();
-        foreach (Match m in InlineVarRegex.Matches(flagsToken[prefix.Length..])) {
+        foreach (Match m in InlineVarRegex().Matches(flagsToken[InlineVarsFlag.Length..])) {
             var name = m.Groups["name"].Value;
             var value = m.Groups["value"].Value;
             if ((value.StartsWith('"') && value.EndsWith('"')) ||
@@ -174,6 +187,7 @@ public static class ArgumentParser {
     /// Examples:
     ///   "10.01 11.02 12.03"             -> ["10.01", "11.02", "12.03"]
     ///   "\"Character Name\" 1.0 2.0"    -> ["Character Name", "1.0", "2.0"]
+    ///   "\"My \\\"Cool\\\" F\" 1"       -> ["My \"Cool\" F", "1"]   (escaped quotes inside a group)
     /// </summary>
     public static List<string> ParseMacroArgs(string args) {
         var result = new List<string>();
@@ -183,7 +197,14 @@ public static class ArgumentParser {
         var sb = new StringBuilder();
         bool inQuotes = false;
 
-        foreach (char c in args) {
+        for (int i = 0; i < args.Length; i++) {
+            char c = args[i];
+            if (inQuotes && c == '\\' && i + 1 < args.Length && args[i + 1] == '"') {
+                sb.Append('"');
+                i++;
+                continue;
+            }
+
             if (c == '"') {
                 inQuotes = !inQuotes;
                 continue;

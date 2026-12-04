@@ -219,12 +219,18 @@ public class PluginCommandManager : IDisposable {
     private void OnBroadcastCharacterCommand(string command, string arguments) {
         var parsedArgs = ArgumentParser.ParseCommandArgs(arguments);
         if (parsedArgs.Count >= 2)
-            Plugin.IpcProvider.EnqueueCharacterMacroActions(parsedArgs[1], parsedArgs[0]);
+            Plugin.IpcProvider.EnqueueCharacterMacroActions(JoinCommandText(parsedArgs), parsedArgs[0]);
     }
 
     private void OnBroadcastGroupCommand(string command, string arguments) {
         var parsedArgs = ArgumentParser.ParseCommandArgs(arguments);
         if (parsedArgs.Count >= 2)
-            Plugin.IpcProvider.EnqueueGroupMacroActions(parsedArgs[1], parsedArgs[0]);
+            Plugin.IpcProvider.EnqueueGroupMacroActions(JoinCommandText(parsedArgs), parsedArgs[0]);
     }
+
+    // Everything after the character/group name is the command text: unquoted text
+    // ("Name" hello world) and a trailing -var= token would otherwise be dropped.
+    // Mirrors ChatWatcher's mopbrc/mopbrg handling.
+    private static string JoinCommandText(List<string> parsedArgs) =>
+        string.Join(" ", parsedArgs.Skip(1));
 }
