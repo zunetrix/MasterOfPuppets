@@ -52,9 +52,9 @@ public class Plugin : IDalamudPlugin {
     public string RemoteControlStatus => RemoteControlServer?.StatusMessage ?? "Stopped";
     public string TunnelStatus => TunnelService == null ? "Stopped"
         : TunnelService.Status switch {
-            RemoteControl.TunnelStatus.Starting => "Starting...",
-            RemoteControl.TunnelStatus.Running => $"Running: {TunnelService.PublicUrl}",
-            RemoteControl.TunnelStatus.Error => $"Error: {TunnelService.LastError}",
+            ZuneCommon.RemoteControl.TunnelStatus.Starting => "Starting...",
+            ZuneCommon.RemoteControl.TunnelStatus.Running => $"Running: {TunnelService.PublicUrl}",
+            ZuneCommon.RemoteControl.TunnelStatus.Error => $"Error: {TunnelService.LastError}",
             _ => "Stopped",
         };
     public string RemoteControlClientStatus => RemoteControlClient?.StatusMessage ?? "Stopped";
@@ -267,8 +267,14 @@ public class Plugin : IDalamudPlugin {
         if (!Config.TunnelEnabled || !Config.RemoteControlEnabled || string.IsNullOrWhiteSpace(Config.TunnelCommand))
             return;
 
+        // only the client that owns the remote-control port runs the tunnel (the port bind is the single-instance lock)
+        if (RemoteControlServer?.IsListening != true) {
+            DalamudApi.PluginLog.Information("[Tunnel] Skipped - remote control server is not listening on this client.");
+            return;
+        }
+
         try {
-            TunnelService = TunnelService.TryStart(Config.TunnelCommand, Config.RemoteControlPort);
+            TunnelService = ZuneCommon.RemoteControl.TunnelService.TryStart(Config.TunnelCommand, Config.RemoteControlPort);
         } catch (Exception ex) {
             DalamudApi.PluginLog.Warning(ex, "[Tunnel] Failed to start.");
             DalamudApi.ShowNotification($"Tunnel failed to start: {ex.Message}", Dalamud.Interface.ImGuiNotification.NotificationType.Error, 5000);
