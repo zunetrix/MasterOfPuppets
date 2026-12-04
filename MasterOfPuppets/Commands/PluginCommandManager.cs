@@ -92,12 +92,12 @@ public class PluginCommandManager : IDisposable {
     ];
 
     /// <summary>Help entries of every slash command: top-level commands, then "/mop" subcommands.</summary>
-    public IEnumerable<MopAction> Docs() => CommandDefs.Select(d => d.Doc).Concat(Subcommands.Docs());
+    public IEnumerable<MopAction> Docs() => CommandDefs.Select(d => d.Doc).Concat(Subcommands.Metadata<MopAction>());
 
     public static IReadOnlyList<MopCommandDef> Definitions => CommandDefs;
 
-    // key → all currently registered command names (main + aliases)
-    private readonly Dictionary<string, List<string>> _registered = new();
+    // every registered command name (main + aliases), removed together on refresh/dispose
+    private readonly SlashCommands _slashCommands = new(DalamudApi.CommandManager, DalamudApi.PluginLog);
 
     /// <summary>"/mop &lt;subcommand&gt;" handlers and their help entries (Commands/Subcommands).</summary>
     public SubcommandRegistry Subcommands { get; }
@@ -116,8 +116,7 @@ public class PluginCommandManager : IDisposable {
 
     private void RegisterAll() {
         foreach (var def in CommandDefs) {
-            var registered = new List<string>();
-            TryRegister(def.DefaultCommand, GetHandlerForKey(def.Key), def.HelpMessage, showInHelp: true, registered);
+            _slashCommands.Add(def.DefaultCommand, GetHandlerForKey(def.Key), def.HelpMessage);
 
             Plugin.Config.EnabledCommandAliases.TryGetValue(def.Key, out var enabled);
 
@@ -129,35 +128,12 @@ public class PluginCommandManager : IDisposable {
                     !string.IsNullOrWhiteSpace(custom))
                     effectiveAlias = custom;
                 if (effectiveAlias.Equals(def.DefaultCommand, StringComparison.OrdinalIgnoreCase)) continue;
-                TryRegister(effectiveAlias, GetHandlerForKey(def.Key), $"Alias for {def.DefaultCommand}", showInHelp: false, registered);
+                _slashCommands.Add(effectiveAlias, GetHandlerForKey(def.Key), $"Alias for {def.DefaultCommand}", showInHelp: false);
             }
-
-            _registered[def.Key] = registered;
         }
     }
 
-    private void TryRegister(string cmd, IReadOnlyCommandInfo.HandlerDelegate handler, string helpMessage, bool showInHelp, List<string> registered) {
-        if (DalamudApi.CommandManager.Commands.ContainsKey(cmd)) {
-            DalamudApi.PluginLog.Warning($"[PluginCommandManager] '{cmd}' is already registered.");
-            return;
-        }
-        try {
-            DalamudApi.CommandManager.AddHandler(cmd, new CommandInfo(handler) {
-                HelpMessage = helpMessage,
-                ShowInHelp = showInHelp,
-            });
-            registered.Add(cmd);
-        } catch (Exception ex) {
-            DalamudApi.PluginLog.Warning(ex, $"[PluginCommandManager] Failed to register '{cmd}'.");
-        }
-    }
-
-    private void UnregisterAll() {
-        foreach (var (_, cmds) in _registered)
-            foreach (var cmd in cmds)
-                DalamudApi.CommandManager.RemoveHandler(cmd);
-        _registered.Clear();
-    }
+    private void UnregisterAll() => _slashCommands.RemoveAll();
 
     private IReadOnlyCommandInfo.HandlerDelegate GetHandlerForKey(string key) => key switch {
         "mopbr" => OnBroadcastCommand,
@@ -193,7 +169,9 @@ public class PluginCommandManager : IDisposable {
     }
 
     private static SubcommandRegistry BuildSubcommands(Plugin plugin) {
-        var registry = new SubcommandRegistry();
+        var registry = new SubcommandRegistry("/mop") {
+            Texts = { HelpHint = "{0} help <subcommand> for its usage. Full reference: Help page." },
+        };
         UiCommands.Register(registry, plugin);
         MacroCommands.Register(registry, plugin);
         TargetCommands.Register(registry, plugin);

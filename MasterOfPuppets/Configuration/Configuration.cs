@@ -13,7 +13,7 @@ using MasterOfPuppets.WindowLayouts;
 
 namespace MasterOfPuppets;
 
-internal class Configuration : IPluginConfiguration, IDetachedPageStore, IThemeStore {
+internal class Configuration : IPluginConfiguration, IDetachedPageStore, IEditableThemeStore {
     public int Version { get; set; } = 1;
     public event Action? OnConfigurationChanged;
 
@@ -296,6 +296,7 @@ internal class Configuration : IPluginConfiguration, IDetachedPageStore, IThemeS
     public string SelectedThemeId { get; set; } = ThemeManager.DefaultThemeId;
     public List<UiTheme> CustomThemes { get; set; } = new();
     IReadOnlyList<UiTheme> IThemeStore.CustomThemes => CustomThemes;
+    IList<UiTheme> IEditableThemeStore.CustomThemes => CustomThemes;
 
     // Client Launcher
     public string XivLauncherPath { get; set; } = XivLauncherManager.GetDefaultLauncherPath();

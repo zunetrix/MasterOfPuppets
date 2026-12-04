@@ -227,7 +227,7 @@ public class Plugin : IDalamudPlugin {
         try {
             var configFile = DalamudApi.PluginInterface.ConfigFile;
             if (configFile.Exists) {
-                var json = System.IO.File.ReadAllText(configFile.FullName);
+                var json = JsonFile.ReadAllTextShared(configFile.FullName);
                 Config.UpdateFromJson(json);
                 IpcProvider.SyncConfiguration();
                 DalamudApi.ShowNotification("Configuration reloaded from disk and synced", Dalamud.Interface.ImGuiNotification.NotificationType.Success, 5000);

@@ -17,12 +17,11 @@ public sealed class FormationManager {
 
     public void BackupFormations() {
         try {
-            string json = Plugin.Config.Formations.JsonSerialize();
             var dateNow = DateTime.Now.ToString("yyyy-MM-dd_HHmmss");
             var exportFileName = $"mop-formation-backup-{dateNow}.json";
             string filePath = Path.Combine(DalamudApi.PluginInterface.ConfigDirectory.FullName, exportFileName);
 
-            File.WriteAllText(filePath, json, Encoding.UTF8);
+            JsonFile.Save(filePath, Plugin.Config.Formations);
             DalamudApi.ShowNotification($"Formation backup success: {exportFileName}", NotificationType.Success, 5000);
         } catch (Exception e) {
             DalamudApi.PluginLog.Warning(e, "Error while backing up formations");
@@ -39,7 +38,7 @@ public sealed class FormationManager {
             if (backupBeforeImport)
                 BackupFormations();
 
-            var json = File.ReadAllText(filePath, Encoding.UTF8);
+            var json = JsonFile.ReadAllTextShared(filePath);
             var import = BardToolboxFormationImporter.ParseConfigJson(json);
             var result = BardToolboxFormationImporter.ImportInto(
                 Plugin.Config.Formations,

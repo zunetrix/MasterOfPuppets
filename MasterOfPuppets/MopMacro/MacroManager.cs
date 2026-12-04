@@ -363,9 +363,7 @@ public class MacroManager {
             .Select(x => x.macro.Clone(includeCids))
             .ToList();
 
-            string macroJson = selectedMacros.JsonSerialize();
-
-            File.WriteAllText(filePath, macroJson, Encoding.UTF8);
+            JsonFile.Save(filePath, selectedMacros);
 
             DalamudApi.ShowNotification("Macros Exported!", NotificationType.Success, 5000);
         } catch (Exception e) {
@@ -381,9 +379,7 @@ public class MacroManager {
             .Select(x => x.macro.Clone(includeCids))
             .ToList();
 
-            string macroJson = selectedMacros.JsonSerialize();
-
-            File.WriteAllText(filePath, macroJson, Encoding.UTF8);
+            JsonFile.Save(filePath, selectedMacros);
 
             DalamudApi.ShowNotification("Macros Exported!", NotificationType.Success, 5000);
         } catch (Exception e) {
@@ -394,12 +390,11 @@ public class MacroManager {
 
     public void BackupMacros() {
         try {
-            string macroJson = Plugin.Config.Macros.JsonSerialize();
             var dateNow = DateTime.Now.ToString("yyyy-MM-dd_HHmmss");
             var exportFileName = $"mop-macro-backup-{dateNow}.json";
             string filePath = Path.Combine(DalamudApi.PluginInterface.ConfigDirectory.FullName, exportFileName);
 
-            File.WriteAllText(filePath, macroJson, Encoding.UTF8);
+            JsonFile.Save(filePath, Plugin.Config.Macros);
             DalamudApi.ShowNotification($"Macro backup success: {exportFileName}", NotificationType.Success, 5000);
         } catch (Exception e) {
             DalamudApi.PluginLog.Warning(e, "Error while backuping macros");
@@ -413,8 +408,7 @@ public class MacroManager {
                 this.BackupMacros();
             }
 
-            var macrosData = File.ReadAllText(filePath, Encoding.UTF8);
-            var macrosImport = macrosData.JsonDeserialize<List<Macro>>() ?? new List<Macro>();
+            var macrosImport = JsonFile.Load<List<Macro>>(filePath) ?? new List<Macro>();
 
             if (!includeCids) {
                 macrosImport = macrosImport
