@@ -26,7 +26,7 @@ internal sealed class BroadcastGroupRequest {
 /// Free-form chat message sent directly to the game chat box of the
 /// <b>server instance</b> (the "master" client running the HTTP server).
 ///
-/// This is intentionally LOCAL-ONLY: it calls <c>ChatBox.SendMessage</c>
+/// This is intentionally LOCAL-ONLY: it calls <c>Chat.SendMessageNow</c>
 /// which hooks the game's chat input directly on this machine.
 /// It does NOT go through <c>IpcProvider.BroadCast</c> and will NOT
 /// be sent to other connected MasterOfPuppets clients.

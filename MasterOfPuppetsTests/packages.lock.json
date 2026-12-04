@@ -278,6 +278,14 @@
           "DalamudPackager": "[15.0.0, )",
           "KTrie": "[3.0.1, )",
           "Sprache": "[2.3.1, )",
+          "ZuneCommon": "[1.0.0, )",
+          "protobuf-net": "[3.4.51, )"
+        }
+      },
+      "zunecommon": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "[11.0.0, )",
           "TinyIpc": "[5.3.0, )",
           "XivIpc": "[0.0.8, )",
           "protobuf-net": "[3.4.51, )"

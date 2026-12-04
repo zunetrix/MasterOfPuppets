@@ -8,6 +8,7 @@ using MasterOfPuppets.Extensions;
 using MasterOfPuppets.Formations;
 using MasterOfPuppets.Movement;
 using MasterOfPuppets.Util;
+using ZuneCommon.Extensions;
 
 public class MacroTests
 {

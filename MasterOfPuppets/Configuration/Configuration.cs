@@ -14,7 +14,7 @@ using MasterOfPuppets.WindowLayouts;
 
 namespace MasterOfPuppets;
 
-internal class Configuration : IPluginConfiguration {
+internal class Configuration : IPluginConfiguration, IDetachedPageStore, IThemeStore {
     public int Version { get; set; } = 1;
     public event Action? OnConfigurationChanged;
 
@@ -263,6 +263,7 @@ internal class Configuration : IPluginConfiguration {
     public bool ShowSettingsButton { get; set; } = true;
     public bool AllowCloseWithEscape { get; set; } = false;
     public List<string> DetachedPages { get; set; } = new();
+    ICollection<string> IDetachedPageStore.DetachedPages => DetachedPages;
     public bool ShowPanelMacroTags { get; set; } = true;
     public float ActionIconSize { get; set; } = 48;
     public uint PreferredMultiRiderMountId { get; set; } = 0;
@@ -295,6 +296,7 @@ internal class Configuration : IPluginConfiguration {
     // Theme
     public string SelectedThemeId { get; set; } = ThemeManager.DefaultThemeId;
     public List<UiTheme> CustomThemes { get; set; } = new();
+    IReadOnlyList<UiTheme> IThemeStore.CustomThemes => CustomThemes;
 
     // Client Launcher
     public string XivLauncherPath { get; set; } = XivLauncherManager.GetDefaultLauncherPath();

@@ -4,6 +4,7 @@ using System.Linq;
 using Xunit;
 using MasterOfPuppets;
 using MasterOfPuppets.Extensions;
+using ZuneCommon.Extensions;
 
 namespace MasterOfPuppetsTests;
 

@@ -1,13 +1,13 @@
 using System;
 using System.Globalization;
 using System.Linq;
-using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 
 using Dalamud.Plugin;
 using Dalamud.Plugin.Services;
 
 using MasterOfPuppets.Camera;
+using MasterOfPuppets.Debug;
 using MasterOfPuppets.Formations;
 using MasterOfPuppets.Ipc;
 using MasterOfPuppets.Movement;
@@ -60,20 +60,20 @@ public class Plugin : IDalamudPlugin {
 
     public Plugin(IDalamudPluginInterface pluginInterface) {
         pluginInterface.Create<DalamudApi>();
+        ZuneCommonServices.Initialize(pluginInterface);
+        Chat.PrintPrefix = "[MoP]";
         Config = pluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
         Config.Initialize(DalamudApi.PluginInterface);
         ThemeManager.Initialize(Config);
         Config.Migrate();
         GameCameraManager.Initialize();
 
-        Windows = new WindowManager(this);
-        // Dalamud.Utility.Util.IsWine()
-        var platform = Dalamud.Utility.Util.GetHostPlatform();
-        IIpcTransport ipcTransport =
-            platform == OSPlatform.Linux || platform == OSPlatform.FreeBSD
-                ? new LinuxIpcTransport()
-                : new TinyIpcTransport();
+        Windows = new WindowManager(Name, Config) {
+            DrawCondition = () => DalamudApi.PlayerState.IsLoaded,
+        };
+        RegisterWindows();
 
+        var ipcTransport = IpcTransportFactory.CreateForHost("MasterOfPuppets.IPC", DalamudApi.PluginLog);
         IpcProvider = new IpcProvider(this, ipcTransport);
         ChatWatcher = new ChatWatcher(this);
         // ChatLogMessageWatcher = new ChatLogMessageWatcher(this);
@@ -128,6 +128,23 @@ public class Plugin : IDalamudPlugin {
         if (Config.RemoteControlClientEnabled) {
             RefreshRemoteControlClient();
         }
+    }
+
+    private void RegisterWindows() {
+        Windows.Register(() => new MacroEditorWindow(this, Windows));
+        Windows.Register(() => new MacroBatchEditorWindow(this));
+        Windows.Register(() => new MacroQueueWindow(this));
+        Windows.Register(() => new ChangelogWindow(this));
+        Windows.Register(() => new MacroImportExportWindow(this));
+        Windows.Register(() => new IconPickerDialogWindow());
+        Windows.Register(() => new DebugWindow(this, Windows));
+
+        // eager windows are created on registration, so they come after the windows they may open
+        // hub: always created, it hosts the pages
+        Windows.Register(() => new MainWindow(this, Windows), eager: true);
+        // overlays decide visibility in DrawConditions, so they must exist from the start
+        Windows.Register(() => new AetheryteOverlayWindow(this), eager: true);
+        Windows.Register(() => new HousingOverlayWindow(this), eager: true);
     }
 
     private void OnFrameworkUpdate(IFramework framework) {

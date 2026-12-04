@@ -43,71 +43,32 @@ internal class ChatWatcher : IDisposable {
         XivChatType.CrossLinkShell8,
     };
 
-    private readonly Dictionary<string, Action<string[], string>> CommandHandlers;
+    private readonly ChatCommandRouter _router;
 
     public ChatWatcher(Plugin plugin) {
         Plugin = plugin;
-        CommandHandlers = new(StringComparer.OrdinalIgnoreCase) {
-            ["moprun"] = HandleRunMacro,
-            ["mopstop"] = HandleStopMacroExecution,
-            ["mopbr"] = HandleBroadcastCommandExecution,
-            ["mopbrn"] = HandleBroadcastNotMeCommandExecution,
-            ["mopbrc"] = HandleBroadcastCharacterCommandExecution,
-            ["mopbrg"] = HandleBroadcastGroupCommandExecution,
-            ["mopformation"] = HandleFormationCommand,
+        _router = new ChatCommandRouter(DalamudApi.ChatGui, DalamudApi.PluginLog) {
+            Enabled = () => Plugin.Config.UseChatSync,
+            ChannelFilter = type => AllowedChatTypes.Contains(type) && Plugin.Config.ListenedChatTypes.Contains(type),
+            SenderResolver = GetSenderName,
+            SenderFilter = IsAllowedSender,
+            Tokenizer = ArgumentParser.ParseChatArgs,
         };
 
-        DalamudApi.ChatGui.ChatMessage += OnChatMessage;
-        // UpdateRegistration();
+        Register("moprun", HandleRunMacro);
+        Register("mopstop", HandleStopMacroExecution);
+        Register("mopbr", HandleBroadcastCommandExecution);
+        Register("mopbrn", HandleBroadcastNotMeCommandExecution);
+        Register("mopbrc", HandleBroadcastCharacterCommandExecution);
+        Register("mopbrg", HandleBroadcastGroupCommandExecution);
+        Register("mopformation", HandleFormationCommand);
     }
+
+    private void Register(string command, Action<string[], string> handler) =>
+        _router.Register(command, ctx => handler(ctx.Args, ctx.Sender));
 
     public void Dispose() {
-        DalamudApi.ChatGui.ChatMessage -= OnChatMessage;
-    }
-
-    // public void UpdateRegistration() {
-    //     if (Plugin.Config.UseChatSync && !_isRegistered) {
-    //         DalamudApi.ChatGui.ChatMessage += OnChatMessage;
-    //         _isRegistered = true;
-    //     } else if (!Plugin.Config.UseChatSync && _isRegistered) {
-    //         DalamudApi.ChatGui.ChatMessage -= OnChatMessage;
-    //         _isRegistered = false;
-    //     }
-    // }
-
-    // public void Dispose() {
-    //     if (_isRegistered) {
-    //         DalamudApi.ChatGui.ChatMessage -= OnChatMessage;
-    //         _isRegistered = false;
-    //     }
-    // }
-
-    private void OnChatMessage(IChatMessage message) {
-        if (!Plugin.Config.UseChatSync) return;
-        if (message.IsHandled)
-            return;
-
-        var senderName = GetSenderName(message);
-
-        if (!AllowedChatTypes.Contains(message.LogKind)
-            || !Plugin.Config.ListenedChatTypes.Contains(message.LogKind)
-            || !IsAllowedSender(senderName)
-        ) {
-            return;
-        }
-
-        var parsedArgs = ArgumentParser.ParseChatArgs(ResolveTextWithIcons(message.Message));
-        if (!parsedArgs.Any()) return;
-
-#if DEBUG
-        DalamudApi.PluginLog.Debug($"OnChatMessage ({senderName} - {message.LogKind}): [{parsedArgs[0]}]: {string.Join("|", parsedArgs.Skip(1))}");
-#endif
-
-        if (CommandHandlers.TryGetValue(parsedArgs[0], out var action)) {
-            action.Invoke(parsedArgs.Skip(1).ToArray(), senderName);
-            // prevent show chat text
-            // isHandled = true;
-        }
+        _router.Dispose();
     }
 
     private void HandleRunMacro(string[] args, string senderName) {
@@ -319,37 +280,9 @@ internal class ChatWatcher : IDisposable {
         FormationCharacterName.NormalizeWorldSeparator(SanitizeSenderName(sender.ExtractText()));
 
     private static string GetSenderTextName(SeString sender) {
-        var senderName = FormationCharacterName.NormalizeWorldSeparator(SanitizeSenderName(ResolveTextWithIcons(sender)));
+        var senderName = FormationCharacterName.NormalizeWorldSeparator(SanitizeSenderName(sender.ToTextWithWorldSeparator()));
         return !string.IsNullOrWhiteSpace(senderName)
             ? senderName
-            : FormationCharacterName.NormalizeWorldSeparator(SanitizeSenderName(ResolveTextWithIcons(sender)));
-    }
-
-    private static string ResolveTextWithIcons(SeString seString) {
-        var sb = new System.Text.StringBuilder();
-        foreach (var payload in seString.Payloads) {
-            if (payload is TextPayload textPayload) {
-                sb.Append(textPayload.Text);
-            } else if (payload is IconPayload iconPayload) {
-                if (iconPayload.Icon == BitmapFontIcon.CrossWorld) {
-                    sb.Append('@');
-                }
-            }
-        }
-        return sb.ToString();
-    }
-
-    private static string ExtractTextWithIcons(SeString seString) {
-        var sb = new System.Text.StringBuilder();
-        foreach (var payload in seString.Payloads) {
-            if (payload is TextPayload textPayload) {
-                sb.Append(textPayload.Text);
-            } else if (payload is IconPayload iconPayload) {
-                if (Enum.TryParse<SeIconChar>(iconPayload.Icon.ToString(), out var seIconChar)) {
-                    sb.Append((char)seIconChar);
-                }
-            }
-        }
-        return sb.ToString();
+            : FormationCharacterName.NormalizeWorldSeparator(SanitizeSenderName(sender.ToTextWithWorldSeparator()));
     }
 }

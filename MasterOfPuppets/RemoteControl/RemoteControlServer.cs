@@ -265,7 +265,7 @@ internal sealed class RemoteControlServer : IDisposable {
             Exception? chatEx = null;
             await DalamudApi.Framework.RunOnFrameworkThread(() => {
                 try {
-                    ChatBox.SendMessage(body.Message);
+                    Chat.SendMessageNow(body.Message);
                 } catch (Exception e) { chatEx = e; }
             });
 

@@ -137,7 +137,7 @@ internal sealed class RemoteControlWebSocketManager : IDisposable {
 
             Exception? chatEx = null;
             await DalamudApi.Framework.RunOnFrameworkThread(() => {
-                try { ChatBox.SendMessage(msg.Payload!); } catch (Exception e) { chatEx = e; }
+                try { Chat.SendMessageNow(msg.Payload!); } catch (Exception e) { chatEx = e; }
             });
             var chatResult = chatEx == null ? CommandResult.Success() : CommandResult.Fail(chatEx.Message);
             await SendToAsync(client, new WsEvent { Name = "chatResult", Data = chatResult });

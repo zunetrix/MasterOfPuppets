@@ -71,7 +71,7 @@ public sealed class GeneralDebugWidget : Widget {
         }
 
         if (ImGui.Button("Chatbox Hi")) {
-            ChatBox.SendMessage("Hi");
+            Chat.SendMessageNow("Hi");
         }
 
         if (ImGui.Button("Resset all Config data (double click)")) {
