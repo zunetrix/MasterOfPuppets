@@ -50,6 +50,10 @@ Use it to trigger custom actions like emotes, minions, mounts, glamour changes, 
     <PackageReference Include="Resourcer.Fody" Version="1.8.1" PrivateAssets="all" />
     <!-- IPC (transports TinyIpc/XivIpc come from ZuneCommon) -->
     <PackageReference Include="protobuf-net" Version="3.4.51" />
+    <!-- DI: service container (composition root in Plugin) -->
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.0" />
+    <!-- Source generator: [AutoConstruct] builds constructors from readonly fields (build-time only) -->
+    <PackageReference Include="AutoCtor" Version="4.0.2" PrivateAssets="all" ExcludeAssets="compile;runtime" />
     <!-- Parser combinators for condition expressions -->
     <PackageReference Include="Sprache" Version="2.3.1" />
     <!-- Efficient text searching -->

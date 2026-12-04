@@ -2,6 +2,12 @@
   "version": 1,
   "dependencies": {
     "net10.0-windows7.0": {
+      "AutoCtor": {
+        "type": "Direct",
+        "requested": "[4.0.2, )",
+        "resolved": "4.0.2",
+        "contentHash": "afKSH54bEHzo+ZAmIJsDgKRwAjzuZ9rszJ2csD/HceskRtwP8oeqkEJgv3Dom5h23Op3KyClMoNXGBj6yOx90g=="
+      },
       "DalamudPackager": {
         "type": "Direct",
         "requested": "[15.0.0, )",
@@ -25,6 +31,15 @@
         "requested": "[3.0.1, )",
         "resolved": "3.0.1",
         "contentHash": "PkrQQTcpkic9NucWOSGvty/8gLiCeFRMkglQZufT320AQPTuiX1CVb4+xouj2jXZM7jhJyBCuT4kshn/rcOCcg=="
+      },
+      "Microsoft.Extensions.DependencyInjection": {
+        "type": "Direct",
+        "requested": "[11.0.0, )",
+        "resolved": "11.0.0",
+        "contentHash": "KygQMITBDDPXw7+AAgdwQvVAaTXuDsc1iCAuvhO73ERxKX+d92cdbgZmpoYF7DIUq2hfs/yO2KD87uIreRy3MA==",
+        "dependencies": {
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "11.0.0"
+        }
       },
       "protobuf-net": {
         "type": "Direct",

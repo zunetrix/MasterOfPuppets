@@ -9,7 +9,7 @@ using FFXIVClientStructs.FFXIV.Client.Game;
 
 namespace MasterOfPuppets.Movement;
 
-public class FollowPath : IDisposable {
+public class FollowPath : IDisposable, IFrameworkTickable {
     private Plugin Plugin { get; }
 
     // Movement config
@@ -67,6 +67,11 @@ public class FollowPath : IDisposable {
     public void Dispose() {
         _camera.Dispose();
         _movement.Dispose();
+    }
+
+    public void Tick(IFramework framework) {
+        if (!DalamudApi.ClientState.IsLoggedIn) return;
+        Update(framework);
     }
 
     public void Update(IFramework fwk) {

@@ -589,7 +589,12 @@ public partial class MacroHandler : IDisposable {
         StopLoopQueue();
     }
 
+    private bool _disposed;
+
+    /// <summary>Stops the running macros. Safe to call more than once (the plugin stops macros early on unload).</summary>
     public void Dispose() {
+        if (_disposed) return;
+        _disposed = true;
         _macroState.RequestStop();
         _loopState.RequestStop();
         _cts.Cancel();

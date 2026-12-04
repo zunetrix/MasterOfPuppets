@@ -4,6 +4,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.InteropServices;
 
+using Dalamud.Plugin.Services;
+
 namespace MasterOfPuppets.Ipc;
 
 public record PeerCharacterInfo(
@@ -53,6 +55,11 @@ internal partial class IpcProvider {
     /// <summary>Forces the heartbeat to be sent on the next frame (e.g. right after login).</summary>
     public void SendCharacterDataNow() {
         _nextCharacterDataBroadcast = DateTime.MinValue;
+    }
+
+    public void Tick(IFramework framework) {
+        if (!DalamudApi.ClientState.IsLoggedIn) return;
+        UpdateCharacterDataHeartbeat();
     }
 
     public void UpdateCharacterDataHeartbeat() {

@@ -3,6 +3,7 @@ using System.Linq;
 using System.Numerics;
 
 using Dalamud.Game.ClientState.Objects.Types;
+using Dalamud.Plugin.Services;
 
 using MasterOfPuppets.Movement;
 
@@ -75,7 +76,7 @@ public sealed class FormationAnchorPoseTracker {
 /// acquisition is throttled, while position and rotation reads are performed
 /// every framework tick from the cached game object.
 /// </summary>
-public sealed class FormationTrackingSession {
+public sealed class FormationTrackingSession : IFrameworkTickable {
     private const long ReacquireIntervalMs = 250;
     private const long AnchorLossTimeoutMs = 1500;
 
@@ -143,6 +144,11 @@ public sealed class FormationTrackingSession {
             target.Rotation,
             SimpleMovementMode.Natural,
             trackingKey);
+    }
+
+    public void Tick(IFramework framework) {
+        if (!DalamudApi.ClientState.IsLoggedIn) return;
+        Update();
     }
 
     public void Update() {

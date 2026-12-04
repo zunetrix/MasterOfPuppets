@@ -2,6 +2,8 @@ using System;
 using System.Globalization;
 using System.Linq;
 using System.Security.Cryptography;
+using System.Threading;
+using System.Threading.Tasks;
 
 using Dalamud.Plugin;
 using Dalamud.Plugin.Services;
@@ -9,41 +11,44 @@ using Dalamud.Plugin.Services;
 using MasterOfPuppets.Camera;
 using MasterOfPuppets.Debug;
 using MasterOfPuppets.Formations;
+using MasterOfPuppets.Hosting;
 using MasterOfPuppets.Ipc;
 using MasterOfPuppets.Movement;
 using MasterOfPuppets.RemoteControl;
 using MasterOfPuppets.Resources;
 using MasterOfPuppets.Util.ImGuiExt.AutoComplete;
 
+using Microsoft.Extensions.DependencyInjection;
+
 namespace MasterOfPuppets;
 
-public class Plugin : IDalamudPlugin {
+public sealed class Plugin : IAsyncDalamudPlugin {
     internal static string Name => "Master Of Puppets";
 
     internal Configuration Config { get; }
-    internal WindowManager Windows { get; }
-    internal FileDialogService FileDialogService { get; } = new();
-    internal PluginCommandManager PluginCommandManager { get; }
-    internal IpcProvider IpcProvider { get; }
-    internal ChatWatcher ChatWatcher { get; }
+    internal WindowManager Windows { get; private set; }
+    internal FileDialogService FileDialogService { get; private set; }
+    internal PluginCommandManager PluginCommandManager { get; private set; }
+    internal IpcProvider IpcProvider { get; private set; }
+    internal ChatWatcher ChatWatcher { get; private set; }
     // internal ChatLogMessageWatcher ChatLogMessageWatcher { get; }
-    internal ItemMover ItemMover { get; }
-    internal MacroHandler MacroHandler { get; }
-    internal MacroManager MacroManager { get; }
-    internal FormationManager FormationManager { get; }
-    internal CompletionIndex CompletionIndex { get; }
-    internal MovementManager MovementManager { get; }
-    internal FollowPath FollowPath { get; }
-    internal SimpleInputMovement SimpleInputMovement { get; }
-    internal FormationTrackingSession FormationTrackingSession { get; }
-    internal MultiboxManager MultiboxManager { get; }
-    internal GameRenderManager GameRenderManager { get; }
-    internal GameVfxManager GameVfxManager { get; }
-    internal GameWindowManager GameWindowManager { get; }
-    internal KeyboardBroadcastManager KeyboardBroadcastManager { get; }
-    internal AutoLoginManager AutoLoginManager { get; }
-    internal DisconnectRecoveryManager DisconnectRecoveryManager { get; }
-    internal ServerBarProvider ServerBarProvider { get; }
+    internal ItemMover ItemMover { get; private set; }
+    internal MacroHandler MacroHandler { get; private set; }
+    internal MacroManager MacroManager { get; private set; }
+    internal FormationManager FormationManager { get; private set; }
+    internal CompletionIndex CompletionIndex { get; private set; }
+    internal MovementManager MovementManager { get; private set; }
+    internal FollowPath FollowPath { get; private set; }
+    internal SimpleInputMovement SimpleInputMovement { get; private set; }
+    internal FormationTrackingSession FormationTrackingSession { get; private set; }
+    internal MultiboxManager MultiboxManager { get; private set; }
+    internal GameRenderManager GameRenderManager { get; private set; }
+    internal GameVfxManager GameVfxManager { get; private set; }
+    internal GameWindowManager GameWindowManager { get; private set; }
+    internal KeyboardBroadcastManager KeyboardBroadcastManager { get; private set; }
+    internal AutoLoginManager AutoLoginManager { get; private set; }
+    internal DisconnectRecoveryManager DisconnectRecoveryManager { get; private set; }
+    internal ServerBarProvider ServerBarProvider { get; private set; }
 
     // Remote Control
     internal RemoteControlServer? RemoteControlServer { get; private set; }
@@ -59,55 +64,47 @@ public class Plugin : IDalamudPlugin {
         };
     public string RemoteControlClientStatus => RemoteControlClient?.StatusMessage ?? "Stopped";
 
+    private readonly IDalamudPluginInterface _pluginInterface;
+    private readonly ServiceProvider _services;
+    private readonly PluginHost _host;
+
+    /// <summary>
+    /// Light setup only: loads the config and builds the service container without creating any service.
+    /// The services are created in <see cref="LoadAsync"/>.
+    /// </summary>
     public Plugin(IDalamudPluginInterface pluginInterface) {
+        _pluginInterface = pluginInterface;
         pluginInterface.Create<DalamudApi>();
         ZuneCommonServices.Initialize(pluginInterface);
         Chat.PrintPrefix = "[MoP]";
         Config = pluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
-        Config.Initialize(DalamudApi.PluginInterface);
+        Config.Initialize(pluginInterface);
         ThemeManager.Initialize(Config);
         Config.Migrate();
+
+        _services = new ServiceCollection()
+            .AddDalamudServices(pluginInterface)
+            .AddMasterOfPuppets(this)
+            .BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
+        _host = new PluginHost(_services);
+    }
+
+    public async Task LoadAsync(CancellationToken cancellationToken) {
         GameCameraManager.Initialize();
 
-        Windows = new WindowManager(Name, Config) {
-            DrawCondition = () => DalamudApi.PlayerState.IsLoaded,
-        };
-        RegisterWindows();
+        cancellationToken.ThrowIfCancellationRequested();
+        CreateServices();
 
-        var ipcTransport = IpcTransportFactory.CreateForHost("MasterOfPuppets.IPC", DalamudApi.PluginLog);
-        IpcProvider = new IpcProvider(this, ipcTransport);
-        ChatWatcher = new ChatWatcher(this);
-        // ChatLogMessageWatcher = new ChatLogMessageWatcher(this);
-        ItemMover = new ItemMover(this);
-        MacroManager = new MacroManager(this);
-        FormationManager = new FormationManager(this);
-        MacroHandler = new MacroHandler(this);
-        PluginCommandManager = new PluginCommandManager(this);
-        CompletionIndex = new CompletionIndex();
+        await _host.StartAsync(cancellationToken);
 
-        FollowPath = new FollowPath(this);
-        MovementManager = new MovementManager(FollowPath);
-        SimpleInputMovement = new SimpleInputMovement();
-        FormationTrackingSession = new FormationTrackingSession(this);
-        MultiboxManager = new MultiboxManager(this);
-        GameRenderManager = new GameRenderManager(this);
-        GameVfxManager = new GameVfxManager(this);
-        GameWindowManager = new GameWindowManager(this);
-        KeyboardBroadcastManager = new KeyboardBroadcastManager(this);
-        AutoLoginManager = new AutoLoginManager(this);
-        DisconnectRecoveryManager = new DisconnectRecoveryManager(this);
-        // load last
-        ServerBarProvider = new ServerBarProvider(this);
-
-        OnLanguageChange(DalamudApi.PluginInterface.UiLanguage);
-        DalamudApi.PluginInterface.LanguageChanged += OnLanguageChange;
+        OnLanguageChange(_pluginInterface.UiLanguage);
+        _pluginInterface.LanguageChanged += OnLanguageChange;
 
         DalamudApi.ClientState.Login += OnLogin;
         DalamudApi.ClientState.Logout += OnLogout;
-        DalamudApi.PluginInterface.UiBuilder.Draw += DrawUi;
-        DalamudApi.PluginInterface.UiBuilder.OpenConfigUi += ToggleSettingsUi;
-        DalamudApi.PluginInterface.UiBuilder.OpenMainUi += ToggleMainUi;
-        DalamudApi.Framework.Update += OnFrameworkUpdate;
+        _pluginInterface.UiBuilder.Draw += DrawUi;
+        _pluginInterface.UiBuilder.OpenConfigUi += ToggleSettingsUi;
+        _pluginInterface.UiBuilder.OpenMainUi += ToggleMainUi;
 
         if (Config.OpenOnStartup) {
             Windows.Open<MainWindow>(focus: false);
@@ -131,6 +128,42 @@ public class Plugin : IDalamudPlugin {
         }
     }
 
+    /// <summary>
+    /// Creates the services in the order their constructors expect: during the transition most of them
+    /// still read other services from this class (see <see cref="MopServiceCollectionExtensions.AddMasterOfPuppets"/>).
+    /// </summary>
+    private void CreateServices() {
+        FileDialogService = Resolve<FileDialogService>();
+        Windows = Resolve<WindowManager>();
+        RegisterWindows();
+
+        IpcProvider = Resolve<IpcProvider>();
+        ChatWatcher = Resolve<ChatWatcher>();
+        ItemMover = Resolve<ItemMover>();
+        MacroManager = Resolve<MacroManager>();
+        FormationManager = Resolve<FormationManager>();
+        MacroHandler = Resolve<MacroHandler>();
+        PluginCommandManager = Resolve<PluginCommandManager>();
+        CompletionIndex = Resolve<CompletionIndex>();
+
+        FollowPath = Resolve<FollowPath>();
+        MovementManager = Resolve<MovementManager>();
+        SimpleInputMovement = Resolve<SimpleInputMovement>();
+        FormationTrackingSession = Resolve<FormationTrackingSession>();
+        MultiboxManager = Resolve<MultiboxManager>();
+        GameRenderManager = Resolve<GameRenderManager>();
+        GameVfxManager = Resolve<GameVfxManager>();
+        GameWindowManager = Resolve<GameWindowManager>();
+        KeyboardBroadcastManager = Resolve<KeyboardBroadcastManager>();
+        AutoLoginManager = Resolve<AutoLoginManager>();
+        DisconnectRecoveryManager = Resolve<DisconnectRecoveryManager>();
+        // load last
+        ServerBarProvider = Resolve<ServerBarProvider>();
+        Resolve<GameDialogAutoAcceptTicker>();
+    }
+
+    private T Resolve<T>() where T : notnull => _services.GetRequiredService<T>();
+
     private void RegisterWindows() {
         Windows.Register(() => new MacroEditorWindow(this, Windows));
         Windows.Register(() => new MacroBatchEditorWindow(this));
@@ -146,25 +179,6 @@ public class Plugin : IDalamudPlugin {
         // overlays decide visibility in DrawConditions, so they must exist from the start
         Windows.Register(() => new AetheryteOverlayWindow(this), eager: true);
         Windows.Register(() => new HousingOverlayWindow(this), eager: true);
-    }
-
-    private void OnFrameworkUpdate(IFramework framework) {
-        if (!DalamudApi.ClientState.IsLoggedIn) { return; }
-
-        FollowPath.Update(framework);
-        MovementManager.Update();
-        FormationTrackingSession.Update();
-        KeyboardBroadcastManager.Update();
-        IpcProvider.UpdateCharacterDataHeartbeat();
-
-        if (Config.AutoAcceptPartyInvite || Config.AutoAcceptTeleport) {
-            var charConfig = Config.Characters.FirstOrDefault(c => c.Cid == DalamudApi.PlayerState.ContentId);
-            GameDialogManager.AutoAcceptUpdate(
-                Config.AutoAcceptPartyInvite && (charConfig?.AutoAcceptPartyInvite ?? true),
-                Config.AutoAcceptTeleport && (charConfig?.AutoAcceptTeleport ?? true),
-                Config.AutoAcceptPartyInviteOnlyFromCharacters,
-                Config.Characters);
-        }
     }
 
     private static void OnLanguageChange(string langCode) {
@@ -299,38 +313,34 @@ public class Plugin : IDalamudPlugin {
         RemoteControlClient = client;
     }
 
-    public void Dispose() {
-        DalamudApi.PluginInterface.UiBuilder.OpenConfigUi -= ToggleSettingsUi;
-        DalamudApi.PluginInterface.UiBuilder.OpenMainUi -= ToggleMainUi;
-        DalamudApi.PluginInterface.UiBuilder.Draw -= DrawUi;
+    public async ValueTask DisposeAsync() {
+        // Stop drawing, game events and ticking first, then the inbound sources (remote control, IPC)
+        // and running macros, so nothing calls into a service while the container disposes it.
+        _pluginInterface.UiBuilder.OpenConfigUi -= ToggleSettingsUi;
+        _pluginInterface.UiBuilder.OpenMainUi -= ToggleMainUi;
+        _pluginInterface.UiBuilder.Draw -= DrawUi;
         DalamudApi.ClientState.Logout -= OnLogout;
         DalamudApi.ClientState.Login -= OnLogin;
-        DalamudApi.PluginInterface.LanguageChanged -= OnLanguageChange;
+        _pluginInterface.LanguageChanged -= OnLanguageChange;
+        await _host.StopAsync();
         ChatLinks.RemoveAll();
-        DalamudApi.Framework.Update -= OnFrameworkUpdate;
-        GameCameraManager.Dispose();
-        IpcProvider.Dispose();
-        ChatWatcher.Dispose();
-        // ChatLogMessageWatcher.Dispose();
-        ItemMover.Dispose();
-        MacroHandler.Dispose();
-        PluginCommandManager.Dispose();
-        MovementManager.Dispose();
-        FollowPath.Dispose();
-        FormationTrackingSession.Stop();
-        SimpleInputMovement.Dispose();
-        KeyboardBroadcastManager.Dispose();
-        DisconnectRecoveryManager.Dispose();
-        AutoLoginManager.Dispose();
-        XivLauncherManager.Cancel();
-        GameWindowManager.Dispose();
-        GameRenderManager.Dispose();
-        GameVfxManager.Dispose();
-        ServerBarProvider.Dispose();
-        GameSettingsManager.Dispose();
+
         TunnelService?.Dispose();
         RemoteControlServer?.Dispose();
         RemoteControlClient?.Dispose();
-        Windows.Dispose();
+        IpcProvider?.Dispose();
+        MacroHandler?.Dispose();
+        FormationTrackingSession?.Stop();
+        GameCameraManager.Dispose();
+        XivLauncherManager.Cancel();
+
+        // Disposes every service it created, in reverse order of creation
+        try {
+            await _services.DisposeAsync();
+        } catch (Exception ex) {
+            DalamudApi.PluginLog.Error(ex, "Error when disposing services");
+        }
+
+        GameSettingsManager.Dispose();
     }
 }

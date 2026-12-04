@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Text;
 
+using Dalamud.Plugin.Services;
+
 using MasterOfPuppets.Util;
 
 namespace MasterOfPuppets;
@@ -12,7 +14,7 @@ namespace MasterOfPuppets;
 /// broadcasts each key-down / key-up transition to peers via IPC.
 /// Peers call <see cref="ForwardKey"/> to replay the event to their FFXIV window.
 /// </summary>
-public sealed class KeyboardBroadcastManager : IDisposable {
+public sealed class KeyboardBroadcastManager : IDisposable, IFrameworkTickable {
 
     // VK codes for keys that carry the "extended key" flag in lParam.
     private static readonly HashSet<int> ExtendedKeys = new() {
@@ -44,6 +46,11 @@ public sealed class KeyboardBroadcastManager : IDisposable {
 
     public void StartCapture() => IsCapturing = true;
     public void StopCapture() => IsCapturing = false;
+
+    public void Tick(IFramework framework) {
+        if (!DalamudApi.ClientState.IsLoggedIn) return;
+        Update();
+    }
 
     /// <summary>
     /// Called every framework-update tick. Polls keyboard state and broadcasts transitions.
