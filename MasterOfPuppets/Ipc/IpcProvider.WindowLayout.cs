@@ -6,7 +6,6 @@ using System.Runtime.InteropServices;
 namespace MasterOfPuppets.Ipc;
 
 internal partial class IpcProvider {
-
     // Apply Layout
 
     /// <summary>
@@ -44,48 +43,16 @@ internal partial class IpcProvider {
         BroadCast(IpcMessage.Create(IpcMessageType.ApplyWindowPlacements, data).Serialize(), includeSelf: true);
     }
 
-    [IpcHandle(IpcMessageType.ApplyWindowPlacements)]
-    private void HandleApplyWindowPlacements(IpcMessage message) {
-        if (message.StringData == null) return;
-        foreach (var entry in message.StringData) {
-            if (!WindowPlacement.TryParse(entry, out var p) || p.InstanceId != IpcMessage.LocalInstanceId) continue;
-            Plugin.GameWindowManager.MoveAndResizeWindow(p.X, p.Y, p.Width, p.Height);
-            DalamudApi.PluginLog.Debug($"[WindowLayout] Applied placement X={p.X} Y={p.Y} W={p.Width} H={p.Height}");
-            return;
-        }
-    }
-
 
     // Request Window Info (Capture From Screen)
 
     /// <summary>
     /// Asks all connected clients (including self) to report their current window size/position.
-    /// Responses arrive via <see cref="HandleWindowInfo"/>.
+    /// Responses arrive via <see cref="WindowLayoutIpcHandler"/>, which hands them to <see cref="RecordWindowInfo"/>.
     /// </summary>
     public void RequestWindowInfo() {
         DalamudApi.PluginLog.Debug("[WindowLayout] Requesting window infos...");
         BroadCast(IpcMessage.Create(IpcMessageType.RequestWindowInfo).Serialize(), includeSelf: true);
-    }
-
-    [IpcHandle(IpcMessageType.RequestWindowInfo)]
-    private void HandleRequestWindowInfo(IpcMessage _) {
-        DalamudApi.PluginLog.Debug("[WindowLayout] Received RequestWindowInfo, querying HWND...");
-
-        if (!Plugin.GameWindowManager.GetWindowVisualBounds(out var rect)) {
-            DalamudApi.PluginLog.Error("[WindowLayout] GetWindowRect failed.");
-            return;
-        }
-
-        var cid = DalamudApi.PlayerState.ContentId;
-        var payload = new WindowInfoPayload {
-            Cid = cid,
-            X = rect.Left,
-            Y = rect.Top,
-            Width = rect.Width,
-            Height = rect.Height,
-        };
-        DalamudApi.PluginLog.Debug($"[WindowLayout] Sending WindowInfo for {cid}: X={payload.X} Y={payload.Y} W={payload.Width} H={payload.Height}");
-        BroadCast(IpcMessage.Create(IpcMessageType.WindowInfo, payload).Serialize(), includeSelf: true);
     }
 
     // Pending captures waiting to be collected by the UI
@@ -101,19 +68,8 @@ internal partial class IpcProvider {
         RequestWindowInfo();
     }
 
-    /// <summary>Returns all collected window info payloads and ends the session.</summary>
-    public IReadOnlyList<WindowInfoPayload> EndCaptureWindowInfos() {
-        lock (_pendingWindowInfos) {
-            _collectingWindowInfos = false;
-            return [.. _pendingWindowInfos];
-        }
-    }
-
-    [IpcHandle(IpcMessageType.WindowInfo)]
-    private void HandleWindowInfo(IpcMessage message) {
-        if (message.Data == null || message.Data.Length == 0) return;
-        var payload = message.DataStruct<WindowInfoPayload>();
-        DalamudApi.PluginLog.Debug($"[WindowLayout] Received WindowInfo for {payload.Cid}");
+    /// <summary>Records a client's window info for the running capture; ignored when none is running.</summary>
+    internal void RecordWindowInfo(WindowInfoPayload payload) {
         lock (_pendingWindowInfos) {
             if (!_collectingWindowInfos) {
                 DalamudApi.PluginLog.Debug("[WindowLayout] Ignored WindowInfo (not collecting)");
@@ -122,6 +78,14 @@ internal partial class IpcProvider {
             // deduplicate by CID
             _pendingWindowInfos.RemoveAll(p => p.Cid == payload.Cid);
             _pendingWindowInfos.Add(payload);
+        }
+    }
+
+    /// <summary>Returns all collected window info payloads and ends the session.</summary>
+    public IReadOnlyList<WindowInfoPayload> EndCaptureWindowInfos() {
+        lock (_pendingWindowInfos) {
+            _collectingWindowInfos = false;
+            return [.. _pendingWindowInfos];
         }
     }
 }

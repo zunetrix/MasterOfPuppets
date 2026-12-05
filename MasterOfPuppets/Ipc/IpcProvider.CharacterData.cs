@@ -108,21 +108,6 @@ internal partial class IpcProvider {
         _lastAnnouncedContentId = 0;
     }
 
-    [IpcHandle(IpcMessageType.RequestCharacterData)]
-    private void HandleRequestCharacterData(IpcMessage message) {
-        DalamudApi.Framework.RunOnFrameworkThread(() => BroadcastCharacterData(IpcMessageType.CharacterData));
-    }
-
-    [IpcHandle(IpcMessageType.CharacterData)]
-    private void HandleCharacterData(IpcMessage message) {
-        PeerCharacterData[message.BroadcasterId] = ParseCharacterInfo(message) with { LastSeen = DateTime.UtcNow };
-    }
-
-    [IpcHandle(IpcMessageType.PeerDisconnected)]
-    private void HandlePeerDisconnected(IpcMessage message) {
-        PeerCharacterData.TryRemove((long)message.DataStruct<ulong>(), out _);
-    }
-
     private void PruneStaleCharacterData(DateTime now) {
         foreach (var pair in PeerCharacterData) {
             if (now - pair.Value.LastSeen > PeerRemoveMaxAge)

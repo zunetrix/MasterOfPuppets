@@ -1,10 +1,14 @@
 using System;
+using System.Collections.Generic;
 
 namespace MasterOfPuppets.Ipc;
 
 /// <summary>
-/// Coordinates all IPC handler partials. Transport-agnostic - depends only on
-/// <see cref="IpcBus{TMessage, TType}"/> which accepts any <see cref="IIpcTransport"/> implementation.
+/// Sends the IPC messages to the other clients (the partials, one per domain) and keeps what the requests
+/// collect from the peers (characters, instances, unlocked state, window captures). Transport-agnostic -
+/// depends only on <see cref="IpcBus{TMessage, TType}"/> which accepts any <see cref="IIpcTransport"/> implementation.
+/// Receiving is the <see cref="IIpcHandler"/>s' (<c>Ipc/Handlers</c>); they hand what they collect back to the
+/// partials' <c>internal</c> Record/Merge methods.
 /// </summary>
 internal partial class IpcProvider : IDisposable, IFrameworkTickable {
     private readonly IpcBus<IpcMessage, IpcMessageType> _bus;
@@ -14,8 +18,13 @@ internal partial class IpcProvider : IDisposable, IFrameworkTickable {
     public IpcProvider(Plugin plugin, IIpcTransport transport) {
         Plugin = plugin;
         _bus = new IpcBus<IpcMessage, IpcMessageType>(transport, DalamudApi.PluginLog);
-        _bus.RegisterHandlers(this);
     }
+
+    /// <summary>
+    /// Registers the handlers' <see cref="IpcHandleAttribute"/> methods. Called once, after the services are built:
+    /// a message received before then finds no handler and is dropped (logged).
+    /// </summary>
+    public void RegisterHandlers(IEnumerable<IIpcHandler> handlers) => _bus.RegisterHandlers(handlers);
 
     /// <summary>
     /// Enqueues a serialized <see cref="IpcMessage"/> for broadcast.

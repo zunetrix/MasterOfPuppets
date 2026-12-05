@@ -158,6 +158,8 @@ public sealed class Plugin : IAsyncDalamudPlugin {
         // load last
         ServerBarProvider = Resolve<ServerBarProvider>();
         Resolve<GameDialogAutoAcceptTicker>();
+        // After every service: the handlers apply messages to them
+        IpcProvider.RegisterHandlers(_services.GetServices<IIpcHandler>());
     }
 
     private T Resolve<T>() where T : notnull => _services.GetRequiredService<T>();

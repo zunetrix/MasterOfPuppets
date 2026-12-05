@@ -33,6 +33,28 @@ internal static class MopServiceCollectionExtensions {
         services.AddSingleton(sp => new IpcProvider(
             plugin,
             IpcTransportFactory.CreateForHost("MasterOfPuppets.IPC", sp.GetRequiredService<IPluginLog>())));
+        services.AddIpcHandler(_ => new ActionIpcHandler());
+        services.AddIpcHandler(sp => new CharacterDataIpcHandler(sp.GetRequiredService<IpcProvider>()));
+        services.AddIpcHandler(_ => new ConfigIpcHandler(plugin));
+        services.AddIpcHandler(_ => new FollowIpcHandler());
+        services.AddIpcHandler(_ => new FormationIpcHandler(plugin));
+        services.AddIpcHandler(_ => new GameExitIpcHandler());
+        services.AddIpcHandler(_ => new GameIpcHandler(plugin));
+        services.AddIpcHandler(_ => new GameSettingsIpcHandler(plugin));
+        services.AddIpcHandler(_ => new GearsetIpcHandler(plugin));
+        services.AddIpcHandler(sp => new InstancesIpcHandler(sp.GetRequiredService<IpcProvider>()));
+        services.AddIpcHandler(_ => new KeyboardIpcHandler(plugin));
+        services.AddIpcHandler(_ => new MacroIpcHandler(plugin));
+        services.AddIpcHandler(_ => new MovementIpcHandler(plugin));
+        services.AddIpcHandler(sp => new PartyIpcHandler(sp.GetRequiredService<IpcProvider>()));
+        services.AddIpcHandler(_ => new PluginsIpcHandler());
+        services.AddIpcHandler(_ => new RidePillionIpcHandler(plugin));
+        services.AddIpcHandler(_ => new TargetIpcHandler());
+        services.AddIpcHandler(_ => new TeleportIpcHandler(plugin));
+        services.AddIpcHandler(_ => new TextCommandIpcHandler());
+        services.AddIpcHandler(sp => new UnlockedStateIpcHandler(sp.GetRequiredService<IpcProvider>()));
+        services.AddIpcHandler(_ => new WindowIpcHandler(plugin));
+        services.AddIpcHandler(sp => new WindowLayoutIpcHandler(plugin, sp.GetRequiredService<IpcProvider>()));
         services.AddSingleton(_ => new ChatWatcher(plugin));
         services.AddSingleton(_ => new ItemMover(plugin));
         services.AddSingleton(_ => new MacroManager(plugin));
