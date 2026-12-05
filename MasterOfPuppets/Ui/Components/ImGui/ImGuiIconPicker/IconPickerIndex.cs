@@ -11,8 +11,6 @@ using Lumina.Excel;
 using Lumina.Excel.Sheets;
 using Lumina.Text.ReadOnly;
 
-using MasterOfPuppets.Extensions;
-
 using FFXIVAction = Lumina.Excel.Sheets.Action;
 
 namespace MasterOfPuppets.Util.ImGuiIconPicker;

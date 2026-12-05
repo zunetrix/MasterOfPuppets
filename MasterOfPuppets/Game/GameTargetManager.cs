@@ -4,9 +4,6 @@ using System.Numerics;
 
 using Dalamud.Game.ClientState.Objects.Types;
 
-using MasterOfPuppets.Extensions.Dalamud;
-using MasterOfPuppets.Util;
-
 using BattleChara = FFXIVClientStructs.FFXIV.Client.Game.Character.BattleChara;
 using ObjectKind = Dalamud.Game.ClientState.Objects.Enums.ObjectKind;
 

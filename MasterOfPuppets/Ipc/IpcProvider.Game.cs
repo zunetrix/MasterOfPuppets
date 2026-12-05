@@ -1,7 +1,6 @@
 using System.Numerics;
 
 using MasterOfPuppets.Camera;
-using MasterOfPuppets.Extensions;
 
 namespace MasterOfPuppets.Ipc;
 

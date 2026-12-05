@@ -3,7 +3,6 @@ using FFXIVClientStructs.FFXIV.Client.Game;
 namespace MasterOfPuppets;
 
 // https://github.com/Haselnussbomber/HaselTweaks/
-
 public record struct ItemLocation {
     public InventoryType Container { get; set; } = InventoryType.Invalid;
     public ushort Slot { get; set; } = 0;

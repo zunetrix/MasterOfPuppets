@@ -1,12 +1,10 @@
 using System;
 using System.Globalization;
-using System.Linq;
 using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
 
 using Dalamud.Plugin;
-using Dalamud.Plugin.Services;
 
 using MasterOfPuppets.Camera;
 using MasterOfPuppets.Debug;

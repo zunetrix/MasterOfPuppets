@@ -7,7 +7,6 @@ using System.Runtime.InteropServices;
 using FFXIVClientStructs.FFXIV.Client.System.Framework;
 
 using MasterOfPuppets.Ipc;
-using MasterOfPuppets.Util;
 using MasterOfPuppets.WindowLayouts;
 
 namespace MasterOfPuppets;

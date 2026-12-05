@@ -9,7 +9,6 @@ using Dalamud.Interface.ImGuiNotification;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
-using MasterOfPuppets.Extensions.Dalamud;
 using MasterOfPuppets.Resources;
 
 namespace MasterOfPuppets;

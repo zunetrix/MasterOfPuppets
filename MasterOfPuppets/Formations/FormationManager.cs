@@ -1,10 +1,7 @@
 using System;
 using System.IO;
-using System.Text;
 
 using Dalamud.Interface.ImGuiNotification;
-
-using MasterOfPuppets.Extensions;
 
 namespace MasterOfPuppets.Formations;
 

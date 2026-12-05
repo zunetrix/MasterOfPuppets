@@ -2,8 +2,6 @@ using System.Linq;
 
 using Dalamud.Bindings.ImGui;
 
-using MasterOfPuppets.Extensions.Dalamud;
-
 namespace MasterOfPuppets.Util.ImGuiExt;
 
 public static class ImGuiInputTextStateExt {

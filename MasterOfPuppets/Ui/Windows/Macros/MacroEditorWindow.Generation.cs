@@ -7,7 +7,6 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.ImGuiNotification;
 using Dalamud.Interface.Utility.Raii;
 
-using MasterOfPuppets.Extensions;
 using MasterOfPuppets.Formations;
 using MasterOfPuppets.Movement;
 

@@ -7,8 +7,6 @@ using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
 using MasterOfPuppets.Resources;
-using MasterOfPuppets.Extensions;
-using MasterOfPuppets.Extensions.Dalamud;
 
 namespace MasterOfPuppets;
 

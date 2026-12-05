@@ -7,8 +7,6 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Utility.Raii;
 
-using MasterOfPuppets.Extensions;
-
 namespace MasterOfPuppets.Debug;
 
 public sealed class FontAwesomeDebugWidget : Widget {

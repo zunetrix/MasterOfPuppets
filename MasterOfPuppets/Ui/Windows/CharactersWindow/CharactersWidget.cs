@@ -2,7 +2,6 @@ using System.Collections.Generic;
 
 using Dalamud.Interface.Utility.Raii;
 
-using MasterOfPuppets.Extensions;
 using MasterOfPuppets.Resources;
 
 namespace MasterOfPuppets;

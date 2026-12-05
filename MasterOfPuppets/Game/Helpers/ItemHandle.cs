@@ -8,7 +8,6 @@ using Lumina.Excel.Sheets;
 namespace MasterOfPuppets;
 
 // https://github.com/Haselnussbomber/HaselTweaks/
-
 public readonly record struct ItemHandle {
     public ItemHandle(uint itemId) {
         ItemId = itemId;

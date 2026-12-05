@@ -5,8 +5,6 @@ using System.Threading;
 
 using Dalamud.Game.ClientState.Objects.Types;
 
-using MasterOfPuppets.Util;
-
 namespace MasterOfPuppets;
 
 /// <summary>

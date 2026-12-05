@@ -10,9 +10,9 @@ using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 using Dalamud.Plugin;
 
+using MasterOfPuppets.Ipc;
 using MasterOfPuppets.Resources;
 using MasterOfPuppets.Util;
-using MasterOfPuppets.Ipc;
 
 namespace MasterOfPuppets;
 

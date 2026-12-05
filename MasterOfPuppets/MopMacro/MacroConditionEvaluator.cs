@@ -3,9 +3,10 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+
 using Dalamud.Game.ClientState.Conditions;
 using Dalamud.Game.ClientState.Objects.Enums;
-using MasterOfPuppets.Extensions;
+
 using MasterOfPuppets.Extensions.Dalamud;
 
 namespace MasterOfPuppets;

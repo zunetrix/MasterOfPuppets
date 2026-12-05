@@ -7,10 +7,10 @@ using Dalamud.Game.Text;
 using Dalamud.Game.Text.SeStringHandling;
 using Dalamud.Game.Text.SeStringHandling.Payloads;
 
+using Lumina.Text.ReadOnly;
+
 using MasterOfPuppets.Formations;
 using MasterOfPuppets.Util;
-
-using Lumina.Text.ReadOnly;
 
 namespace MasterOfPuppets;
 

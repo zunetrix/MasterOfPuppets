@@ -5,9 +5,6 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Utility.Raii;
 
-using MasterOfPuppets.RemoteControl;
-using MasterOfPuppets.Util;
-
 namespace MasterOfPuppets;
 
 public class RemoteControlSettingsWidget : Widget {

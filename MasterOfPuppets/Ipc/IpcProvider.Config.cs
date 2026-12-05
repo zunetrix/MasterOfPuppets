@@ -1,5 +1,3 @@
-using MasterOfPuppets.Extensions;
-
 namespace MasterOfPuppets.Ipc;
 
 internal partial class IpcProvider {

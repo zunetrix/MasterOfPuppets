@@ -8,8 +8,6 @@ using FFXIVClientStructs.FFXIV.Client.Game.UI;
 using FFXIVClientStructs.FFXIV.Client.UI.Agent;
 using FFXIVClientStructs.FFXIV.Client.UI.Info;
 
-using MasterOfPuppets.Util;
-
 namespace MasterOfPuppets;
 
 /// <summary>

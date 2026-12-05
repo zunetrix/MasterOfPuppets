@@ -3,8 +3,6 @@ using System.Threading;
 
 using FFXIVClientStructs.FFXIV.Client.UI.Agent;
 
-using MasterOfPuppets.Util;
-
 namespace MasterOfPuppets;
 
 /// <summary>

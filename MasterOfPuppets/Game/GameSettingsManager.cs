@@ -7,7 +7,6 @@ using Dalamud.Memory;
 
 using FFXIVClientStructs.FFXIV.Client.Graphics.Kernel;
 using FFXIVClientStructs.FFXIV.Client.System.Framework;
-using FFXIVClientStructs.FFXIV.Client.UI.Misc;
 using FFXIVClientStructs.FFXIV.Common.Configuration;
 
 // using CSConfigType = FFXIVClientStructs.FFXIV.Common.Configuration.ConfigType;

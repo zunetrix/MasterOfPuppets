@@ -8,7 +8,6 @@ using Dalamud.Game.ClientState.Objects.Enums;
 using Dalamud.Game.ClientState.Objects.Types;
 
 using MasterOfPuppets.Extensions.Dalamud;
-using MasterOfPuppets.Util;
 
 namespace MasterOfPuppets;
 

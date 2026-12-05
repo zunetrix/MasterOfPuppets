@@ -2,8 +2,6 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 
-using MasterOfPuppets.Extensions;
-
 namespace MasterOfPuppets.Ipc;
 
 internal partial class IpcProvider {

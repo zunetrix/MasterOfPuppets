@@ -3,7 +3,6 @@ using Dalamud.Interface;
 using Dalamud.Interface.Utility;
 
 using MasterOfPuppets.Resources;
-using MasterOfPuppets.Util;
 
 namespace MasterOfPuppets;
 

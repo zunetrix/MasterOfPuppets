@@ -9,8 +9,6 @@ using System.Threading.Tasks;
 
 using Dalamud.Interface.ImGuiNotification;
 
-using MasterOfPuppets.Util;
-
 namespace MasterOfPuppets;
 
 internal static class XivLauncherManager {

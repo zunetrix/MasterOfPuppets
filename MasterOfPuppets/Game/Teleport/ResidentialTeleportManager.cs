@@ -6,8 +6,6 @@ using Dalamud.Game.ClientState.Objects.Types;
 
 using Lumina.Excel.Sheets;
 
-using MasterOfPuppets.Util;
-
 namespace MasterOfPuppets;
 
 /// <summary>

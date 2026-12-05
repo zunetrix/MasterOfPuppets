@@ -6,10 +6,6 @@ using Dalamud.Interface.ImGuiNotification;
 
 using FFXIVClientStructs.FFXIV.Client.UI.Misc;
 
-using MasterOfPuppets.Extensions;
-
-using MasterOfPuppets.Util;
-
 using MasterOfPuppets.Ipc;
 
 namespace MasterOfPuppets.Debug;

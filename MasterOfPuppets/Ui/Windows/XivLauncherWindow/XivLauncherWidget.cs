@@ -8,9 +8,6 @@ using Dalamud.Interface;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
-using MasterOfPuppets.Extensions;
-using MasterOfPuppets.Util;
-
 namespace MasterOfPuppets;
 
 public partial class XivLauncherWidget : Widget {

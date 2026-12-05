@@ -5,8 +5,6 @@ using System.Text;
 
 using Dalamud.Plugin.Services;
 
-using MasterOfPuppets.Util;
-
 namespace MasterOfPuppets;
 
 /// <summary>

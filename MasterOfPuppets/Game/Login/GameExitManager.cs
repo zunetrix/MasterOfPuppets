@@ -4,7 +4,6 @@ using System.Diagnostics;
 // using FFXIVClientStructs.FFXIV.Client.System.Input;
 // using FFXIVClientStructs.FFXIV.Client.UI;
 
-using MasterOfPuppets.Util;
 
 namespace MasterOfPuppets;
 

@@ -2,11 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text;
 
 using Dalamud.Interface.ImGuiNotification;
-
-using MasterOfPuppets.Extensions;
 
 namespace MasterOfPuppets;
 

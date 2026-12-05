@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 
 using Dalamud.Game.ClientState.Objects.SubKinds;
+
 using MasterOfPuppets.Extensions.Dalamud;
 using MasterOfPuppets.Formations;
 
