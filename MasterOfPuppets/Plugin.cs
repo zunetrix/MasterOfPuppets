@@ -88,6 +88,22 @@ public sealed class Plugin : IAsyncDalamudPlugin {
     }
 
     public async Task LoadAsync(CancellationToken cancellationToken) {
+        try {
+            await LoadCoreAsync(cancellationToken);
+        } catch {
+            // Dalamud does not dispose a plugin whose load failed: release what was already created
+            // (hooks, the IPC transport), or it keeps running in the unloaded assembly context.
+            try {
+                await DisposeAsync();
+            } catch (Exception ex) {
+                DalamudApi.PluginLog.Error(ex, "Error when cleaning up after a failed load");
+            }
+
+            throw;
+        }
+    }
+
+    private async Task LoadCoreAsync(CancellationToken cancellationToken) {
         GameCameraManager.Initialize();
 
         cancellationToken.ThrowIfCancellationRequested();
@@ -313,7 +329,11 @@ public sealed class Plugin : IAsyncDalamudPlugin {
         RemoteControlClient = client;
     }
 
+    private int _disposed;
+
     public async ValueTask DisposeAsync() {
+        if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
+
         // Stop drawing, game events and ticking first, then the inbound sources (remote control, IPC)
         // and running macros, so nothing calls into a service while the container disposes it.
         _pluginInterface.UiBuilder.OpenConfigUi -= ToggleSettingsUi;
