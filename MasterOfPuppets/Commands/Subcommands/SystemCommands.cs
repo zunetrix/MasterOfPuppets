@@ -9,8 +9,16 @@ using MasterOfPuppets.Util;
 namespace MasterOfPuppets;
 
 /// <summary>/mop subcommands: Game settings, render/camera hacks, client, plugins and remote control.</summary>
-internal static class SystemCommands {
-    public static void Register(SubcommandRegistry r, Plugin plugin) {
+internal sealed class SystemCommands : ISubcommandGroup {
+    private readonly Plugin _plugin;
+
+    public SystemCommands(Plugin plugin) {
+        _plugin = plugin;
+    }
+
+    public void Register(SubcommandRegistry r) => Register(r, _plugin);
+
+    private static void Register(SubcommandRegistry r, Plugin plugin) {
         r.Add("keybroadcast", ctx => ctx.Switch(1, plugin.IpcProvider.EnableKeyboardBroadcast, plugin.IpcProvider.DisableKeyboardBroadcast, plugin.IpcProvider.ToggleKeyboardBroadcast))
             .Alias("kb")
             .Requires(1)

@@ -102,9 +102,10 @@ public class PluginCommandManager : IDisposable {
     /// <summary>"/mop &lt;subcommand&gt;" handlers and their help entries (Commands/Subcommands).</summary>
     public SubcommandRegistry Subcommands { get; }
 
-    public PluginCommandManager(Plugin plugin) {
+    /// <param name="groups">The "/mop" subcommand groups, in the order "help" lists them (their registration order).</param>
+    public PluginCommandManager(Plugin plugin, IEnumerable<ISubcommandGroup> groups) {
         Plugin = plugin;
-        Subcommands = BuildSubcommands(plugin);
+        Subcommands = BuildSubcommands(groups);
         MopCommandsHelper.SetSlashCommandDocs(Docs());
         RegisterAll();
     }
@@ -168,18 +169,12 @@ public class PluginCommandManager : IDisposable {
         Subcommands.Execute(parsedArgs);
     }
 
-    private static SubcommandRegistry BuildSubcommands(Plugin plugin) {
+    private static SubcommandRegistry BuildSubcommands(IEnumerable<ISubcommandGroup> groups) {
         var registry = new SubcommandRegistry("/mop") {
             Texts = { HelpHint = "{0} help <subcommand> for its usage. Full reference: Help page." },
         };
-        UiCommands.Register(registry, plugin);
-        MacroCommands.Register(registry, plugin);
-        TargetCommands.Register(registry, plugin);
-        PartyCommands.Register(registry, plugin);
-        MovementCommands.Register(registry, plugin);
-        GearCommands.Register(registry, plugin);
-        TravelCommands.Register(registry, plugin);
-        SystemCommands.Register(registry, plugin);
+        foreach (var group in groups)
+            group.Register(registry);
         registry.Build();
         return registry;
     }

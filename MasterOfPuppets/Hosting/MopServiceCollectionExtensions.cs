@@ -60,7 +60,16 @@ internal static class MopServiceCollectionExtensions {
         services.AddSingleton(_ => new MacroManager(plugin));
         services.AddSingleton(_ => new FormationManager(plugin));
         services.AddSingleton(_ => new MacroHandler(plugin));
-        services.AddSingleton(_ => new PluginCommandManager(plugin));
+        services.AddSingleton(sp => new PluginCommandManager(plugin, sp.GetServices<ISubcommandGroup>()));
+        // "/mop help" lists the groups in this order
+        services.AddSubcommandGroup(_ => new UiCommands(plugin));
+        services.AddSubcommandGroup(_ => new MacroCommands(plugin));
+        services.AddSubcommandGroup(_ => new TargetCommands(plugin));
+        services.AddSubcommandGroup(_ => new PartyCommands(plugin));
+        services.AddSubcommandGroup(_ => new MovementCommands(plugin));
+        services.AddSubcommandGroup(_ => new GearCommands(plugin));
+        services.AddSubcommandGroup(_ => new TravelCommands(plugin));
+        services.AddSubcommandGroup(_ => new SystemCommands(plugin));
         services.AddSingleton(_ => new CompletionIndex());
 
         // Movement and game

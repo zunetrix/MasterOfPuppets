@@ -6,8 +6,16 @@ using MasterOfPuppets.Movement;
 namespace MasterOfPuppets;
 
 /// <summary>/mop subcommands: Movement, facing, follow and formations.</summary>
-internal static class MovementCommands {
-    public static void Register(SubcommandRegistry r, Plugin plugin) {
+internal sealed class MovementCommands : ISubcommandGroup {
+    private readonly Plugin _plugin;
+
+    public MovementCommands(Plugin plugin) {
+        _plugin = plugin;
+    }
+
+    public void Register(SubcommandRegistry r) => Register(r, _plugin);
+
+    private static void Register(SubcommandRegistry r, Plugin plugin) {
         r.Add("follow", _ => plugin.IpcProvider.Follow(DalamudApi.PlayerState.EntityId))
             .Doc(new MopAction {
                 Category = MopActionCategory.PluginCommand,

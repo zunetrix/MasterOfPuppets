@@ -1,8 +1,16 @@
 namespace MasterOfPuppets;
 
 /// <summary>/mop subcommands: Party and duty.</summary>
-internal static class PartyCommands {
-    public static void Register(SubcommandRegistry r, Plugin plugin) {
+internal sealed class PartyCommands : ISubcommandGroup {
+    private readonly Plugin _plugin;
+
+    public PartyCommands(Plugin plugin) {
+        _plugin = plugin;
+    }
+
+    public void Register(SubcommandRegistry r) => Register(r, _plugin);
+
+    private static void Register(SubcommandRegistry r, Plugin plugin) {
         r.Add("ridepillion", _ => {
             if (plugin.Config.PreferredMultiRiderMountId == 0) {
                 DalamudApi.ShowNotification("No multi rider mount selected. Choose one in Settings > Multibox", Dalamud.Interface.ImGuiNotification.NotificationType.Warning, 5000);

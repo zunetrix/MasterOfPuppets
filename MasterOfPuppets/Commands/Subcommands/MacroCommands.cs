@@ -7,8 +7,16 @@ using MasterOfPuppets.Util;
 namespace MasterOfPuppets;
 
 /// <summary>/mop subcommands: Macro execution, variables and timing.</summary>
-internal static class MacroCommands {
-    public static void Register(SubcommandRegistry r, Plugin plugin) {
+internal sealed class MacroCommands : ISubcommandGroup {
+    private readonly Plugin _plugin;
+
+    public MacroCommands(Plugin plugin) {
+        _plugin = plugin;
+    }
+
+    public void Register(SubcommandRegistry r) => Register(r, _plugin);
+
+    private static void Register(SubcommandRegistry r, Plugin plugin) {
         r.Add("run", ctx => {
             var macroIndex = plugin.MacroManager.FindMacroIndex(ctx[1]);
             var inlineVars = ctx.Count > 2 ? ArgumentParser.ParseInlineVars(ctx[2]) : null;

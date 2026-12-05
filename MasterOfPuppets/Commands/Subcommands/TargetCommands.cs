@@ -1,8 +1,16 @@
 namespace MasterOfPuppets;
 
 /// <summary>/mop subcommands: Targeting and interaction.</summary>
-internal static class TargetCommands {
-    public static void Register(SubcommandRegistry r, Plugin plugin) {
+internal sealed class TargetCommands : ISubcommandGroup {
+    private readonly Plugin _plugin;
+
+    public TargetCommands(Plugin plugin) {
+        _plugin = plugin;
+    }
+
+    public void Register(SubcommandRegistry r) => Register(r, _plugin);
+
+    private static void Register(SubcommandRegistry r, Plugin plugin) {
         r.Add("target", ctx => GameTargetManager.TargetObject(ctx[1]))
             .Requires(1)
             .WithUsage("/mop target \"Name\"")

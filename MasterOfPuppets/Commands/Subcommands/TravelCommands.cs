@@ -1,8 +1,16 @@
 namespace MasterOfPuppets;
 
 /// <summary>/mop subcommands: Housing, estates, wards, worlds and aethernet.</summary>
-internal static class TravelCommands {
-    public static void Register(SubcommandRegistry r, Plugin plugin) {
+internal sealed class TravelCommands : ISubcommandGroup {
+    private readonly Plugin _plugin;
+
+    public TravelCommands(Plugin plugin) {
+        _plugin = plugin;
+    }
+
+    public void Register(SubcommandRegistry r) => Register(r, _plugin);
+
+    private static void Register(SubcommandRegistry r, Plugin plugin) {
         r.Add("enterhouse", _ => GameDoorManager.InteractWithNearestHouseEntrance(plugin))
             .Doc(new MopAction {
                 Category = MopActionCategory.PluginCommand,

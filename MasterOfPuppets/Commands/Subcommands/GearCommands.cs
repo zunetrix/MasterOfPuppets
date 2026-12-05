@@ -4,8 +4,16 @@ using System.Collections.Generic;
 namespace MasterOfPuppets;
 
 /// <summary>/mop subcommands: Gear sets, equipment and items.</summary>
-internal static class GearCommands {
-    public static void Register(SubcommandRegistry r, Plugin plugin) {
+internal sealed class GearCommands : ISubcommandGroup {
+    private readonly Plugin _plugin;
+
+    public GearCommands(Plugin plugin) {
+        _plugin = plugin;
+    }
+
+    public void Register(SubcommandRegistry r) => Register(r, _plugin);
+
+    private static void Register(SubcommandRegistry r, Plugin plugin) {
         r.Add("gs", ctx => {
             if (!ctx.TryInt(1, out var gearset) || gearset is <= 0 or > 100) {
                 ctx.Fail();
