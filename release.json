@@ -1,0 +1,13 @@
+{
+  "project": "MasterOfPuppets/MasterOfPuppets.csproj",
+  "channels": [
+    {
+      "name": "Release",
+      "tagSuffix": "",
+      "configuration": "Release",
+      "internalName": "MasterOfPuppets",
+      "title": "Master Of Puppets",
+      "prerelease": false
+    }
+  ]
+}

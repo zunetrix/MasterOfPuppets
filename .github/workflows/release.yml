@@ -1,0 +1,24 @@
+# Builds and publishes a release when a version tag is pushed (release.ps1 creates it).
+# Tag channels are in release.json; the work is done by the shared workflow in DalamudPlugins.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to build and publish (e.g. v1.15.0.176 or v1.15.0.176-alpha)
+        type: string
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    uses: zunetrix/DalamudPlugins/.github/workflows/plugin-release.yml@main
+    with:
+      tag: ${{ inputs.tag || github.ref_name }}
+    secrets:
+      PLUGINS_REPO_TOKEN: ${{ secrets.PLUGINS_REPO_TOKEN }}
