@@ -6,23 +6,22 @@ This document details configuration reloading, out-of-band live macro variable u
 
 ---
 
-## 1. Configuration Hot-Reload (`/mop reload` / `/mop loadconfig`)
+## 1. Configuration Hot-Reload (`/mop reloadconfig`)
 
 ### 1.1 Command Syntax
 ```text
-/mop reload
-/mop loadconfig
+/mop reloadconfig
 ```
 
 ### 1.2 Behavior & Implementation
 * **Disk Reload**: Reads `MasterOfPuppets.json` directly from the user's plugin configuration directory (`DalamudApi.PluginInterface.ConfigFile`).
 * **In-Memory Refresh**: Calls `Config.UpdateFromJson(json)` to refresh all character lists, formations, window layouts, and macros in the running plugin instance without requiring a game restart or plugin toggle.
-* **IPC Synchronization**: Automatically triggers `IpcProvider.SyncConfiguration()` to broadcast the refreshed configuration across all local multi-boxed client instances.
+* **IPC Synchronization**: Saves through `ConfigSync.Save()`, which calls `IpcProvider.BroadcastConfiguration()` to broadcast the refreshed configuration across all local multi-boxed client instances.
 * **User Feedback**: Displays an in-game success notification upon completion or an error alert if the JSON is malformed.
 
 ### 1.3 Relevant Files
-* `MasterOfPuppets/Commands/PluginCommandManager.cs`: Command parsing for `reload` and `loadconfig`.
-* `MasterOfPuppets/Plugin.cs`: `ReloadConfigFromDisk()` implementation and IPC broadcast.
+* `MasterOfPuppets/Commands/Subcommands/MacroCommands.cs`: the `reloadconfig` subcommand.
+* `MasterOfPuppets/Configuration/ConfigSync.cs`: `ReloadFromDisk()` implementation and IPC broadcast.
 
 ---
 
@@ -48,7 +47,7 @@ Furthermore, sending a command across ChatSync (`/cwl2 mopbr ...`) normally appe
 
 ### 2.3 Out-of-Band ChatSync Interception
 * `ChatWatcher.TryHandleImmediateMacroVariableUpdate` inspects incoming chat messages for `/mop setvar` before they enter the action queue.
-* Variable changes are applied directly to all active `MacroState` and `LoopState` execution contexts (`Plugin.MacroHandler.UpdateActiveMacroVariables`).
+* Variable changes are applied directly to all active `MacroState` and `LoopState` execution contexts (`MacroHandler.UpdateActiveMacroVariables`).
 * The update takes effect immediately when the next action in the loop resolves, without interrupting physical character movement or resetting macro loop counters.
 
 ### 2.4 Macro Editor UI Integration
