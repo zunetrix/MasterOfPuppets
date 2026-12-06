@@ -10,12 +10,17 @@ using Dalamud.Game.Text.SeStringHandling.Payloads;
 using Lumina.Text.ReadOnly;
 
 using MasterOfPuppets.Formations;
+using MasterOfPuppets.Ipc;
 using MasterOfPuppets.Util;
 
 namespace MasterOfPuppets;
 
 internal class ChatWatcher : IDisposable {
-    private Plugin Plugin { get; }
+    private readonly Configuration _config;
+    private readonly MacroManager _macroManager;
+    private readonly MacroHandler _macroHandler;
+    private readonly IpcProvider _ipcProvider;
+    private readonly FormationLocalMovementExecutor _formationExecutor;
     // private bool _isRegistered;
 
     public readonly HashSet<XivChatType> AllowedChatTypes = new()
@@ -45,11 +50,20 @@ internal class ChatWatcher : IDisposable {
 
     private readonly ChatCommandRouter _router;
 
-    public ChatWatcher(Plugin plugin) {
-        Plugin = plugin;
+    public ChatWatcher(
+        Configuration config,
+        MacroManager macroManager,
+        MacroHandler macroHandler,
+        IpcProvider ipcProvider,
+        FormationLocalMovementExecutor formationExecutor) {
+        _config = config;
+        _macroManager = macroManager;
+        _macroHandler = macroHandler;
+        _ipcProvider = ipcProvider;
+        _formationExecutor = formationExecutor;
         _router = new ChatCommandRouter(DalamudApi.ChatGui, DalamudApi.PluginLog) {
-            Enabled = () => Plugin.Config.UseChatSync,
-            ChannelFilter = type => AllowedChatTypes.Contains(type) && Plugin.Config.ListenedChatTypes.Contains(type),
+            Enabled = () => _config.UseChatSync,
+            ChannelFilter = type => AllowedChatTypes.Contains(type) && _config.ListenedChatTypes.Contains(type),
             SenderResolver = GetSenderName,
             SenderFilter = IsAllowedSender,
             Tokenizer = ArgumentParser.ParseChatArgs,
@@ -88,10 +102,10 @@ internal class ChatWatcher : IDisposable {
         }
 
         string macroNameOrIndex = args[0];
-        int macroIndex = Plugin.MacroManager.FindMacroIndex(macroNameOrIndex);
+        int macroIndex = _macroManager.FindMacroIndex(macroNameOrIndex);
         // Keep action templates and their variable context intact. Resolving to strings here
         // would freeze every variable and prevent later ChatSync updates from taking effect.
-        Plugin.MacroHandler.ExecuteMacro(macroIndex, inlineVars);
+        _macroHandler.ExecuteMacro(macroIndex, inlineVars);
     }
 
     public void SendChatStopMacroExecution() {
@@ -100,7 +114,7 @@ internal class ChatWatcher : IDisposable {
     }
 
     private void HandleStopMacroExecution(string[] args, string senderName) {
-        Plugin.IpcProvider.StopMacroExecution();
+        _ipcProvider.StopMacroExecution();
     }
 
     private void HandleBroadcastCommandExecution(string[] args, string senderName) {
@@ -112,7 +126,7 @@ internal class ChatWatcher : IDisposable {
         var textCommand = string.Join(" ", args);
         if (TryHandleImmediateMacroVariableUpdate(textCommand))
             return;
-        Plugin.MacroHandler.EnqueueMacroActions("#mopbr-inline-macro", actions: [textCommand], delayBetweenActions: 0);
+        _macroHandler.EnqueueMacroActions("#mopbr-inline-macro", actions: [textCommand], delayBetweenActions: 0);
     }
 
     private void HandleBroadcastNotMeCommandExecution(string[] args, string senderName) {
@@ -127,7 +141,7 @@ internal class ChatWatcher : IDisposable {
         var textCommand = string.Join(" ", args);
         if (TryHandleImmediateMacroVariableUpdate(textCommand))
             return;
-        Plugin.MacroHandler.EnqueueMacroActions("#mopbrn-inline-macro", actions: [textCommand], delayBetweenActions: 0);
+        _macroHandler.EnqueueMacroActions("#mopbrn-inline-macro", actions: [textCommand], delayBetweenActions: 0);
     }
 
     private void HandleBroadcastCharacterCommandExecution(string[] args, string senderName) {
@@ -143,7 +157,7 @@ internal class ChatWatcher : IDisposable {
 
         if (TryHandleImmediateMacroVariableUpdate(textCommand))
             return;
-        Plugin.MacroHandler.EnqueueMacroActions("#mopbrc-inline-macro", actions: [textCommand], delayBetweenActions: 0);
+        _macroHandler.EnqueueMacroActions("#mopbrc-inline-macro", actions: [textCommand], delayBetweenActions: 0);
     }
 
     private void HandleBroadcastGroupCommandExecution(string[] args, string senderName) {
@@ -154,14 +168,14 @@ internal class ChatWatcher : IDisposable {
 
         var groupName = args[0];
         var textCommand = string.Join(" ", args.Skip(1));
-        bool groupHasCid = Plugin.Config.CidsGroups.Any(group =>
+        bool groupHasCid = _config.CidsGroups.Any(group =>
             group.Name.Equals(groupName, StringComparison.InvariantCultureIgnoreCase) &&
             group.Cids.Contains(DalamudApi.PlayerState.ContentId)
         );
         if (!groupHasCid) return;
         if (TryHandleImmediateMacroVariableUpdate(textCommand))
             return;
-        Plugin.MacroHandler.EnqueueMacroActions("#mop-inline-macro-group", actions: [textCommand], delayBetweenActions: 0);
+        _macroHandler.EnqueueMacroActions("#mop-inline-macro-group", actions: [textCommand], delayBetweenActions: 0);
     }
 
     /// <summary>
@@ -191,7 +205,7 @@ internal class ChatWatcher : IDisposable {
             return true;
         }
 
-        int updated = Plugin.MacroHandler.UpdateActiveMacroVariables(variables);
+        int updated = _macroHandler.UpdateActiveMacroVariables(variables);
         DalamudApi.PluginLog.Debug($"[ChatSync] Updated {variables.Count} variable(s) on {updated} active macro queue(s)");
         return true;
     }
@@ -225,8 +239,7 @@ internal class ChatWatcher : IDisposable {
             : FormationAnchorReference.Named(senderName);
 
         _ = DalamudApi.Framework.RunOnFrameworkThread(() =>
-            FormationLocalMovementExecutor.ExecuteChatSyncedFormation(
-                Plugin,
+            _formationExecutor.ExecuteChatSyncedFormation(
                 args[0],
                 anchor.Anchor,
                 anchor.MovementMode,
@@ -240,10 +253,10 @@ internal class ChatWatcher : IDisposable {
     }
 
     private bool IsAllowedSender(string senderName) {
-        if (!Plugin.Config.UseChatCommandSenderWhitelist)
+        if (!_config.UseChatCommandSenderWhitelist)
             return true;
 
-        return Plugin.Config.ChatCommandSenderWhitelist.Any(allowed =>
+        return _config.ChatCommandSenderWhitelist.Any(allowed =>
             string.Equals(
                 FormationCharacterName.NormalizeWorldSeparator(allowed),
                 senderName,

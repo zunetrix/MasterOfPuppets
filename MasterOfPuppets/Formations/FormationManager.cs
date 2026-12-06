@@ -5,14 +5,11 @@ using Dalamud.Interface.ImGuiNotification;
 
 namespace MasterOfPuppets.Formations;
 
-internal sealed class FormationManager {
+[AutoConstruct]
+internal sealed partial class FormationManager {
     private readonly Configuration _config;
     private readonly ConfigSync _configSync;
 
-    public FormationManager(Configuration config, ConfigSync configSync) {
-        _config = config;
-        _configSync = configSync;
-    }
 
     public void BackupFormations() {
         try {

@@ -89,7 +89,7 @@ internal sealed class MovementCommands : ISubcommandGroup {
             .WithUsage("/mop moveinput \"X Y Z\"")
             .Doc(MopActionSubCategory.Movement, "Walks with simulated input to a position offset from yours.");
 
-        r.Add("stopmove", _ => plugin.StopAllMovementLocal())
+        r.Add("stopmove", _ => plugin.MovementControl.StopAllLocal())
             .Doc(new MopAction {
                 Category = MopActionCategory.PluginCommand,
                 SubCategory = MopActionSubCategory.Movement,

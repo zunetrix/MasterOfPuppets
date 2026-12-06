@@ -11,16 +11,16 @@ namespace MasterOfPuppets;
 
 public static class GearsetManager {
     // try move gearset items to armoury before equip
-    public static void ChangeGearset(Plugin plugin, int gearsetIndex) {
-        if (!MoveGearsetItemsToArmoury(plugin, gearsetIndex)) {
+    public static void ChangeGearset(ItemMover itemMover, int gearsetIndex) {
+        if (!MoveGearsetItemsToArmoury(itemMover, gearsetIndex)) {
             EquipGearset(gearsetIndex);
             return;
         }
 
-        plugin.ItemMover.ItemsMoved += () => EquipGearset(gearsetIndex);
+        itemMover.ItemsMoved += () => EquipGearset(gearsetIndex);
     }
 
-    public static unsafe void MoveGearsetsToArmoury(Plugin plugin, IReadOnlyList<int> gearsetIndices) {
+    public static unsafe void MoveGearsetsToArmoury(ItemMover itemMover, IReadOnlyList<int> gearsetIndices) {
         var rapture = RaptureGearsetModule.Instance();
 
         // Track source descriptors already scheduled so shared items are only moved once
@@ -58,13 +58,13 @@ public static class GearsetManager {
                 // Skip if this physical item was already scheduled by an earlier gearset
                 if (!scheduledSources.Add(src.Value)) continue;
 
-                plugin.ItemMover.Enqueue(src.Value, armouryType, targetSlot);
+                itemMover.Enqueue(src.Value, armouryType, targetSlot);
             }
         }
     }
 
     // swap gearset items between inventory -> amoury
-    public static unsafe void SwapGearsets(Plugin plugin, int inventoryGearsetIndex, int armouryGearsetIndex) {
+    public static unsafe void SwapGearsets(ItemMover itemMover, int inventoryGearsetIndex, int armouryGearsetIndex) {
         var rapture = RaptureGearsetModule.Instance();
         if (!rapture->IsValidGearset(inventoryGearsetIndex) ||
             !rapture->IsValidGearset(armouryGearsetIndex))
@@ -98,7 +98,7 @@ public static class GearsetManager {
             var targetSlot = armItemInArmoury?.Slot ?? InventoryHelper.FindFirstEmptyArmourySlot(armouryType)?.Slot;
             if (targetSlot == null) continue;
 
-            plugin.ItemMover.Enqueue(invSrc.Value, armouryType, targetSlot.Value);
+            itemMover.Enqueue(invSrc.Value, armouryType, targetSlot.Value);
         }
     }
 
@@ -128,7 +128,7 @@ public static class GearsetManager {
     }
 
     public static unsafe bool MoveGearsetItemsToArmoury(
-        Plugin plugin,
+        ItemMover itemMover,
         int gearsetIndex,
         bool ignoreWeapons = false,
         bool ignoreAccessories = false,
@@ -159,7 +159,7 @@ public static class GearsetManager {
             if (armouryType == default)
                 continue;
 
-            plugin.ItemMover.Enqueue(inventoryItem.Value, armouryType);
+            itemMover.Enqueue(inventoryItem.Value, armouryType);
             any = true;
         }
 
@@ -167,7 +167,7 @@ public static class GearsetManager {
     }
 
     public static unsafe bool MoveGearsetItemsToInventory(
-        Plugin plugin,
+        ItemMover itemMover,
         int gearsetIndex,
         bool ignoreWeapons = false,
         bool ignoreAccessories = false,
@@ -210,7 +210,7 @@ public static class GearsetManager {
                 break;
             }
 
-            plugin.ItemMover.Enqueue(armourySrc.Value, InventoryType.Inventory1);
+            itemMover.Enqueue(armourySrc.Value, InventoryType.Inventory1);
             enqueuedCount++;
         }
 
@@ -243,7 +243,7 @@ public static class GearsetManager {
     ];
 
     /// <summary>Equips a single item by name or item id, searching the armoury chest then inventory bags.</summary>
-    public static unsafe bool EquipItem(Plugin plugin, string itemNameOrId) {
+    public static unsafe bool EquipItem(ItemMover itemMover, string itemNameOrId) {
         var item = uint.TryParse(itemNameOrId, out var itemId)
             ? ItemHelper.GetItem(itemId % 1_000_000u)
             : ItemHelper.GetItem(itemNameOrId);
@@ -289,7 +289,7 @@ public static class GearsetManager {
             }
         }
 
-        plugin.ItemMover.Enqueue(src.Value, InventoryType.EquippedItems, targetSlot);
+        itemMover.Enqueue(src.Value, InventoryType.EquippedItems, targetSlot);
         return true;
     }
 
@@ -297,7 +297,7 @@ public static class GearsetManager {
     /// Equips the exact gearset item copy (matching materia/dyes/glamour) from armoury or inventory
     /// into its gearset slot. GearsetItemIndex values match the EquippedItems container slots.
     /// </summary>
-    public static unsafe bool EquipGearsetItem(Plugin plugin, RaptureGearsetModule.GearsetItem item, RaptureGearsetModule.GearsetItemIndex slotIndex) {
+    public static unsafe bool EquipGearsetItem(ItemMover itemMover, RaptureGearsetModule.GearsetItem item, RaptureGearsetModule.GearsetItemIndex slotIndex) {
         if (item.ItemId == 0 || slotIndex == RaptureGearsetModule.GearsetItemIndex.Belt)
             return false;
 
@@ -312,7 +312,7 @@ public static class GearsetManager {
             return false;
         }
 
-        plugin.ItemMover.Enqueue(src.Value, InventoryType.EquippedItems, (int)slotIndex);
+        itemMover.Enqueue(src.Value, InventoryType.EquippedItems, (int)slotIndex);
         return true;
     }
 
@@ -320,7 +320,7 @@ public static class GearsetManager {
     /// Moves every equipped item to the armoury chest except Main Hand, Off Hand and Soul Crystal.
     /// Moves are queued in ItemMover and executed one at a time (each waits for the previous to be confirmed).
     /// </summary>
-    public static unsafe bool UnequipAll(Plugin plugin) {
+    public static unsafe bool UnequipAll(ItemMover itemMover) {
         var equipped = InventoryManager.Instance()->GetInventoryContainer(InventoryType.EquippedItems);
         if (equipped == null) return false;
 
@@ -338,10 +338,10 @@ public static class GearsetManager {
                 continue;
 
             var src = new InventoryDescriptor(InventoryType.EquippedItems, i);
-            if (plugin.ItemMover.ItemsToMove.Any(m => m.from.Type == src.Type && m.from.Slot == src.Slot))
+            if (itemMover.ItemsToMove.Any(m => m.from.Type == src.Type && m.from.Slot == src.Slot))
                 continue;
 
-            plugin.ItemMover.Enqueue(src, armouryType);
+            itemMover.Enqueue(src, armouryType);
             any = true;
         }
 

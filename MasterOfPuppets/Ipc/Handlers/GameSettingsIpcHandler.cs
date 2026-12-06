@@ -4,12 +4,9 @@ using System.Linq;
 namespace MasterOfPuppets.Ipc;
 
 /// <summary>Applies the game settings messages.</summary>
-internal sealed class GameSettingsIpcHandler : IIpcHandler {
-    private readonly Plugin _plugin;
-
-    public GameSettingsIpcHandler(Plugin plugin) {
-        _plugin = plugin;
-    }
+[AutoConstruct]
+internal sealed partial class GameSettingsIpcHandler : IIpcHandler {
+    private readonly Configuration _config;
 
     [IpcHandle(IpcMessageType.SetGameSettingsObjectQuantity)]
     private void HandleSetGameSettingsObjectQuantity(IpcMessage message) {
@@ -30,9 +27,9 @@ internal sealed class GameSettingsIpcHandler : IIpcHandler {
     [IpcHandle(IpcMessageType.ApplyGameSettingsProfile)]
     private void HandleApplyGameSettingsProfile(IpcMessage message) {
         var profileName = message.StringData?.FirstOrDefault() ?? string.Empty;
-        var profile = _plugin.Config.GameSettingsProfiles.FirstOrDefault(p => string.Equals(p.Name, profileName, StringComparison.OrdinalIgnoreCase));
+        var profile = _config.GameSettingsProfiles.FirstOrDefault(p => string.Equals(p.Name, profileName, StringComparison.OrdinalIgnoreCase));
         if (profile != null) {
-            GameSettingsManager.ApplyProfile(profile, _plugin.Config.GameSettingsProfileKeys);
+            GameSettingsManager.ApplyProfile(profile, _config.GameSettingsProfileKeys);
         } else {
             DalamudApi.PluginLog.Warning($"Could not find Game Settings Profile to apply: {profileName}");
         }

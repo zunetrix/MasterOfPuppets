@@ -3,21 +3,19 @@ using MasterOfPuppets.Movement;
 namespace MasterOfPuppets.Ipc;
 
 /// <summary>Applies the movement messages.</summary>
-internal sealed class MovementIpcHandler : IIpcHandler {
-    private readonly Plugin _plugin;
-
-    public MovementIpcHandler(Plugin plugin) {
-        _plugin = plugin;
-    }
+[AutoConstruct]
+internal sealed partial class MovementIpcHandler : IIpcHandler {
+    private readonly MovementManager _movementManager;
+    private readonly MovementControl _movementControl;
 
     [IpcHandle(IpcMessageType.ExecuteMoveToMyTarget)]
     private void HandleExecuteMoveToMyTarget(IpcMessage message) {
-        _plugin.MovementManager.MoveTo(message.DataStruct<ulong>());
+        _movementManager.MoveTo(message.DataStruct<ulong>());
     }
 
     [IpcHandle(IpcMessageType.ExecuteStackOnMe)]
     private void HandleExecuteStackOnMe(IpcMessage message) {
-        _plugin.MovementManager.MoveTo(message.DataStruct<ulong>());
+        _movementManager.MoveTo(message.DataStruct<ulong>());
     }
 
     [IpcHandle(IpcMessageType.ExecuteToggleWalking)]
@@ -27,6 +25,6 @@ internal sealed class MovementIpcHandler : IIpcHandler {
 
     [IpcHandle(IpcMessageType.StopMovement)]
     private void HandleStopMovement(IpcMessage message) {
-        _plugin.StopAllMovementLocal();
+        _movementControl.StopAllLocal();
     }
 }

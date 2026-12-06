@@ -11,7 +11,7 @@ internal partial class IpcProvider {
     /// </summary>
     public void ExecutePluginCommandStaggered(string command, int delayMs) {
         var selfCid = DalamudApi.PlayerState.ContentId;
-        var characterOrder = Plugin.Config.Characters.Select(c => c.Cid).ToList();
+        var characterOrder = _config.Characters.Select(c => c.Cid).ToList();
 
         var peerOrder = GetOnlinePeers()
             .Select(p => p.ContentId)

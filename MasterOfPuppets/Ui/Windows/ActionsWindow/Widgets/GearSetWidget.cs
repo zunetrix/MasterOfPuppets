@@ -226,7 +226,7 @@ public unsafe partial class GearSetWidget : Widget {
                     if (unequipBc) {
                         Plugin.IpcProvider.ExecuteTextCommand("/mop unequipall");
                     } else {
-                        GearsetManager.UnequipAll(Plugin);
+                        GearsetManager.UnequipAll(Plugin.ItemMover);
                     }
                 };
             }
@@ -701,7 +701,7 @@ public unsafe partial class GearSetWidget : Widget {
                     if (isBroadcast) {
                         Plugin.IpcProvider.ChangeGearset(gsIdx);
                     } else {
-                        GearsetManager.ChangeGearset(Plugin, gsIdx);
+                        GearsetManager.ChangeGearset(Plugin.ItemMover, gsIdx);
                     }
                 };
             }
@@ -719,7 +719,7 @@ public unsafe partial class GearSetWidget : Widget {
                     if (isBroadcast) {
                         Plugin.IpcProvider.MoveGearsetToArmoury(gsIdx, _moveIgnoreWeapons, _moveIgnoreAccessories, _moveIgnoreSoulCrystal);
                     } else {
-                        GearsetManager.MoveGearsetItemsToArmoury(Plugin, gsIdx, _moveIgnoreWeapons, _moveIgnoreAccessories, _moveIgnoreSoulCrystal);
+                        GearsetManager.MoveGearsetItemsToArmoury(Plugin.ItemMover, gsIdx, _moveIgnoreWeapons, _moveIgnoreAccessories, _moveIgnoreSoulCrystal);
                     }
                 };
             }
@@ -737,7 +737,7 @@ public unsafe partial class GearSetWidget : Widget {
                     if (isBroadcast) {
                         Plugin.IpcProvider.MoveGearsetToInventory(gsIdx, _moveIgnoreWeapons, _moveIgnoreAccessories, _moveIgnoreSoulCrystal);
                     } else {
-                        GearsetManager.MoveGearsetItemsToInventory(Plugin, gsIdx, _moveIgnoreWeapons, _moveIgnoreAccessories, _moveIgnoreSoulCrystal);
+                        GearsetManager.MoveGearsetItemsToInventory(Plugin.ItemMover, gsIdx, _moveIgnoreWeapons, _moveIgnoreAccessories, _moveIgnoreSoulCrystal);
                     }
                 };
             }
@@ -906,7 +906,7 @@ public unsafe partial class GearSetWidget : Widget {
                     if (isBc) {
                         Plugin.IpcProvider.ExecuteTextCommand($"/mop equip {rawItemId}");
                     } else {
-                        GearsetManager.EquipGearsetItem(Plugin, capturedSlotItem, capturedSlot);
+                        GearsetManager.EquipGearsetItem(Plugin.ItemMover, capturedSlotItem, capturedSlot);
                     }
                 };
             }
@@ -1208,11 +1208,11 @@ public unsafe partial class GearSetWidget : Widget {
     }
 
     private void MoveGearsetInventoryItemsToArmoury(int gearsetIndex) {
-        GearsetManager.MoveGearsetItemsToArmoury(Plugin, gearsetIndex, _moveIgnoreWeapons, _moveIgnoreAccessories, _moveIgnoreSoulCrystal);
+        GearsetManager.MoveGearsetItemsToArmoury(Plugin.ItemMover, gearsetIndex, _moveIgnoreWeapons, _moveIgnoreAccessories, _moveIgnoreSoulCrystal);
     }
 
     private void MoveGearsetArmouryItemsToInventory(int gearsetIndex) {
-        GearsetManager.MoveGearsetItemsToInventory(Plugin, gearsetIndex, _moveIgnoreWeapons, _moveIgnoreAccessories, _moveIgnoreSoulCrystal);
+        GearsetManager.MoveGearsetItemsToInventory(Plugin.ItemMover, gearsetIndex, _moveIgnoreWeapons, _moveIgnoreAccessories, _moveIgnoreSoulCrystal);
     }
 
     // Empty Slot Placeholder

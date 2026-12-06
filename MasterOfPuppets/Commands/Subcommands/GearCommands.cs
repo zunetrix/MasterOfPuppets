@@ -19,7 +19,7 @@ internal sealed class GearCommands : ISubcommandGroup {
                 ctx.Fail();
                 return;
             }
-            GearsetManager.ChangeGearset(plugin, gearset - 1);
+            GearsetManager.ChangeGearset(plugin.ItemMover, gearset - 1);
         })
             .Requires(1)
             .WithUsage("/mop gs <1-100>")
@@ -52,7 +52,7 @@ internal sealed class GearCommands : ISubcommandGroup {
                 ctx.Error("Invalid gearset numbers (1-100)");
                 return;
             }
-            GearsetManager.MoveGearsetsToArmoury(plugin, indices);
+            GearsetManager.MoveGearsetsToArmoury(plugin.ItemMover, indices);
         })
             .Requires(1)
             .Doc(new MopAction {
@@ -83,13 +83,13 @@ internal sealed class GearCommands : ISubcommandGroup {
                 ctx.Error("Invalid gearset numbers. Expected values between 1 and 100");
                 return;
             }
-            GearsetManager.SwapGearsets(plugin, first - 1, second - 1);
+            GearsetManager.SwapGearsets(plugin.ItemMover, first - 1, second - 1);
         })
             .Requires(1)
             .WithUsage("/mop swapgearsets <gearset1,gearset2>")
             .Doc(MopActionSubCategory.None, "Swaps the positions of two gear sets (1-100).");
 
-        r.Add("equip", ctx => GearsetManager.EquipItem(plugin, ctx.Rest(1)))
+        r.Add("equip", ctx => GearsetManager.EquipItem(plugin.ItemMover, ctx.Rest(1)))
             .Requires(1)
             .Doc(new MopAction {
                 Category = MopActionCategory.PluginCommand,
@@ -110,7 +110,7 @@ internal sealed class GearCommands : ISubcommandGroup {
                 """
             });
 
-        r.Add("unequipall", _ => GearsetManager.UnequipAll(plugin))
+        r.Add("unequipall", _ => GearsetManager.UnequipAll(plugin.ItemMover))
             .Doc(new MopAction {
                 Category = MopActionCategory.PluginCommand,
                 TextCommand = "/mop unequipall",

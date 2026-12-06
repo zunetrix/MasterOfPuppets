@@ -2,28 +2,8 @@ using System;
 namespace MasterOfPuppets.Ipc;
 
 internal partial class IpcProvider {
-    public void EnableKeyboardBroadcast() => SetKeyboardBroadcast(true);
-    public void DisableKeyboardBroadcast() => SetKeyboardBroadcast(false);
-
-    /// <summary>
-    /// Toggles keyboard capture on this client and notifies peers to start/stop receiving.
-    /// When capturing: master polls keys and broadcasts each transition via <see cref="KeyboardInput"/>.
-    /// When peers receive <see cref="IpcMessageType.KeyboardBroadcastToggle"/>, they enable/disable
-    /// forwarding keys to their own FFXIV window.
-    /// </summary>
-    public void ToggleKeyboardBroadcast() => SetKeyboardBroadcast(!Plugin.KeyboardBroadcastManager.IsCapturing);
-
-    private void SetKeyboardBroadcast(bool enable) {
-        if (enable) {
-            Plugin.KeyboardBroadcastManager.StartCapture();
-            DalamudApi.ChatGui.Print("", "MOP: Key Broadcast ON", Style.Colors.SeGreen);
-        } else {
-            Plugin.KeyboardBroadcastManager.StopCapture();
-            DalamudApi.ChatGui.Print("", "MOP: Key Broadcast OFF", Style.Colors.SeRed);
-        }
-
-        Plugin.ServerBarProvider.Update();
-
+    /// <summary>Tells the peers to start or stop receiving keys. Use <see cref="KeyboardBroadcastManager.ToggleBroadcast"/>.</summary>
+    public void BroadcastKeyboardToggle(bool enable) {
         var payload = new byte[] { enable ? (byte)1 : (byte)0 };
         BroadCast(IpcMessage.Create(IpcMessageType.KeyboardBroadcastToggle, payload).Serialize());
     }

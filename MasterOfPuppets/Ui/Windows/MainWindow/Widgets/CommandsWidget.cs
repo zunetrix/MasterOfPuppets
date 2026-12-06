@@ -64,7 +64,7 @@ public sealed class CommandsWidget : Widget {
         ImGui.Spacing();
 
         CmdGrid.ToggleSection("TOGGLES", [
-            new(FontAwesomeIcon.Keyboard, "Key Broadcast", "/mop keybroadcast on", "/mop keybroadcast off", () => Plugin.IpcProvider.EnableKeyboardBroadcast(), () => Plugin.IpcProvider.DisableKeyboardBroadcast()),
+            new(FontAwesomeIcon.Keyboard, "Key Broadcast", "/mop keybroadcast on", "/mop keybroadcast off", () => Plugin.KeyboardBroadcastManager.EnableBroadcast(), () => Plugin.KeyboardBroadcastManager.DisableBroadcast()),
             new(FontAwesomeIcon.Desktop,  "RenderHack",    "/mop renderhack on",   "/mop renderhack off",   () => Plugin.IpcProvider.EnableRenderHack(),        () => Plugin.IpcProvider.DisableRenderHack()),
             new(FontAwesomeIcon.Magic,    "VfxHack",       "/mop vfxhack on",      "/mop vfxhack off",      () => Plugin.IpcProvider.EnableVfxHack(),           () => Plugin.IpcProvider.DisableVfxHack()),
             new(FontAwesomeIcon.Tv,       "CamHack",       "/mop camhack on",      "/mop camhack off",      () => Plugin.IpcProvider.EnableCamHack(),           () => Plugin.IpcProvider.DisableCamHack()),
@@ -91,7 +91,7 @@ public sealed class CommandsWidget : Widget {
         CmdGrid.Grid("##cmdstopbar", cols, btnW, [
             new(FontAwesomeIcon.Stop,       "Stop All",      "Stops Macro + Movement\n/mop stop", Style.Components.ButtonDangerNormal, () => Plugin.IpcProvider.StopAllExecution()),
             new(FontAwesomeIcon.StopCircle, "Stop Macro",    "/mop stopmacro",                    Style.Components.ButtonDangerNormal, () => Plugin.IpcProvider.StopMacroExecution()),
-            new(FontAwesomeIcon.Ban,        "Stop Movement", "/mop stopmove",                     Style.Components.ButtonDangerNormal, () => Plugin.IpcProvider.StopMovement()),
+            new(FontAwesomeIcon.Ban,        "Stop Movement", "/mop stopmove",                     Style.Components.ButtonDangerNormal, () => Plugin.MovementControl.StopAll()),
             new(FontAwesomeIcon.HandPaper,  "Stop Follow",   "/mop stopfollow",                   Style.Components.ButtonDangerNormal, () => Plugin.IpcProvider.StopFollow()),
         ]);
     }

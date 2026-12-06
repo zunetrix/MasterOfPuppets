@@ -13,10 +13,10 @@ namespace MasterOfPuppets.Ipc;
 internal partial class IpcProvider : IDisposable, IFrameworkTickable {
     private readonly IpcBus<IpcMessage, IpcMessageType> _bus;
 
-    private Plugin Plugin { get; }
+    private readonly Configuration _config;
 
-    public IpcProvider(Plugin plugin, IIpcTransport transport) {
-        Plugin = plugin;
+    public IpcProvider(Configuration config, IIpcTransport transport) {
+        _config = config;
         _bus = new IpcBus<IpcMessage, IpcMessageType>(transport, DalamudApi.PluginLog);
     }
 
@@ -31,7 +31,7 @@ internal partial class IpcProvider : IDisposable, IFrameworkTickable {
     /// No-ops when sync is disabled or the transport is unavailable.
     /// </summary>
     public void BroadCast(byte[] serialized, bool includeSelf = false) {
-        if (!Plugin.Config.SyncClients) return;
+        if (!_config.SyncClients) return;
         _bus.Broadcast(serialized, includeSelf);
     }
 

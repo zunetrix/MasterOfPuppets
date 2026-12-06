@@ -3,15 +3,15 @@ using System.Threading.Tasks;
 
 namespace MasterOfPuppets;
 
-internal class MultiboxManager {
+[AutoConstruct]
+internal partial class MultiboxManager {
     /// <summary>Name fragment of the mutex the game creates to block a second client.</summary>
     private const string GameMutexName = "6AA83AB5-BAC4-4a36-9F66-A309770760CB_ffxiv_game0";
 
     private readonly Configuration _config;
 
-    public MultiboxManager(Configuration config) {
-        _config = config;
-
+    [AutoPostConstruct]
+    private void Initialize() {
         if (_config.MultiboxEnabled)
             RemoveMutexes();
     }

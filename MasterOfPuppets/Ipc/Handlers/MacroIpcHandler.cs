@@ -1,17 +1,17 @@
 using System;
 using System.Linq;
 
+using MasterOfPuppets.Movement;
 using MasterOfPuppets.Util;
 
 namespace MasterOfPuppets.Ipc;
 
 /// <summary>Applies the macro messages: running, queueing and stopping macros and their variables.</summary>
-internal sealed class MacroIpcHandler : IIpcHandler {
-    private readonly Plugin _plugin;
-
-    public MacroIpcHandler(Plugin plugin) {
-        _plugin = plugin;
-    }
+[AutoConstruct]
+internal sealed partial class MacroIpcHandler : IIpcHandler {
+    private readonly MacroHandler _macroHandler;
+    private readonly Configuration _config;
+    private readonly MovementControl _movementControl;
 
     [IpcHandle(IpcMessageType.UpdateMacroVariables)]
     private void HandleUpdateMacroVariables(IpcMessage message) {
@@ -20,7 +20,7 @@ internal sealed class MacroIpcHandler : IIpcHandler {
 
         var variables = ArgumentParser.ParseInlineVars(message.StringData[0]);
         if (variables.Count > 0)
-            _plugin.MacroHandler.UpdateActiveMacroVariables(variables);
+            _macroHandler.UpdateActiveMacroVariables(variables);
     }
 
     [IpcHandle(IpcMessageType.RunMacro)]
@@ -30,12 +30,12 @@ internal sealed class MacroIpcHandler : IIpcHandler {
         var inlineVars = message.StringData.Length > 1
             ? ArgumentParser.ParseInlineVars(message.StringData[1])
             : null;
-        _plugin.MacroHandler.ExecuteMacro(macroIndex, inlineVars);
+        _macroHandler.ExecuteMacro(macroIndex, inlineVars);
     }
 
     [IpcHandle(IpcMessageType.EnqueueMacroActions)]
     private void HandleEnqueueMacroActions(IpcMessage message) {
-        _plugin.MacroHandler.EnqueueMacroActions("#mop-inline-macro", actions: [message.StringData[0]], delayBetweenActions: 0);
+        _macroHandler.EnqueueMacroActions("#mop-inline-macro", actions: [message.StringData[0]], delayBetweenActions: 0);
     }
 
     [IpcHandle(IpcMessageType.EnqueueCharacterMacroActions)]
@@ -46,7 +46,7 @@ internal sealed class MacroIpcHandler : IIpcHandler {
         DalamudApi.Framework.RunOnTick(() => {
             var localPlayerName = $"{DalamudApi.PlayerState.CharacterName}@{DalamudApi.PlayerState.HomeWorld.Value.Name}";
             if (!localPlayerName.Contains(characterName, StringComparison.InvariantCultureIgnoreCase)) return;
-            _plugin.MacroHandler.EnqueueMacroActions("#mop-inline-macro-char", actions: [textCommand], delayBetweenActions: 0);
+            _macroHandler.EnqueueMacroActions("#mop-inline-macro-char", actions: [textCommand], delayBetweenActions: 0);
         });
     }
 
@@ -57,33 +57,33 @@ internal sealed class MacroIpcHandler : IIpcHandler {
         var groupName = message.StringData[1];
 
         DalamudApi.Framework.RunOnTick(() => {
-            bool groupHasCid = _plugin.Config.CidsGroups.Any(group =>
+            bool groupHasCid = _config.CidsGroups.Any(group =>
                 group.Name.Equals(groupName, StringComparison.InvariantCultureIgnoreCase) &&
                 group.Cids.Contains(DalamudApi.PlayerState.ContentId)
             );
             if (!groupHasCid) return;
-            _plugin.MacroHandler.EnqueueMacroActions("#mop-inline-macro-group", actions: [textCommand], delayBetweenActions: 0);
+            _macroHandler.EnqueueMacroActions("#mop-inline-macro-group", actions: [textCommand], delayBetweenActions: 0);
         });
     }
 
     [IpcHandle(IpcMessageType.StopAllExecution)]
     private void HandleStopAllExecution(IpcMessage message) {
-        _plugin.StopAllMovementLocal();
-        _plugin.MacroHandler.StopMacroQueueExecution();
+        _movementControl.StopAllLocal();
+        _macroHandler.StopMacroQueueExecution();
     }
 
     [IpcHandle(IpcMessageType.StopMacroExecution)]
     private void HandleStopMacroExecution(IpcMessage message) {
-        _plugin.MacroHandler.StopMacroQueueExecution();
+        _macroHandler.StopMacroQueueExecution();
     }
 
     [IpcHandle(IpcMessageType.PauseMacroExecution)]
     private void HandlePauseMacroExecution(IpcMessage message) {
-        _plugin.MacroHandler.Pause();
+        _macroHandler.Pause();
     }
 
     [IpcHandle(IpcMessageType.ResumeMacroExecution)]
     private void HandleResumeMacroExecution(IpcMessage message) {
-        _plugin.MacroHandler.Resume();
+        _macroHandler.Resume();
     }
 }

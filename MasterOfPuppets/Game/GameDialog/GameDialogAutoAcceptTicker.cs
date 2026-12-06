@@ -8,12 +8,10 @@ namespace MasterOfPuppets;
 /// Answers party invite and teleport dialogs once per framework tick, when auto-accept is on
 /// (globally and for the logged-in character).
 /// </summary>
-internal sealed class GameDialogAutoAcceptTicker : IFrameworkTickable {
+[AutoConstruct]
+internal sealed partial class GameDialogAutoAcceptTicker : IFrameworkTickable {
     private readonly Configuration _config;
 
-    public GameDialogAutoAcceptTicker(Configuration config) {
-        _config = config;
-    }
 
     public void Tick(IFramework framework) {
         if (!DalamudApi.ClientState.IsLoggedIn) return;

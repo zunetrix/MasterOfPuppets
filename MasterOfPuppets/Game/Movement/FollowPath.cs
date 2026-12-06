@@ -9,7 +9,8 @@ using FFXIVClientStructs.FFXIV.Client.Game;
 
 namespace MasterOfPuppets.Movement;
 
-internal class FollowPath : IDisposable, IFrameworkTickable {
+[AutoConstruct]
+internal partial class FollowPath : IDisposable, IFrameworkTickable {
     private readonly Configuration _config;
 
     // Movement config
@@ -60,9 +61,6 @@ internal class FollowPath : IDisposable, IFrameworkTickable {
     private Vector3? _facingTarget;
     private bool? _lastWalkingState;
 
-    public FollowPath(Configuration config) {
-        _config = config;
-    }
 
     public void Dispose() {
         _camera.Dispose();

@@ -86,7 +86,7 @@ public partial class MacrosWidget : Widget {
                 .Push(ImGuiCol.ButtonActive, Style.Components.ButtonDangerActive)) {
             ImGui.SameLine();
             if (ImUi.IconButton(FontAwesomeIcon.Ban, $"##StopMovementBtn", Language.StopMovementBtn)) {
-                Plugin.IpcProvider.StopMovement();
+                Plugin.MovementControl.StopAll();
                 DalamudApi.ShowNotification($"Movement stoped", NotificationType.Info, 3000);
             }
 

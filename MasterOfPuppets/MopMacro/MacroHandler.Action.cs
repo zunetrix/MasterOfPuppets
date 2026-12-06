@@ -4,7 +4,7 @@ using System.Threading.Tasks;
 
 namespace MasterOfPuppets;
 
-public partial class MacroHandler {
+internal partial class MacroHandler {
     private Task HandleMopAction(string macroId, string args, CancellationToken token) {
         var actionIdOrName = args.Trim().Trim('"');
         if (string.IsNullOrWhiteSpace(actionIdOrName)) {

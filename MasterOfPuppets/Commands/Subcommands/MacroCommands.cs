@@ -76,7 +76,7 @@ internal sealed class MacroCommands : ISubcommandGroup {
             });
 
         r.Add("stop", _ => {
-            plugin.StopAllMovementLocal();
+            plugin.MovementControl.StopAllLocal();
             plugin.MacroHandler.StopMacroQueueExecution();
         })
             .Doc(new MopAction {

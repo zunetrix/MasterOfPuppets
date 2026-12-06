@@ -3,7 +3,7 @@ using System.Threading.Tasks;
 
 namespace MasterOfPuppets;
 
-public partial class MacroHandler {
+internal partial class MacroHandler {
     private Task HandleMopTarget(string macroId, string args, CancellationToken token) {
         string targetName = args.Trim().Trim('"');
         GameTargetManager.TargetObject(targetName);

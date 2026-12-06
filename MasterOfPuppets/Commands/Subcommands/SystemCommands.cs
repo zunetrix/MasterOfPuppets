@@ -19,7 +19,7 @@ internal sealed class SystemCommands : ISubcommandGroup {
     public void Register(SubcommandRegistry r) => Register(r, _plugin);
 
     private static void Register(SubcommandRegistry r, Plugin plugin) {
-        r.Add("keybroadcast", ctx => ctx.Switch(1, plugin.IpcProvider.EnableKeyboardBroadcast, plugin.IpcProvider.DisableKeyboardBroadcast, plugin.IpcProvider.ToggleKeyboardBroadcast))
+        r.Add("keybroadcast", ctx => ctx.Switch(1, plugin.KeyboardBroadcastManager.EnableBroadcast, plugin.KeyboardBroadcastManager.DisableBroadcast, plugin.KeyboardBroadcastManager.ToggleBroadcast))
             .Alias("kb")
             .Requires(1)
             .Doc(new MopAction {

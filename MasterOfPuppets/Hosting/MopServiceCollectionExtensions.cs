@@ -32,36 +32,36 @@ internal static class MopServiceCollectionExtensions {
 
         // IPC, chat and macros
         services.AddSingleton(sp => new IpcProvider(
-            plugin,
+            sp.GetRequiredService<Configuration>(),
             IpcTransportFactory.CreateForHost("MasterOfPuppets.IPC", sp.GetRequiredService<IPluginLog>())));
         services.AddSingleton<ConfigSync>();
-        services.AddIpcHandler(_ => new ActionIpcHandler());
-        services.AddIpcHandler(sp => new CharacterDataIpcHandler(sp.GetRequiredService<IpcProvider>()));
-        services.AddIpcHandler(_ => new ConfigIpcHandler(plugin));
-        services.AddIpcHandler(_ => new FollowIpcHandler());
-        services.AddIpcHandler(_ => new FormationIpcHandler(plugin));
-        services.AddIpcHandler(_ => new GameExitIpcHandler());
-        services.AddIpcHandler(_ => new GameIpcHandler(plugin));
-        services.AddIpcHandler(_ => new GameSettingsIpcHandler(plugin));
-        services.AddIpcHandler(_ => new GearsetIpcHandler(plugin));
-        services.AddIpcHandler(sp => new InstancesIpcHandler(sp.GetRequiredService<IpcProvider>()));
-        services.AddIpcHandler(_ => new KeyboardIpcHandler(plugin));
-        services.AddIpcHandler(_ => new MacroIpcHandler(plugin));
-        services.AddIpcHandler(_ => new MovementIpcHandler(plugin));
-        services.AddIpcHandler(sp => new PartyIpcHandler(sp.GetRequiredService<IpcProvider>()));
-        services.AddIpcHandler(_ => new PluginsIpcHandler());
-        services.AddIpcHandler(_ => new RidePillionIpcHandler(plugin));
-        services.AddIpcHandler(_ => new TargetIpcHandler());
+        services.AddIpcHandler<ActionIpcHandler>();
+        services.AddIpcHandler<CharacterDataIpcHandler>();
+        services.AddIpcHandler<ConfigIpcHandler>();
+        services.AddIpcHandler<FollowIpcHandler>();
+        services.AddIpcHandler<FormationIpcHandler>();
+        services.AddIpcHandler<GameExitIpcHandler>();
+        services.AddIpcHandler<GameIpcHandler>();
+        services.AddIpcHandler<GameSettingsIpcHandler>();
+        services.AddIpcHandler<GearsetIpcHandler>();
+        services.AddIpcHandler<InstancesIpcHandler>();
+        services.AddIpcHandler<KeyboardIpcHandler>();
+        services.AddIpcHandler<MacroIpcHandler>();
+        services.AddIpcHandler<MovementIpcHandler>();
+        services.AddIpcHandler<PartyIpcHandler>();
+        services.AddIpcHandler<PluginsIpcHandler>();
+        services.AddIpcHandler<RidePillionIpcHandler>();
+        services.AddIpcHandler<TargetIpcHandler>();
         services.AddIpcHandler(_ => new TeleportIpcHandler(plugin));
-        services.AddIpcHandler(_ => new TextCommandIpcHandler());
-        services.AddIpcHandler(sp => new UnlockedStateIpcHandler(sp.GetRequiredService<IpcProvider>()));
-        services.AddIpcHandler(_ => new WindowIpcHandler(plugin));
-        services.AddIpcHandler(sp => new WindowLayoutIpcHandler(plugin, sp.GetRequiredService<IpcProvider>()));
-        services.AddSingleton(_ => new ChatWatcher(plugin));
+        services.AddIpcHandler<TextCommandIpcHandler>();
+        services.AddIpcHandler<UnlockedStateIpcHandler>();
+        services.AddIpcHandler<WindowIpcHandler>();
+        services.AddIpcHandler<WindowLayoutIpcHandler>();
+        services.AddSingleton<ChatWatcher>();
         services.AddSingleton<ItemMover>();
         services.AddSingleton<MacroManager>();
         services.AddSingleton<FormationManager>();
-        services.AddSingleton(_ => new MacroHandler(plugin));
+        services.AddSingleton<MacroHandler>();
         services.AddSingleton(sp => new PluginCommandManager(plugin, sp.GetServices<ISubcommandGroup>()));
         // "/mop help" lists the groups in this order
         services.AddSubcommandGroup(_ => new UiCommands(plugin));
@@ -79,6 +79,8 @@ internal static class MopServiceCollectionExtensions {
         services.AddSingleton<MovementManager>();
         services.AddSingleton<SimpleInputMovement>();
         services.AddSingleton<FormationTrackingSession>();
+        services.AddSingleton<FormationLocalMovementExecutor>();
+        services.AddSingleton<MovementControl>();
         services.AddSingleton<MultiboxManager>();
         services.AddSingleton<GameRenderManager>();
         services.AddSingleton<GameVfxManager>();

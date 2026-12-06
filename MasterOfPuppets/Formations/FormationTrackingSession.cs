@@ -76,18 +76,14 @@ public sealed class FormationAnchorPoseTracker {
 /// acquisition is throttled, while position and rotation reads are performed
 /// every framework tick from the cached game object.
 /// </summary>
-internal sealed class FormationTrackingSession : IFrameworkTickable {
+[AutoConstruct]
+internal sealed partial class FormationTrackingSession : IFrameworkTickable {
     private const long ReacquireIntervalMs = 250;
     private const long AnchorLossTimeoutMs = 1500;
 
     private readonly SimpleInputMovement _simpleInputMovement;
     private readonly Configuration _config;
     private ActiveSession? _active;
-
-    public FormationTrackingSession(SimpleInputMovement simpleInputMovement, Configuration config) {
-        _config = config;
-        _simpleInputMovement = simpleInputMovement;
-    }
 
     public bool IsActive => _active != null;
 

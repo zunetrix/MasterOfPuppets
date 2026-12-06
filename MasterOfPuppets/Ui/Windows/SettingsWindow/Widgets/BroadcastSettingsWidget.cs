@@ -65,7 +65,7 @@ public class BroadcastSettingsWidget : Widget {
 
             bool isCapturing = Plugin.KeyboardBroadcastManager.IsCapturing;
             if (ImGui.Checkbox("Broadcast my keyboard input", ref isCapturing))
-                Plugin.IpcProvider.ToggleKeyboardBroadcast();
+                Plugin.KeyboardBroadcastManager.ToggleBroadcast();
             ImUi.HelpMarker("When enabled, key presses on this client are broadcast to all other clients (master mode).");
 
             ImGui.SameLine();

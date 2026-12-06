@@ -3,12 +3,10 @@ using MasterOfPuppets.Camera;
 namespace MasterOfPuppets.Ipc;
 
 /// <summary>Applies the game messages: abandon duty, camera, render and VFX hacks, and the map flag.</summary>
-internal sealed class GameIpcHandler : IIpcHandler {
-    private readonly Plugin _plugin;
-
-    public GameIpcHandler(Plugin plugin) {
-        _plugin = plugin;
-    }
+[AutoConstruct]
+internal sealed partial class GameIpcHandler : IIpcHandler {
+    private readonly GameRenderManager _render;
+    private readonly GameVfxManager _vfx;
 
     [IpcHandle(IpcMessageType.ExecuteAbandonDuty)]
     private void HandleExecuteAbandonDuty(IpcMessage message) {
@@ -27,22 +25,22 @@ internal sealed class GameIpcHandler : IIpcHandler {
 
     [IpcHandle(IpcMessageType.EnableRenderHack)]
     private void HandleEnableRenderHack(IpcMessage message) {
-        _plugin.GameRenderManager.SetDisableRendering(true);
+        _render.SetDisableRendering(true);
     }
 
     [IpcHandle(IpcMessageType.DisableRenderHack)]
     private void HandleDisableRenderHack(IpcMessage message) {
-        _plugin.GameRenderManager.SetDisableRendering(false);
+        _render.SetDisableRendering(false);
     }
 
     [IpcHandle(IpcMessageType.EnableVfx)]
     private void HandleEnableVfxHack(IpcMessage message) {
-        _plugin.GameVfxManager.SetBlocking(true);
+        _vfx.SetBlocking(true);
     }
 
     [IpcHandle(IpcMessageType.DisableVfx)]
     private void HandleDisableVfxHack(IpcMessage message) {
-        _plugin.GameVfxManager.SetBlocking(false);
+        _vfx.SetBlocking(false);
     }
 
     [IpcHandle(IpcMessageType.SetFlagMapMarker)]

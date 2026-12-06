@@ -15,7 +15,8 @@ using FFXIVClientStructs.FFXIV.Client.Game.Control;
 
 namespace MasterOfPuppets.Movement;
 
-internal class MovementManager : IDisposable, IFrameworkTickable {
+[AutoConstruct]
+internal partial class MovementManager : IDisposable, IFrameworkTickable {
     private readonly FollowPath _follow;
     private Task<List<Vector3>>? _pendingTask;
     private bool _pendingFly;
@@ -28,9 +29,8 @@ internal class MovementManager : IDisposable, IFrameworkTickable {
 
     public bool TaskInProgress => _pendingTask != null;
 
-    public MovementManager(FollowPath follow) {
-        _follow = follow;
-
+    [AutoPostConstruct]
+    private void Initialize() {
         _follow.OnStuck += (dest, fly, range) => {
             if (_stuckRetryCount >= MaxStuckRetries) {
                 DalamudApi.PluginLog.Warning($"[MovementManager] Stuck after {MaxStuckRetries} retries, giving up.");

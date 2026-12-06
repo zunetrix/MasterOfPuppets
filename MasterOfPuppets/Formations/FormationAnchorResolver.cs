@@ -15,9 +15,9 @@ public sealed record FormationResolvedAnchor(
     string Name = "",
     ulong? GameObjectId = null);
 
-public static class FormationAnchorResolver {
+internal static class FormationAnchorResolver {
     public static bool TryResolve(
-        Plugin plugin,
+        Configuration config,
         Formation formation,
         FormationAnchorReference anchor,
         out FormationResolvedAnchor resolved,
@@ -36,7 +36,7 @@ public static class FormationAnchorResolver {
 
         switch (anchor.Kind) {
             case FormationAnchorKind.Default:
-                return TryResolvePointOneAnchor(plugin, formation, out resolved, out failureReason, out failureKind);
+                return TryResolvePointOneAnchor(config, formation, out resolved, out failureReason, out failureKind);
             case FormationAnchorKind.Self:
                 resolved = new FormationResolvedAnchor(
                     player.Position,
@@ -55,7 +55,7 @@ public static class FormationAnchorResolver {
                 if (!TryResolveNamed(anchor.Name, out resolved, out failureReason, out failureKind))
                     return false;
 
-                resolved = resolved with { ContentId = ResolveContentIdFromName(plugin, resolved.Name) };
+                resolved = resolved with { ContentId = ResolveContentIdFromName(config, resolved.Name) };
                 return true;
             case FormationAnchorKind.Target:
                 if (player.TargetObject == null) {
@@ -127,7 +127,7 @@ public static class FormationAnchorResolver {
                 if (!TryResolveNamed(anchor.Name ?? string.Empty, out resolved, out failureReason, out failureKind))
                     return false;
 
-                resolved = resolved with { ContentId = ResolveContentIdFromName(plugin, resolved.Name) };
+                resolved = resolved with { ContentId = ResolveContentIdFromName(config, resolved.Name) };
                 return true;
             default:
                 failureReason = $"unsupported anchor kind {anchor.Kind}";
@@ -191,14 +191,14 @@ public static class FormationAnchorResolver {
     }
 
     private static bool TryResolvePointOneAnchor(
-        Plugin plugin,
+        Configuration config,
         Formation formation,
         out FormationResolvedAnchor resolved,
         out string failureReason,
         out FormationAnchorFailureKind failureKind) {
         resolved = new FormationResolvedAnchor(default, default);
         failureKind = FormationAnchorFailureKind.None;
-        if (!FormationPointMovement.TryGetPointOneAnchorCid(formation, plugin.Config.CidsGroups, out var anchorCid, out failureReason)) {
+        if (!FormationPointMovement.TryGetPointOneAnchorCid(formation, config.CidsGroups, out var anchorCid, out failureReason)) {
             failureKind = FormationAnchorFailureKind.ConfigurationError;
             return false;
         }
@@ -215,7 +215,7 @@ public static class FormationAnchorResolver {
             return true;
         }
 
-        var configuredName = plugin.Config.Characters.FirstOrDefault(character => character.Cid == anchorCid)?.Name;
+        var configuredName = config.Characters.FirstOrDefault(character => character.Cid == anchorCid)?.Name;
         if (string.IsNullOrWhiteSpace(configuredName)) {
             failureReason = $"point 1 character {anchorCid} is not configured";
             failureKind = FormationAnchorFailureKind.ConfigurationError;
@@ -239,7 +239,7 @@ public static class FormationAnchorResolver {
         return string.IsNullOrWhiteSpace(world) ? name : $"{name}@{world}";
     }
 
-    private static ulong? ResolveContentIdFromName(Plugin plugin, string actorFullName) {
+    private static ulong? ResolveContentIdFromName(Configuration config, string actorFullName) {
         actorFullName = FormationCharacterName.NormalizeWorldSeparator(actorFullName);
         if (string.IsNullOrWhiteSpace(actorFullName))
             return null;
@@ -247,7 +247,7 @@ public static class FormationAnchorResolver {
         ulong? bestMatch = null;
         var bestScore = -1;
 
-        foreach (var character in plugin.Config.Characters) {
+        foreach (var character in config.Characters) {
             if (string.IsNullOrWhiteSpace(character.Name))
                 continue;
 

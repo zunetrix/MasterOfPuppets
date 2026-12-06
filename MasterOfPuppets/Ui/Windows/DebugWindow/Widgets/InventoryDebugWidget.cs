@@ -26,7 +26,7 @@ public sealed class InventoryDebugWidget : Widget {
 
         ImGui.SameLine();
         if (ImGui.Button($"Change Gearset")) {
-            GearsetManager.ChangeGearset(Plugin, _gearsetIndex + 1);
+            GearsetManager.ChangeGearset(Plugin.ItemMover, _gearsetIndex + 1);
         }
 
         var raptureGearSetModule = RaptureGearsetModule.Instance();

@@ -14,7 +14,7 @@ internal partial class IpcProvider {
     /// in launch order for clients without a character), and broadcasts the resulting placements.
     /// </summary>
     public void ApplyWindowLayout(string layoutName) {
-        var layout = Plugin.Config.WindowLayouts
+        var layout = _config.WindowLayouts
             .FirstOrDefault(l => string.Equals(l.Name, layoutName, StringComparison.OrdinalIgnoreCase));
         if (layout == null) {
             DalamudApi.PluginLog.Warning($"[WindowLayout] Layout '{layoutName}' not found.");
@@ -22,7 +22,7 @@ internal partial class IpcProvider {
         }
 
         DiscoverInstances(instances => {
-            var placements = GameWindowManager.ResolveLayoutPlacements(layout, instances, Plugin.Config.CidsGroups);
+            var placements = GameWindowManager.ResolveLayoutPlacements(layout, instances, _config.CidsGroups);
             BroadcastWindowPlacements(placements);
         });
     }

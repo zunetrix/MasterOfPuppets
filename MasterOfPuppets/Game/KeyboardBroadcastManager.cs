@@ -14,7 +14,8 @@ namespace MasterOfPuppets;
 /// broadcasts each key-down / key-up transition to peers via IPC.
 /// Peers call <see cref="ForwardKey"/> to replay the event to their FFXIV window.
 /// </summary>
-internal sealed class KeyboardBroadcastManager : IDisposable, IFrameworkTickable {
+[AutoConstruct]
+internal sealed partial class KeyboardBroadcastManager : IDisposable, IFrameworkTickable {
 
     // VK codes for keys that carry the "extended key" flag in lParam.
     private static readonly HashSet<int> ExtendedKeys = new() {
@@ -41,13 +42,32 @@ internal sealed class KeyboardBroadcastManager : IDisposable, IFrameworkTickable
     /// forwards them to the local FFXIV window.</summary>
     public bool IsReceiving { get; set; }
 
-    public KeyboardBroadcastManager(Configuration config, IpcProvider ipcProvider) {
-        _config = config;
-        _ipcProvider = ipcProvider;
-    }
 
-    public void StartCapture() => IsCapturing = true;
-    public void StopCapture() => IsCapturing = false;
+    /// <summary>Raised after <see cref="IsCapturing"/> changes through <see cref="SetCapture"/>.</summary>
+    public event Action? CaptureChanged;
+
+    public void EnableBroadcast() => SetCapture(true);
+    public void DisableBroadcast() => SetCapture(false);
+
+    /// <summary>
+    /// Toggles keyboard capture on this client and notifies peers to start/stop receiving.
+    /// When capturing: this client polls keys and broadcasts each transition (<see cref="IpcProvider.BroadcastKeyInput"/>).
+    /// Peers that receive <see cref="IpcMessageType.KeyboardBroadcastToggle"/> enable/disable
+    /// forwarding keys to their own FFXIV window.
+    /// </summary>
+    public void ToggleBroadcast() => SetCapture(!IsCapturing);
+
+    private void SetCapture(bool enable) {
+        IsCapturing = enable;
+        if (enable) {
+            DalamudApi.ChatGui.Print("", "MOP: Key Broadcast ON", Style.Colors.SeGreen);
+        } else {
+            DalamudApi.ChatGui.Print("", "MOP: Key Broadcast OFF", Style.Colors.SeRed);
+        }
+
+        CaptureChanged?.Invoke();
+        _ipcProvider.BroadcastKeyboardToggle(enable);
+    }
 
     public void Tick(IFramework framework) {
         if (!DalamudApi.ClientState.IsLoggedIn) return;

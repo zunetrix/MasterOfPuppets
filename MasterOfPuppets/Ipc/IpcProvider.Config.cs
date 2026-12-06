@@ -3,7 +3,7 @@ namespace MasterOfPuppets.Ipc;
 internal partial class IpcProvider {
     /// <summary>Sends the whole configuration to the other clients. Use <see cref="ConfigSync.Save"/>, which also saves it.</summary>
     public void BroadcastConfiguration() {
-        var message = IpcMessage.Create(IpcMessageType.SyncConfiguration, Plugin.Config.JsonSerialize(), Plugin.Config.SaveConfigAfterSync.ToString()).Serialize();
+        var message = IpcMessage.Create(IpcMessageType.SyncConfiguration, _config.JsonSerialize(), _config.SaveConfigAfterSync.ToString()).Serialize();
         BroadCast(message, includeSelf: false);
     }
 

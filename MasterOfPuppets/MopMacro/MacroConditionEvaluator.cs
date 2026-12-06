@@ -18,11 +18,11 @@ public static class MacroConditionEvaluator {
     /// <summary>
     /// Evaluates a condition asynchronously on the main framework thread to ensure safe access to game objects and Dalamud services.
     /// </summary>
-    public static async Task<bool> EvaluateAsync(string condition, Plugin plugin) {
+    public static async Task<bool> EvaluateAsync(string condition) {
         if (string.IsNullOrWhiteSpace(condition))
             return true;
 
-        return await DalamudApi.Framework.RunOnFrameworkThread(() => Evaluate(condition, plugin));
+        return await DalamudApi.Framework.RunOnFrameworkThread(() => Evaluate(condition));
     }
 
     /// <summary>
@@ -35,7 +35,7 @@ public static class MacroConditionEvaluator {
     /// - Player state: incombat, outcombat, isperforming, isalive, isdead, isleader, inparty
     /// - Object queries: visible "Name", exists "Name"
     /// </summary>
-    public static bool Evaluate(string condition, Plugin plugin) {
+    public static bool Evaluate(string condition) {
         if (string.IsNullOrWhiteSpace(condition))
             return true;
 
@@ -44,34 +44,34 @@ public static class MacroConditionEvaluator {
         // Check top-level OR
         var orParts = SplitTopLevel(condition, ["||", " or "]);
         if (orParts.Count > 1) {
-            return orParts.Any(part => Evaluate(part, plugin));
+            return orParts.Any(part => Evaluate(part));
         }
 
         // Check top-level AND
         var andParts = SplitTopLevel(condition, ["&&", " and "]);
         if (andParts.Count > 1) {
-            return andParts.All(part => Evaluate(part, plugin));
+            return andParts.All(part => Evaluate(part));
         }
 
-        return EvaluateSingle(condition, plugin);
+        return EvaluateSingle(condition);
     }
 
-    private static bool EvaluateSingle(string expr, Plugin plugin) {
+    private static bool EvaluateSingle(string expr) {
         expr = expr.Trim();
         if (string.IsNullOrEmpty(expr))
             return true;
 
         // Unary NOT
         if (expr.StartsWith("!", StringComparison.Ordinal))
-            return !EvaluateSingle(expr[1..], plugin);
+            return !EvaluateSingle(expr[1..]);
         if (expr.StartsWith("not ", StringComparison.OrdinalIgnoreCase))
-            return !EvaluateSingle(expr[4..], plugin);
+            return !EvaluateSingle(expr[4..]);
 
         // Strip enclosing parentheses if present
         if (expr.StartsWith('(') && expr.EndsWith(')')) {
             var inner = expr[1..^1].Trim();
             if (!string.IsNullOrEmpty(inner))
-                return Evaluate(inner, plugin);
+                return Evaluate(inner);
         }
 
         // Check binary comparison (==, !=)
@@ -81,7 +81,7 @@ public static class MacroConditionEvaluator {
             var op = match.Groups[2].Value;
             var right = match.Groups[3].Value.Trim();
 
-            return EvaluateComparison(left, op, right, plugin);
+            return EvaluateComparison(left, op, right);
         }
 
         // Check visible/exists "Name"
@@ -159,7 +159,7 @@ public static class MacroConditionEvaluator {
         }
     }
 
-    private static bool EvaluateComparison(string left, string op, string right, Plugin plugin) {
+    private static bool EvaluateComparison(string left, string op, string right) {
         var leftVal = ResolveValue(left);
         var rightVal = ResolveValue(right);
 

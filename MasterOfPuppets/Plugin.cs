@@ -40,6 +40,7 @@ public sealed class Plugin : IAsyncDalamudPlugin {
     internal FollowPath FollowPath { get; private set; }
     internal SimpleInputMovement SimpleInputMovement { get; private set; }
     internal FormationTrackingSession FormationTrackingSession { get; private set; }
+    internal MovementControl MovementControl { get; private set; }
     internal MultiboxManager MultiboxManager { get; private set; }
     internal GameRenderManager GameRenderManager { get; private set; }
     internal GameVfxManager GameVfxManager { get; private set; }
@@ -166,6 +167,7 @@ public sealed class Plugin : IAsyncDalamudPlugin {
         MovementManager = Resolve<MovementManager>();
         SimpleInputMovement = Resolve<SimpleInputMovement>();
         FormationTrackingSession = Resolve<FormationTrackingSession>();
+        MovementControl = Resolve<MovementControl>();
         MultiboxManager = Resolve<MultiboxManager>();
         GameRenderManager = Resolve<GameRenderManager>();
         GameVfxManager = Resolve<GameVfxManager>();
@@ -201,12 +203,6 @@ public sealed class Plugin : IAsyncDalamudPlugin {
 
     private static void OnLanguageChange(string langCode) {
         Language.Culture = new CultureInfo(langCode);
-    }
-
-    internal void StopAllMovementLocal() {
-        FormationTrackingSession.Stop();
-        SimpleInputMovement.StopMove();
-        MovementManager.StopMove();
     }
 
     private void DrawUi() {

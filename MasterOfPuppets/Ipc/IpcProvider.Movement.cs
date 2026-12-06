@@ -18,8 +18,8 @@ internal partial class IpcProvider {
         BroadCast(IpcMessage.Create(IpcMessageType.ExecuteToggleWalking).Serialize(), includeSelf: true);
     }
 
-    public void StopMovement() {
-        Plugin.StopAllMovementLocal();
+    /// <summary>Tells the other clients to stop moving. Use <see cref="Movement.MovementControl.StopAll"/>.</summary>
+    public void BroadcastStopMovement() {
         BroadCast(IpcMessage.Create(IpcMessageType.StopMovement).Serialize(), includeSelf: false);
     }
 }

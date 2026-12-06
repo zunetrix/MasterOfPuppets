@@ -4,7 +4,7 @@ using System.Threading.Tasks;
 
 namespace MasterOfPuppets;
 
-public partial class MacroHandler {
+internal partial class MacroHandler {
     private Task HandleMopObjectQuantity(string macroId, string args, CancellationToken token) {
         if (!Enum.TryParse<SettingsDisplayObjectLimitType>(args, ignoreCase: true, out var displayObjectLimitType)
             || !Enum.IsDefined(typeof(SettingsDisplayObjectLimitType), displayObjectLimitType)) {

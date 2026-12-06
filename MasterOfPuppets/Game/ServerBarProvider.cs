@@ -4,25 +4,20 @@ using Dalamud.Game.Gui.Dtr;
 // using Dalamud.Game.Text.SeStringHandling;
 // using Dalamud.Game.Text.SeStringHandling.Payloads;
 
-using MasterOfPuppets.Ipc;
-
 namespace MasterOfPuppets;
 
-internal sealed class ServerBarProvider : IDisposable {
+[AutoConstruct]
+internal sealed partial class ServerBarProvider : IDisposable {
     private readonly Configuration _config;
-    private readonly IpcProvider _ipcProvider;
     private readonly KeyboardBroadcastManager _keyboardBroadcast;
     private readonly IUiNavigator _ui;
 
     public readonly IDtrBarEntry _keyBroadcastDtrBarEntry = DalamudApi.DtrBar.Get("mop-keybroadcast");
 
-    public ServerBarProvider(Configuration config, IpcProvider ipcProvider, KeyboardBroadcastManager keyboardBroadcast, IUiNavigator ui) {
-        _config = config;
-        _ipcProvider = ipcProvider;
-        _keyboardBroadcast = keyboardBroadcast;
-        _ui = ui;
-
+    [AutoPostConstruct]
+    private void Initialize() {
         _keyBroadcastDtrBarEntry.OnClick += OnKeyBroadcastBarClick;
+        _keyboardBroadcast.CaptureChanged += Update;
         _keyBroadcastDtrBarEntry.Shown = _config.ShowKeyBroadcastBarInfo;
         _keyBroadcastDtrBarEntry.Text = _keyboardBroadcast.IsCapturing ? "KB: On" : "KB: Off";
         // _keyBroadcastDtrBarEntry.Text = $"{SeIconChar.BoxedLetterM.ToIconString()}{SeIconChar.BoxedLetterO.ToIconString()}{SeIconChar.BoxedLetterP.ToIconString()}";
@@ -38,7 +33,7 @@ internal sealed class ServerBarProvider : IDisposable {
 
     private void OnKeyBroadcastBarClick(DtrInteractionEvent ev) {
         if (ev.ClickType == MouseClickType.Left) {
-            _ipcProvider.ToggleKeyboardBroadcast();
+            _keyboardBroadcast.ToggleBroadcast();
 
         } else if (ev.ClickType == MouseClickType.Right) {
             _ui.ToggleMainWindow();
@@ -47,6 +42,7 @@ internal sealed class ServerBarProvider : IDisposable {
     }
 
     public void Dispose() {
+        _keyboardBroadcast.CaptureChanged -= Update;
         _keyBroadcastDtrBarEntry.OnClick -= OnKeyBroadcastBarClick;
         _keyBroadcastDtrBarEntry.Remove();
     }

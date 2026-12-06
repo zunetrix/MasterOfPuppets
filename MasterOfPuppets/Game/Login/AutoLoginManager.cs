@@ -17,7 +17,8 @@ using InteropGenerator.Runtime;
 
 namespace MasterOfPuppets;
 
-internal sealed unsafe class AutoLoginManager : IDisposable {
+[AutoConstruct]
+internal sealed unsafe partial class AutoLoginManager : IDisposable {
     private readonly record struct WorldSelectorSnapshot(List<AutoLoginWorldEntry> Worlds, bool UsedAddonWorldEntries, int SelectedWorldIndex);
 
     private enum LoginState {
@@ -67,9 +68,6 @@ internal sealed unsafe class AutoLoginManager : IDisposable {
     /// <summary>True when the last run was stopped by the user (Shift or the notification's Cancel button).</summary>
     public bool LastRunCancelledByUser { get; private set; }
 
-    public AutoLoginManager(Configuration config) {
-        _config = config;
-    }
 
     public void Start() {
         if (IsRunning || DalamudApi.ClientState.IsLoggedIn)

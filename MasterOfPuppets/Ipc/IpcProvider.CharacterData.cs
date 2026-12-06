@@ -99,7 +99,7 @@ internal partial class IpcProvider {
         var serialized = IpcMessage.Create(IpcMessageType.PeerDisconnected, _lastAnnouncedContentId).Serialize();
         if (immediate) {
             // queue worker is about to be cancelled on dispose, publish synchronously
-            if (Plugin.Config.SyncClients) _bus.PublishNow(serialized, TimeSpan.FromMilliseconds(500));
+            if (_config.SyncClients) _bus.PublishNow(serialized, TimeSpan.FromMilliseconds(500));
         } else {
             BroadCast(serialized);
         }

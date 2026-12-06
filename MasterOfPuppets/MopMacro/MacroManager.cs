@@ -8,7 +8,8 @@ using Dalamud.Interface.ImGuiNotification;
 namespace MasterOfPuppets;
 
 // TODO: move macros from config to individual json file
-internal class MacroManager {
+[AutoConstruct]
+internal partial class MacroManager {
     private readonly Configuration _config;
     private readonly ConfigSync _configSync;
     // public List<Macro> Macros { get; set; } = new();
@@ -26,10 +27,6 @@ internal class MacroManager {
         SelectedMacrosIndexes.Clear();
     }
 
-    public MacroManager(Configuration config, ConfigSync configSync) {
-        _config = config;
-        _configSync = configSync;
-    }
 
     public int GetMacrosCount() {
         return _config.Macros.Count;

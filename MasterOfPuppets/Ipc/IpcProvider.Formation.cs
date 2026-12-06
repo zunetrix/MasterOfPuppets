@@ -35,7 +35,7 @@ internal partial class IpcProvider {
         var player = DalamudApi.ObjectTable.LocalPlayer;
         if (player == null) return;
 
-        var formation = Plugin.Config.Formations.FirstOrDefault(f =>
+        var formation = _config.Formations.FirstOrDefault(f =>
             string.Equals(f.Name, name, StringComparison.OrdinalIgnoreCase));
         if (formation == null) {
             DalamudApi.ShowNotification($"Formation '{name}' not found.", NotificationType.Error, 5000);
@@ -46,7 +46,7 @@ internal partial class IpcProvider {
         if (issuerCid == 0)
             return;
 
-        if (FormationAnchorRules.ShouldRejectIssuer(formation, issuerCid, Plugin.Config.CidsGroups)) {
+        if (FormationAnchorRules.ShouldRejectIssuer(formation, issuerCid, _config.CidsGroups)) {
             DalamudApi.ShowNotification($"Current character is not assigned to formation '{name}'.", NotificationType.Error, 5000);
             return;
         }
@@ -107,7 +107,7 @@ internal partial class IpcProvider {
         var player = DalamudApi.ObjectTable.LocalPlayer;
         if (player == null) return;
 
-        var formation = Plugin.Config.Formations.FirstOrDefault(f =>
+        var formation = _config.Formations.FirstOrDefault(f =>
             string.Equals(f.Name, name, StringComparison.OrdinalIgnoreCase));
         if (formation == null) {
             DalamudApi.ShowNotification($"Formation '{name}' not found.", NotificationType.Error, 5000);
@@ -118,7 +118,7 @@ internal partial class IpcProvider {
         if (issuerCid == 0)
             return;
 
-        if (FormationAnchorRules.ShouldRejectIssuer(formation, issuerCid, Plugin.Config.CidsGroups)) {
+        if (FormationAnchorRules.ShouldRejectIssuer(formation, issuerCid, _config.CidsGroups)) {
             DalamudApi.ShowNotification($"Current character is not assigned to formation '{name}'.", NotificationType.Error, 5000);
             return;
         }
@@ -147,7 +147,7 @@ internal partial class IpcProvider {
     }
 
     private FormationPoint? GetAssignedPoint(Formation formation, ulong playerCid) =>
-        FormationExecution.GetAssignedPoint(formation, playerCid, Plugin.Config.CidsGroups);
+        FormationExecution.GetAssignedPoint(formation, playerCid, _config.CidsGroups);
 
     private bool TryGetFormationAnchor(
         Formation formation,
@@ -172,12 +172,12 @@ internal partial class IpcProvider {
         if (anchor.Kind == FormationAnchorKind.Default)
             anchor = FormationAnchorReference.Self;
 
-        if (!FormationAnchorResolver.TryResolve(Plugin, formation, anchor, out var resolved, out var failureReason, out var failureKind)) {
+        if (!FormationAnchorResolver.TryResolve(_config, formation, anchor, out var resolved, out var failureReason, out var failureKind)) {
             // Point-1-unassigned formations use point 1 as a wildcard origin: when no
             // target/focus target is selected, fall back to the issuer (self) as the leader.
             // When point 1 is assigned, missing target/focus target is a no-op (legacy behavior).
             if (FormationAnchorRules.ShouldUseLeaderFallbackOnTargetlessAnchor(formation, anchor.Kind)
-                && FormationAnchorResolver.TryResolve(Plugin, formation, FormationAnchorReference.Self, out var selfResolved, out _, out _)) {
+                && FormationAnchorResolver.TryResolve(_config, formation, FormationAnchorReference.Self, out var selfResolved, out _, out _)) {
                 resolved = selfResolved;
                 anchor = FormationAnchorReference.Self;
             } else {
@@ -190,7 +190,7 @@ internal partial class IpcProvider {
             }
         }
 
-        cid = FormationAnchorRules.SelectAnchorCid(formation, anchor.Kind, resolved.ContentId ?? 0, issuerCid, Plugin.Config.CidsGroups);
+        cid = FormationAnchorRules.SelectAnchorCid(formation, anchor.Kind, resolved.ContentId ?? 0, issuerCid, _config.CidsGroups);
         gameObjectId = resolved.GameObjectId ?? 0;
         name = resolved.Name;
         position = resolved.Position;

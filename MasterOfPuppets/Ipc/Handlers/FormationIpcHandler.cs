@@ -9,12 +9,12 @@ using MasterOfPuppets.Movement;
 namespace MasterOfPuppets.Ipc;
 
 /// <summary>Applies the formation messages: each client moves to its point relative to the anchor.</summary>
-internal sealed class FormationIpcHandler : IIpcHandler {
-    private readonly Plugin _plugin;
-
-    public FormationIpcHandler(Plugin plugin) {
-        _plugin = plugin;
-    }
+[AutoConstruct]
+internal sealed partial class FormationIpcHandler : IIpcHandler {
+    private readonly Configuration _config;
+    private readonly MovementManager _movementManager;
+    private readonly FormationTrackingSession _formationTracking;
+    private readonly SimpleInputMovement _simpleInputMovement;
 
     [IpcHandle(IpcMessageType.ExecuteFormation)]
     private void HandleExecuteFormation(IpcMessage message) {
@@ -38,10 +38,10 @@ internal sealed class FormationIpcHandler : IIpcHandler {
                 : 0;
         var anchorName = message.StringData.Length >= 9
             ? message.StringData[8]
-            : _plugin.Config.Characters.FirstOrDefault(character => character.Cid == anchorCid)?.Name ?? string.Empty;
+            : _config.Characters.FirstOrDefault(character => character.Cid == anchorCid)?.Name ?? string.Empty;
         var normalizeAnchorRotation = message.StringData.Length < 10 || message.StringData[9] == "1";
 
-        var formation = _plugin.Config.Formations.FirstOrDefault(f =>
+        var formation = _config.Formations.FirstOrDefault(f =>
             string.Equals(f.Name, name, StringComparison.OrdinalIgnoreCase));
         if (formation == null) {
             DalamudApi.PluginLog.Warning($"[ExecuteFormation] Formation '{name}' not found.");
@@ -63,14 +63,14 @@ internal sealed class FormationIpcHandler : IIpcHandler {
         var (worldPos, facingRad) = FormationMath.GetMopRelativeWorld(anchorPoint, point, anchorPos, anchorRot);
         // DalamudApi.PluginLog.Warning($"[ExecuteFormation] anchorPos: {anchorPos} worldPos: {worldPos} faceDirection: {facingRad}");
 
-        // _plugin.MovementManager.MoveTo(worldPos, facingRad.Radians());
+        // _movementManager.MoveTo(worldPos, facingRad.Radians());
         var trackingKey = $"ExecuteFormation:{name}:{anchorCid}:{playerCid}";
         if (SimpleInputMovement.UsesLiveFormationTracking(movementMode)) {
             var anchorPointIndex = anchorCid != 0
-                ? FormationExecution.GetAssignedPointIndex(formation, anchorCid, _plugin.Config.CidsGroups)
+                ? FormationExecution.GetAssignedPointIndex(formation, anchorCid, _config.CidsGroups)
                 : FormationPointMovement.AnchorPointIndex;
-            var destinationPointIndex = FormationExecution.GetAssignedPointIndex(formation, playerCid, _plugin.Config.CidsGroups);
-            _plugin.FormationTrackingSession.Start(
+            var destinationPointIndex = FormationExecution.GetAssignedPointIndex(formation, playerCid, _config.CidsGroups);
+            _formationTracking.Start(
                 formation,
                 destinationPointIndex,
                 anchorPointIndex,
@@ -83,12 +83,12 @@ internal sealed class FormationIpcHandler : IIpcHandler {
                 normalizeAnchorRotation,
                 trackingKey);
         } else {
-            _plugin.FormationTrackingSession.Stop();
-            FormationLocalMovementExecutor.MoveToComputed(_plugin.SimpleInputMovement, _plugin.Config, worldPos, facingRad, movementMode, trackingKey);
+            _formationTracking.Stop();
+            FormationLocalMovementExecutor.MoveToComputed(_simpleInputMovement, _config, worldPos, facingRad, movementMode, trackingKey);
         }
 
         // Member faces the same direction as the anchor (north offset = 0)
-        // _plugin.MovementManager.MoveTo(worldPos, anchorRot.Radians());
+        // _movementManager.MoveTo(worldPos, anchorRot.Radians());
     }
 
     [IpcHandle(IpcMessageType.ExecuteFormationMove)]
@@ -116,11 +116,11 @@ internal sealed class FormationIpcHandler : IIpcHandler {
                 : 0;
         var anchorName = message.StringData.Length >= 13
             ? message.StringData[12]
-            : _plugin.Config.Characters.FirstOrDefault(character => character.Cid == anchorCid)?.Name ?? string.Empty;
+            : _config.Characters.FirstOrDefault(character => character.Cid == anchorCid)?.Name ?? string.Empty;
         var normalizeAnchorRotation = message.StringData.Length >= 14
             ? message.StringData[13] == "1"
             : message.StringData.Length < 11 || message.StringData[10] == "self";
-        var formation = _plugin.Config.Formations.FirstOrDefault(f =>
+        var formation = _config.Formations.FirstOrDefault(f =>
             string.Equals(f.Name, name, StringComparison.OrdinalIgnoreCase));
         if (formation == null) {
             DalamudApi.PluginLog.Warning($"[ExecuteFormationMove] Formation '{name}' not found.");
@@ -131,12 +131,12 @@ internal sealed class FormationIpcHandler : IIpcHandler {
         if (anchorCid != 0 && playerCid == anchorCid)
             return;
 
-        var playerPointIndex = FormationExecution.GetAssignedPointIndex(formation, playerCid, _plugin.Config.CidsGroups);
+        var playerPointIndex = FormationExecution.GetAssignedPointIndex(formation, playerCid, _config.CidsGroups);
         if (playerPointIndex < 0)
             return;
 
         var anchorPointIndex = anchorCid != 0
-            ? FormationExecution.GetAssignedPointIndex(formation, anchorCid, _plugin.Config.CidsGroups)
+            ? FormationExecution.GetAssignedPointIndex(formation, anchorCid, _config.CidsGroups)
             : FormationPointMovement.AnchorPointIndex;
         if (anchorPointIndex < 0)
             return;
@@ -156,7 +156,7 @@ internal sealed class FormationIpcHandler : IIpcHandler {
 
         var trackingKey = $"ExecuteFormationMove:{name}:{anchorCid}:{playerCid}:{reverse}:{step}:{sequenceIndex}";
         if (SimpleInputMovement.UsesLiveFormationTracking(movementMode)) {
-            _plugin.FormationTrackingSession.Start(
+            _formationTracking.Start(
                 formation,
                 destinationPointIndex,
                 anchorPointIndex,
@@ -169,11 +169,11 @@ internal sealed class FormationIpcHandler : IIpcHandler {
                 normalizeAnchorRotation,
                 trackingKey);
         } else {
-            _plugin.FormationTrackingSession.Stop();
-            FormationLocalMovementExecutor.MoveToComputed(_plugin.SimpleInputMovement, _plugin.Config, move.Value.Position, move.Value.Rotation, movementMode, trackingKey);
+            _formationTracking.Stop();
+            FormationLocalMovementExecutor.MoveToComputed(_simpleInputMovement, _config, move.Value.Position, move.Value.Rotation, movementMode, trackingKey);
         }
     }
 
     private FormationPoint? GetAssignedPoint(Formation formation, ulong playerCid) =>
-        FormationExecution.GetAssignedPoint(formation, playerCid, _plugin.Config.CidsGroups);
+        FormationExecution.GetAssignedPoint(formation, playerCid, _config.CidsGroups);
 }
