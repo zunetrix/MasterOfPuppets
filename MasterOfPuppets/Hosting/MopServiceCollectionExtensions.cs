@@ -4,6 +4,7 @@ using MasterOfPuppets.Camera;
 using MasterOfPuppets.Formations;
 using MasterOfPuppets.Ipc;
 using MasterOfPuppets.Movement;
+using MasterOfPuppets.RemoteControl;
 using MasterOfPuppets.Util.ImGuiExt.AutoComplete;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -14,19 +15,24 @@ internal static class MopServiceCollectionExtensions {
     /// <summary>
     /// Registers the plugin's services.
     /// <para>
-    /// Transition: most services still take <see cref="Plugin"/> and read their dependencies from it,
-    /// so they are registered through factories and <see cref="Plugin.LoadAsync"/> resolves them in a fixed order.
-    /// A service must not resolve another one from its factory unless that one was created earlier in that order.
-    /// Later steps replace these factories with real constructor injection.
+    /// Two services that call each other take one side as <see cref="System.Lazy{T}"/>
+    /// (see <see cref="ZuneCommon.Hosting.ServiceCollectionExtensions.AddLazyResolution"/>); neither may use it
+    /// from its constructor.
+    /// </para>
+    /// <para>
+    /// <see cref="Plugin.LoadAsync"/> still resolves the services in a fixed order: some start hooks or
+    /// subscribe to game events in their constructors. The windows still take <see cref="Plugin"/> (they are
+    /// registered with the <see cref="WindowManager"/>, not here).
     /// </para>
     /// <para>The container disposes the services in reverse order of creation.</para>
     /// </summary>
-    public static IServiceCollection AddMasterOfPuppets(this IServiceCollection services, Configuration config, Plugin plugin) {
+    public static IServiceCollection AddMasterOfPuppets(this IServiceCollection services, Configuration config) {
+        services.AddLazyResolution();
         services.AddSingleton(config);
 
         // UI infrastructure
         services.AddSingleton(_ => new FileDialogService());
-        services.AddSingleton(_ => new WindowManager(Plugin.Name, plugin.Config) {
+        services.AddSingleton(_ => new WindowManager(Plugin.Name, config) {
             DrawCondition = () => DalamudApi.PlayerState.IsLoaded,
         });
         services.AddSingleton<IUiNavigator, UiNavigator>();
@@ -63,16 +69,16 @@ internal static class MopServiceCollectionExtensions {
         services.AddSingleton<MacroManager>();
         services.AddSingleton<FormationManager>();
         services.AddSingleton<MacroHandler>();
-        services.AddSingleton(sp => new PluginCommandManager(plugin, sp.GetServices<ISubcommandGroup>()));
+        services.AddSingleton<PluginCommandManager>();
         // "/mop help" lists the groups in this order
-        services.AddSubcommandGroup(_ => new UiCommands(plugin));
-        services.AddSubcommandGroup(_ => new MacroCommands(plugin));
-        services.AddSubcommandGroup(_ => new TargetCommands(plugin));
-        services.AddSubcommandGroup(_ => new PartyCommands(plugin));
-        services.AddSubcommandGroup(_ => new MovementCommands(plugin));
+        services.AddSubcommandGroup<UiCommands>();
+        services.AddSubcommandGroup<MacroCommands>();
+        services.AddSubcommandGroup<TargetCommands>();
+        services.AddSubcommandGroup<PartyCommands>();
+        services.AddSubcommandGroup<MovementCommands>();
         services.AddSubcommandGroup<GearCommands>();
         services.AddSubcommandGroup<TravelCommands>();
-        services.AddSubcommandGroup(_ => new SystemCommands(plugin));
+        services.AddSubcommandGroup<SystemCommands>();
         services.AddSingleton<CompletionIndex>();
 
         // Movement and game
@@ -91,6 +97,8 @@ internal static class MopServiceCollectionExtensions {
         services.AddSingleton<GameCameraManager>();
         services.AddSingleton<GameSettingsDebugLog>();
         services.AddSingleton<XivLauncherManager>();
+        services.AddSingleton<RemoteCommandDispatcher>();
+        services.AddHostedSingleton<RemoteControlHost>();
         services.AddSingleton<MultiboxManager>();
         services.AddSingleton<GameRenderManager>();
         services.AddSingleton<GameVfxManager>();

@@ -5,20 +5,15 @@ using System.Numerics;
 namespace MasterOfPuppets;
 
 /// <summary>/mop subcommands: Pages and windows.</summary>
-internal sealed class UiCommands : ISubcommandGroup {
-    private readonly Plugin _plugin;
+[AutoConstruct]
+internal sealed partial class UiCommands : ISubcommandGroup {
+    private readonly WindowManager _windows;
 
-    public UiCommands(Plugin plugin) {
-        _plugin = plugin;
-    }
-
-    public void Register(SubcommandRegistry r) => Register(r, _plugin);
-
-    private static void Register(SubcommandRegistry r, Plugin plugin) {
-        r.Add("macro", _ => plugin.Windows.TogglePage(Pages.Macros))
+    public void Register(SubcommandRegistry r) {
+        r.Add("macro", _ => _windows.TogglePage(Pages.Macros))
             .Doc(MopActionSubCategory.None, "Toggle the macros page", category: MopActionCategory.Interface);
 
-        r.Add("queue", _ => plugin.Windows.Toggle<MacroQueueWindow>())
+        r.Add("queue", _ => _windows.Toggle<MacroQueueWindow>())
             .Doc(new MopAction {
                 Category = MopActionCategory.Interface,
                 TextCommand = "/mop queue",
@@ -34,7 +29,7 @@ internal sealed class UiCommands : ISubcommandGroup {
 
         r.Add("window", ctx => {
             var pageId = ResolvePageId(ctx.Rest(1));
-            if (!plugin.Windows.TogglePageWindow(pageId))
+            if (!_windows.TogglePageWindow(pageId))
                 ctx.Fail(ctx.Rest(1));
         })
             .Requires(1)
@@ -56,7 +51,7 @@ internal sealed class UiCommands : ISubcommandGroup {
 
         // shortcuts: /mop emotes == /mop window emotes
         foreach (var (name, pageId) in WindowShortcuts) {
-            r.Add(name, _ => plugin.Windows.TogglePageWindow(pageId))
+            r.Add(name, _ => _windows.TogglePageWindow(pageId))
                 .Doc(new MopAction {
                     Category = MopActionCategory.Interface,
                     TextCommand = $"/mop {name}",
@@ -71,7 +66,7 @@ internal sealed class UiCommands : ISubcommandGroup {
                 });
         }
 
-        r.Add("changelog", _ => plugin.Windows.Toggle<ChangelogWindow>())
+        r.Add("changelog", _ => _windows.Toggle<ChangelogWindow>())
             .Alias("whatsnew")
             .Doc(new MopAction {
                 Category = MopActionCategory.Interface,
@@ -86,7 +81,7 @@ internal sealed class UiCommands : ISubcommandGroup {
                 """
             });
 
-        r.Add("settings", _ => plugin.Windows.TogglePage(Pages.Settings))
+        r.Add("settings", _ => _windows.TogglePage(Pages.Settings))
             .Doc(new MopAction {
                 Category = MopActionCategory.Interface,
                 TextCommand = "/mop settings",
@@ -100,7 +95,7 @@ internal sealed class UiCommands : ISubcommandGroup {
                 """
             });
 
-        r.Add("monitor", _ => plugin.Windows.TogglePage(Pages.PeerMonitor))
+        r.Add("monitor", _ => _windows.TogglePage(Pages.PeerMonitor))
             .Alias("peer")
             .Doc(new MopAction {
                 Category = MopActionCategory.Interface,
@@ -115,7 +110,7 @@ internal sealed class UiCommands : ISubcommandGroup {
                 """
             });
 
-        r.Add("launcher", _ => plugin.Windows.TogglePage(Pages.XivLauncher))
+        r.Add("launcher", _ => _windows.TogglePage(Pages.XivLauncher))
             .Doc(new MopAction {
                 Category = MopActionCategory.Interface,
                 TextCommand = "/mop launcher",
@@ -129,7 +124,7 @@ internal sealed class UiCommands : ISubcommandGroup {
                 """
             });
 
-        r.Add("gamesettings", _ => plugin.Windows.TogglePage(Pages.GameSettings))
+        r.Add("gamesettings", _ => _windows.TogglePage(Pages.GameSettings))
             .Doc(new MopAction {
                 Category = MopActionCategory.Interface,
                 TextCommand = "/mop gamesettings",
@@ -144,7 +139,7 @@ internal sealed class UiCommands : ISubcommandGroup {
             });
 
         r.Add("resetwindow", _ => {
-            var main = plugin.Windows.Get<MainWindow>();
+            var main = _windows.Get<MainWindow>();
             main.Position = new Vector2(10, 10);
             DalamudApi.Framework.RunOnTick(() => main.Position = null, delayTicks: 3);
         })

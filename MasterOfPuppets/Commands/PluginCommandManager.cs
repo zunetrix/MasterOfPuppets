@@ -4,11 +4,15 @@ using System.Linq;
 
 using Dalamud.Game.Command;
 
+using MasterOfPuppets.Ipc;
 using MasterOfPuppets.Util;
+
 namespace MasterOfPuppets;
 
-public class PluginCommandManager : IDisposable {
-    private Plugin Plugin { get; }
+internal class PluginCommandManager : IDisposable {
+    private readonly Configuration _config;
+    private readonly IpcProvider _ipcProvider;
+    private readonly IUiNavigator _ui;
 
     public record MopCommandDef(
         string Key,
@@ -103,8 +107,10 @@ public class PluginCommandManager : IDisposable {
     public SubcommandRegistry Subcommands { get; }
 
     /// <param name="groups">The "/mop" subcommand groups, in the order "help" lists them (their registration order).</param>
-    public PluginCommandManager(Plugin plugin, IEnumerable<ISubcommandGroup> groups) {
-        Plugin = plugin;
+    public PluginCommandManager(Configuration config, IpcProvider ipcProvider, IUiNavigator ui, IEnumerable<ISubcommandGroup> groups) {
+        _config = config;
+        _ipcProvider = ipcProvider;
+        _ui = ui;
         Subcommands = BuildSubcommands(groups);
         MopCommandsHelper.SetSlashCommandDocs(Docs());
         RegisterAll();
@@ -119,12 +125,12 @@ public class PluginCommandManager : IDisposable {
         foreach (var def in CommandDefs) {
             _slashCommands.Add(def.DefaultCommand, GetHandlerForKey(def.Key), def.HelpMessage);
 
-            Plugin.Config.EnabledCommandAliases.TryGetValue(def.Key, out var enabled);
+            _config.EnabledCommandAliases.TryGetValue(def.Key, out var enabled);
 
             foreach (var alias in def.DefaultAliases) {
                 if (enabled == null || !enabled.Contains(alias, StringComparer.OrdinalIgnoreCase)) continue;
                 var effectiveAlias = alias;
-                if (Plugin.Config.CustomAliasNames.TryGetValue(def.Key, out var aliasNames) &&
+                if (_config.CustomAliasNames.TryGetValue(def.Key, out var aliasNames) &&
                     aliasNames.TryGetValue(alias, out var custom) &&
                     !string.IsNullOrWhiteSpace(custom))
                     effectiveAlias = custom;
@@ -162,7 +168,7 @@ public class PluginCommandManager : IDisposable {
         }
 
         if (parsedArgs.Count == 0) {
-            Plugin.Windows.Toggle<MainWindow>();
+            _ui.ToggleMainWindow();
             return;
         }
 
@@ -181,24 +187,24 @@ public class PluginCommandManager : IDisposable {
 
     private void OnBroadcastCommand(string command, string arguments) {
         if (arguments.Any())
-            Plugin.IpcProvider.EnqueueMacroActions(arguments, includeSelf: true);
+            _ipcProvider.EnqueueMacroActions(arguments, includeSelf: true);
     }
 
     private void OnBroadcastNotMeCommand(string command, string arguments) {
         if (arguments.Any())
-            Plugin.IpcProvider.EnqueueMacroActions(arguments, includeSelf: false);
+            _ipcProvider.EnqueueMacroActions(arguments, includeSelf: false);
     }
 
     private void OnBroadcastCharacterCommand(string command, string arguments) {
         var parsedArgs = ArgumentParser.ParseCommandArgs(arguments);
         if (parsedArgs.Count >= 2)
-            Plugin.IpcProvider.EnqueueCharacterMacroActions(JoinCommandText(parsedArgs), parsedArgs[0]);
+            _ipcProvider.EnqueueCharacterMacroActions(JoinCommandText(parsedArgs), parsedArgs[0]);
     }
 
     private void OnBroadcastGroupCommand(string command, string arguments) {
         var parsedArgs = ArgumentParser.ParseCommandArgs(arguments);
         if (parsedArgs.Count >= 2)
-            Plugin.IpcProvider.EnqueueGroupMacroActions(JoinCommandText(parsedArgs), parsedArgs[0]);
+            _ipcProvider.EnqueueGroupMacroActions(JoinCommandText(parsedArgs), parsedArgs[0]);
     }
 
     // Everything after the character/group name is the command text: unquoted text

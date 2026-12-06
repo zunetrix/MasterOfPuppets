@@ -1,22 +1,22 @@
 using System.Linq;
 
 using MasterOfPuppets.Formations;
+using MasterOfPuppets.Ipc;
 using MasterOfPuppets.Movement;
 
 namespace MasterOfPuppets;
 
 /// <summary>/mop subcommands: Movement, facing, follow and formations.</summary>
-internal sealed class MovementCommands : ISubcommandGroup {
-    private readonly Plugin _plugin;
+[AutoConstruct]
+internal sealed partial class MovementCommands : ISubcommandGroup {
+    private readonly IpcProvider _ipcProvider;
+    private readonly MovementManager _movementManager;
+    private readonly SimpleInputMovement _simpleInputMovement;
+    private readonly MovementControl _movementControl;
+    private readonly IUiNavigator _ui;
 
-    public MovementCommands(Plugin plugin) {
-        _plugin = plugin;
-    }
-
-    public void Register(SubcommandRegistry r) => Register(r, _plugin);
-
-    private static void Register(SubcommandRegistry r, Plugin plugin) {
-        r.Add("follow", _ => plugin.IpcProvider.Follow(DalamudApi.PlayerState.EntityId))
+    public void Register(SubcommandRegistry r) {
+        r.Add("follow", _ => _ipcProvider.Follow(DalamudApi.PlayerState.EntityId))
             .Doc(new MopAction {
                 Category = MopActionCategory.PluginCommand,
                 SubCategory = MopActionSubCategory.Party,
@@ -31,7 +31,7 @@ internal sealed class MovementCommands : ISubcommandGroup {
                 """
             });
 
-        r.Add("stopfollow", _ => plugin.IpcProvider.StopFollow())
+        r.Add("stopfollow", _ => _ipcProvider.StopFollow())
             .Alias("unfollow")
             .Doc(new MopAction {
                 Category = MopActionCategory.PluginCommand,
@@ -55,7 +55,7 @@ internal sealed class MovementCommands : ISubcommandGroup {
             var player = DalamudApi.ObjectTable.LocalPlayer;
             if (player == null) return;
             Angle? facing = ctx.TryFloat(2, out var degrees) ? degrees.Degrees() : null;
-            plugin.MovementManager.MoveTo(position, player.Position, facing);
+            _movementManager.MoveTo(position, player.Position, facing);
         })
             .Requires(1)
             .Doc(new MopAction {
@@ -83,13 +83,13 @@ internal sealed class MovementCommands : ISubcommandGroup {
             }
             var player = DalamudApi.ObjectTable.LocalPlayer;
             if (player == null) return;
-            plugin.SimpleInputMovement.MoveTo(player.Position + offset);
+            _simpleInputMovement.MoveTo(player.Position + offset);
         })
             .Requires(1)
             .WithUsage("/mop moveinput \"X Y Z\"")
             .Doc(MopActionSubCategory.Movement, "Walks with simulated input to a position offset from yours.");
 
-        r.Add("stopmove", _ => plugin.MovementControl.StopAllLocal())
+        r.Add("stopmove", _ => _movementControl.StopAllLocal())
             .Doc(new MopAction {
                 Category = MopActionCategory.PluginCommand,
                 SubCategory = MopActionSubCategory.Movement,
@@ -104,7 +104,7 @@ internal sealed class MovementCommands : ISubcommandGroup {
                 """
             });
 
-        r.Add("movetotarget", _ => plugin.MovementManager.MoveToTarget())
+        r.Add("movetotarget", _ => _movementManager.MoveToTarget())
             .Alias("mtt")
             .Doc(new MopAction {
                 Category = MopActionCategory.PluginCommand,
@@ -123,7 +123,7 @@ internal sealed class MovementCommands : ISubcommandGroup {
                 """
             });
 
-        r.Add("stackonme", _ => plugin.IpcProvider.ExecuteStackOnMe())
+        r.Add("stackonme", _ => _ipcProvider.ExecuteStackOnMe())
             .Alias("som")
             .Doc(new MopAction {
                 Category = MopActionCategory.PluginCommand,
@@ -142,7 +142,7 @@ internal sealed class MovementCommands : ISubcommandGroup {
                 """
             });
 
-        r.Add("movetocharacter", ctx => plugin.MovementManager.MoveTo(ctx[1]))
+        r.Add("movetocharacter", ctx => _movementManager.MoveTo(ctx[1]))
             .Alias("mtc")
             .Requires(1)
             .Doc(new MopAction {
@@ -163,7 +163,7 @@ internal sealed class MovementCommands : ISubcommandGroup {
                 """
             });
 
-        r.Add("movetomytarget", _ => plugin.IpcProvider.ExecuteMoveToMyTarget())
+        r.Add("movetomytarget", _ => _ipcProvider.ExecuteMoveToMyTarget())
             .Alias("mtmt")
             .Doc(new MopAction {
                 Category = MopActionCategory.PluginCommand,
@@ -232,7 +232,7 @@ internal sealed class MovementCommands : ISubcommandGroup {
         r.Add("formation", ctx => {
             if (!DalamudApi.ClientState.IsLoggedIn) return;
             if (!ctx.Has(1)) {
-                plugin.Windows.TogglePage(Pages.Formation);
+                _ui.TogglePage(Pages.Formation);
                 return;
             }
             var anchor = FormationAnchorArgumentParser.ParseAnchorAndArrival(ctx.Args.Skip(2), FormationAnchorReference.Self);
@@ -240,7 +240,7 @@ internal sealed class MovementCommands : ISubcommandGroup {
                 ctx.Error($"Invalid formation argument: {anchor.InvalidArgument}");
                 return;
             }
-            plugin.IpcProvider.ExecuteFormation(ctx[1], anchor.Anchor, anchor.MovementMode);
+            _ipcProvider.ExecuteFormation(ctx[1], anchor.Anchor, anchor.MovementMode);
         })
             .Doc(new MopAction {
                 Category = MopActionCategory.PluginCommand,

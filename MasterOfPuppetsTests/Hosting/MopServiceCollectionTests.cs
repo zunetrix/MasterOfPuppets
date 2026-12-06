@@ -20,7 +20,6 @@ public class MopServiceCollectionTests {
     /// <summary>
     /// Builds the container the way the plugin does, with the Dalamud services stubbed (never created):
     /// validation fails on a dependency cycle, a missing registration or a type without a public constructor.
-    /// Transition factories that still take <see cref="Plugin"/> are not invoked by validation.
     /// </summary>
     [Fact]
     public void ContainerValidates() {
@@ -53,10 +52,8 @@ public class MopServiceCollectionTests {
         AddStub<IToastGui>(services);
         AddStub<INotificationManager>(services);
 
-        // Their constructors read Dalamud; validation never uses the instances
-        services.AddMasterOfPuppets(
-            (Configuration)RuntimeHelpers.GetUninitializedObject(typeof(Configuration)),
-            (Plugin)RuntimeHelpers.GetUninitializedObject(typeof(Plugin)));
+        // Its constructor reads Dalamud; validation never uses the instance
+        services.AddMasterOfPuppets((Configuration)RuntimeHelpers.GetUninitializedObject(typeof(Configuration)));
         return services;
     }
 

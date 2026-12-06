@@ -18,7 +18,6 @@ namespace MasterOfPuppets.RemoteControl;
 /// </summary>
 internal sealed class RemoteControlClient : IDisposable {
     private readonly RemoteCommandDispatcher _dispatcher;
-    private readonly Plugin _plugin;
     // Guards _ws and _disposed: the connect loop swaps _ws on a background
     // thread while Dispose() may abort it from another thread.
     private readonly object _wsGate = new();
@@ -34,9 +33,8 @@ internal sealed class RemoteControlClient : IDisposable {
     public bool IsConnected => _ws?.State == WebSocketState.Open;
     public string StatusMessage { get; private set; } = "Stopped";
 
-    public RemoteControlClient(Plugin plugin) {
-        _dispatcher = new RemoteCommandDispatcher(plugin);
-        _plugin = plugin;
+    public RemoteControlClient(RemoteCommandDispatcher dispatcher) {
+        _dispatcher = dispatcher;
     }
 
     /// <summary>

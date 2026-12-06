@@ -8,6 +8,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 
+using MasterOfPuppets.Ipc;
 using MasterOfPuppets.Util;
 
 namespace MasterOfPuppets.RemoteControl;
@@ -22,7 +23,10 @@ namespace MasterOfPuppets.RemoteControl;
 /// is caught and surfaced via <see cref="StatusMessage"/>.
 /// </summary>
 internal sealed class RemoteControlServer : IDisposable {
-    private readonly Plugin _plugin;
+    private readonly Configuration _config;
+    private readonly IpcProvider _ipcProvider;
+    private readonly MacroHandler _macroHandler;
+    private readonly MacroManager _macroManager;
     private readonly RemoteCommandDispatcher _dispatcher;
     public readonly RemoteControlWebSocketManager WsManager;
 
@@ -40,9 +44,12 @@ internal sealed class RemoteControlServer : IDisposable {
         DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
     };
 
-    public RemoteControlServer(Plugin plugin) {
-        _plugin = plugin;
-        _dispatcher = new RemoteCommandDispatcher(plugin);
+    public RemoteControlServer(Configuration config, IpcProvider ipcProvider, MacroHandler macroHandler, MacroManager macroManager, RemoteCommandDispatcher dispatcher) {
+        _config = config;
+        _ipcProvider = ipcProvider;
+        _macroHandler = macroHandler;
+        _macroManager = macroManager;
+        _dispatcher = dispatcher;
         WsManager = new RemoteControlWebSocketManager(_dispatcher);
     }
 
@@ -163,7 +170,7 @@ internal sealed class RemoteControlServer : IDisposable {
             var status = new StatusResponse {
                 CharacterName = DalamudApi.ClientState.IsLoggedIn ? DalamudApi.PlayerState.CharacterName : null,
                 IsLoggedIn = DalamudApi.ClientState.IsLoggedIn,
-                MacroRunning = _plugin.MacroHandler.MacroCurrentId != null,
+                MacroRunning = _macroHandler.MacroCurrentId != null,
                 ConnectedClients = WsManager.ConnectedClients,
             };
             await WriteJsonAsync(resp, 200, status);
@@ -172,7 +179,7 @@ internal sealed class RemoteControlServer : IDisposable {
 
         // GET /api/v1/macros
         if (req.HttpMethod == "GET" && path == "/api/v1/macros") {
-            var macros = _plugin.Config.Macros
+            var macros = _config.Macros
                 .Select((m, i) => new MacroEntry {
                     Index = i,
                     Name = m.Name ?? string.Empty,
@@ -200,7 +207,7 @@ internal sealed class RemoteControlServer : IDisposable {
             var body = await ReadJsonAsync<BroadcastRequest>(req);
             if (body == null) { await WriteErrorAsync(resp, 400, "invalid_request", "Body required."); return; }
             await DalamudApi.Framework.RunOnFrameworkThread(() => {
-                _plugin.IpcProvider.EnqueueMacroActions(body.Cmd, includeSelf: true);
+                _ipcProvider.EnqueueMacroActions(body.Cmd, includeSelf: true);
             });
             await WriteJsonAsync(resp, 200, CommandResult.Success());
             return;
@@ -211,7 +218,7 @@ internal sealed class RemoteControlServer : IDisposable {
             var body = await ReadJsonAsync<BroadcastCharRequest>(req);
             if (body == null) { await WriteErrorAsync(resp, 400, "invalid_request", "Body required."); return; }
             await DalamudApi.Framework.RunOnFrameworkThread(() => {
-                _plugin.IpcProvider.EnqueueCharacterMacroActions(body.Cmd, body.Character);
+                _ipcProvider.EnqueueCharacterMacroActions(body.Cmd, body.Character);
             });
             await WriteJsonAsync(resp, 200, CommandResult.Success());
             return;
@@ -222,7 +229,7 @@ internal sealed class RemoteControlServer : IDisposable {
             var body = await ReadJsonAsync<BroadcastGroupRequest>(req);
             if (body == null) { await WriteErrorAsync(resp, 400, "invalid_request", "Body required."); return; }
             await DalamudApi.Framework.RunOnFrameworkThread(() => {
-                _plugin.IpcProvider.EnqueueGroupMacroActions(body.Cmd, body.Group);
+                _ipcProvider.EnqueueGroupMacroActions(body.Cmd, body.Group);
             });
             await WriteJsonAsync(resp, 200, CommandResult.Success());
             return;
@@ -239,11 +246,11 @@ internal sealed class RemoteControlServer : IDisposable {
             Exception? ex = null;
             await DalamudApi.Framework.RunOnFrameworkThread(() => {
                 try {
-                    int idx = _plugin.MacroManager.FindMacroIndex(body.Macro);
+                    int idx = _macroManager.FindMacroIndex(body.Macro);
                     var inlineVars = string.IsNullOrWhiteSpace(body.Vars)
                         ? null
                         : ArgumentParser.ParseInlineVars(body.Vars);
-                    _plugin.IpcProvider.RunMacro(idx, inlineVars, includeSelf: true);
+                    _ipcProvider.RunMacro(idx, inlineVars, includeSelf: true);
                 } catch (Exception e) { ex = e; }
             });
 

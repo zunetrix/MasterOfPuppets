@@ -1,22 +1,19 @@
+using MasterOfPuppets.Ipc;
+
 namespace MasterOfPuppets;
 
 /// <summary>/mop subcommands: Targeting and interaction.</summary>
-internal sealed class TargetCommands : ISubcommandGroup {
-    private readonly Plugin _plugin;
+[AutoConstruct]
+internal sealed partial class TargetCommands : ISubcommandGroup {
+    private readonly IpcProvider _ipcProvider;
 
-    public TargetCommands(Plugin plugin) {
-        _plugin = plugin;
-    }
-
-    public void Register(SubcommandRegistry r) => Register(r, _plugin);
-
-    private static void Register(SubcommandRegistry r, Plugin plugin) {
+    public void Register(SubcommandRegistry r) {
         r.Add("target", ctx => GameTargetManager.TargetObject(ctx[1]))
             .Requires(1)
             .WithUsage("/mop target \"Name\"")
             .Doc(MopActionSubCategory.Target, "Targets the nearest object with that name.");
 
-        r.Add("targetmytarget", _ => plugin.IpcProvider.ExecuteTargetMyTarget())
+        r.Add("targetmytarget", _ => _ipcProvider.ExecuteTargetMyTarget())
             .Alias("tmt")
             .Doc(new MopAction {
                 Category = MopActionCategory.PluginCommand,
@@ -36,7 +33,7 @@ internal sealed class TargetCommands : ISubcommandGroup {
                 """
             });
 
-        r.Add("interactwithmytarget", _ => plugin.IpcProvider.ExecuteInteractWithMyTarget())
+        r.Add("interactwithmytarget", _ => _ipcProvider.ExecuteInteractWithMyTarget())
             .Alias("iwmt")
             .Doc(new MopAction {
                 Category = MopActionCategory.PluginCommand,
@@ -56,7 +53,7 @@ internal sealed class TargetCommands : ISubcommandGroup {
                 """
             });
 
-        r.Add("interactwithtarget", _ => plugin.IpcProvider.ExecuteInteractWithTarget())
+        r.Add("interactwithtarget", _ => _ipcProvider.ExecuteInteractWithTarget())
             .Alias("iwt")
             .Doc(new MopAction {
                 Category = MopActionCategory.PluginCommand,
@@ -76,7 +73,7 @@ internal sealed class TargetCommands : ISubcommandGroup {
                 """
             });
 
-        r.Add("targetclear", _ => plugin.IpcProvider.ExecuteTargetClear())
+        r.Add("targetclear", _ => _ipcProvider.ExecuteTargetClear())
             .Alias("tc")
             .Doc(new MopAction {
                 Category = MopActionCategory.PluginCommand,

@@ -1,5 +1,6 @@
 using System;
 
+using MasterOfPuppets.Ipc;
 using MasterOfPuppets.Util;
 
 namespace MasterOfPuppets.RemoteControl;
@@ -13,13 +14,11 @@ namespace MasterOfPuppets.RemoteControl;
 ///   "mopbrc &lt;character&gt; &lt;args&gt;" - routed to IpcProvider.EnqueueCharacterMacroActions
 ///   "mopbrg &lt;group&gt; &lt;args&gt;"    - routed to IpcProvider.EnqueueGroupMacroActions
 /// </summary>
-internal sealed class RemoteCommandDispatcher {
-    private readonly Plugin _plugin;
+[AutoConstruct]
+internal sealed partial class RemoteCommandDispatcher {
+    private readonly IpcProvider _ipcProvider;
+    private readonly PluginCommandManager _commands;
     private const string MopPrefix = "/mop ";
-
-    public RemoteCommandDispatcher(Plugin plugin) {
-        _plugin = plugin;
-    }
 
     /// <summary>
     /// Dispatches a raw command string. The command may optionally start with "/" (slash prefix).
@@ -35,7 +34,7 @@ internal sealed class RemoteCommandDispatcher {
             // /mop <subcommand args>
             if (raw.StartsWith(MopPrefix, StringComparison.OrdinalIgnoreCase)) {
                 var arguments = raw[MopPrefix.Length..].Trim();
-                _plugin.PluginCommandManager.ExecuteSubcommand(arguments);
+                _commands.ExecuteSubcommand(arguments);
                 return CommandResult.Success();
             }
 
@@ -50,7 +49,7 @@ internal sealed class RemoteCommandDispatcher {
                 var args = string.Join(" ", parts.GetRange(1, parts.Count - 1));
                 if (string.IsNullOrWhiteSpace(args))
                     return CommandResult.Fail("mopbr requires at least one argument.");
-                _plugin.IpcProvider.EnqueueMacroActions(args, includeSelf: true);
+                _ipcProvider.EnqueueMacroActions(args, includeSelf: true);
                 return CommandResult.Success();
             }
 
@@ -58,21 +57,21 @@ internal sealed class RemoteCommandDispatcher {
                 var args = string.Join(" ", parts.GetRange(1, parts.Count - 1));
                 if (string.IsNullOrWhiteSpace(args))
                     return CommandResult.Fail("mopbrn requires at least one argument.");
-                _plugin.IpcProvider.EnqueueMacroActions(args, includeSelf: false);
+                _ipcProvider.EnqueueMacroActions(args, includeSelf: false);
                 return CommandResult.Success();
             }
 
             if (verb.Equals("mopbrc", StringComparison.OrdinalIgnoreCase)) {
                 if (parts.Count < 3)
                     return CommandResult.Fail("mopbrc requires <character> <command>.");
-                _plugin.IpcProvider.EnqueueCharacterMacroActions(parts[2], parts[1]);
+                _ipcProvider.EnqueueCharacterMacroActions(parts[2], parts[1]);
                 return CommandResult.Success();
             }
 
             if (verb.Equals("mopbrg", StringComparison.OrdinalIgnoreCase)) {
                 if (parts.Count < 3)
                     return CommandResult.Fail("mopbrg requires <group> <command>.");
-                _plugin.IpcProvider.EnqueueGroupMacroActions(parts[2], parts[1]);
+                _ipcProvider.EnqueueGroupMacroActions(parts[2], parts[1]);
                 return CommandResult.Success();
             }
 

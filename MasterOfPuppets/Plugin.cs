@@ -1,6 +1,5 @@
 using System;
 using System.Globalization;
-using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -54,19 +53,7 @@ public sealed class Plugin : IAsyncDalamudPlugin {
     internal XivLauncherManager XivLauncherManager { get; private set; }
     internal AethernetMapPreview AethernetMapPreview { get; private set; }
 
-    // Remote Control
-    internal RemoteControlServer? RemoteControlServer { get; private set; }
-    internal TunnelService? TunnelService { get; private set; }
-    internal RemoteControlClient? RemoteControlClient { get; private set; }
-    public string RemoteControlStatus => RemoteControlServer?.StatusMessage ?? "Stopped";
-    public string TunnelStatus => TunnelService == null ? "Stopped"
-        : TunnelService.Status switch {
-            ZuneCommon.RemoteControl.TunnelStatus.Starting => "Starting...",
-            ZuneCommon.RemoteControl.TunnelStatus.Running => $"Running: {TunnelService.PublicUrl}",
-            ZuneCommon.RemoteControl.TunnelStatus.Error => $"Error: {TunnelService.LastError}",
-            _ => "Stopped",
-        };
-    public string RemoteControlClientStatus => RemoteControlClient?.StatusMessage ?? "Stopped";
+    internal RemoteControlHost RemoteControlHost { get; private set; }
 
     private readonly IDalamudPluginInterface _pluginInterface;
     private readonly ServiceProvider _services;
@@ -88,7 +75,7 @@ public sealed class Plugin : IAsyncDalamudPlugin {
 
         _services = new ServiceCollection()
             .AddDalamudServices(pluginInterface)
-            .AddMasterOfPuppets(Config, this)
+            .AddMasterOfPuppets(Config)
             .BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
         _host = new PluginHost(_services);
     }
@@ -136,14 +123,6 @@ public sealed class Plugin : IAsyncDalamudPlugin {
         if (AutoLoginPlanner.HasEnabledCandidates(Config.Characters) && !DalamudApi.ClientState.IsLoggedIn) {
             AutoLoginManager.Start();
         }
-
-        if (Config.RemoteControlEnabled) {
-            RefreshRemoteControlServer();
-        }
-
-        if (Config.RemoteControlClientEnabled) {
-            RefreshRemoteControlClient();
-        }
     }
 
     /// <summary>
@@ -184,6 +163,7 @@ public sealed class Plugin : IAsyncDalamudPlugin {
         DisconnectRecoveryManager = Resolve<DisconnectRecoveryManager>();
         // load last
         ServerBarProvider = Resolve<ServerBarProvider>();
+        RemoteControlHost = Resolve<RemoteControlHost>();
         Resolve<GameDialogAutoAcceptTicker>();
         // After every service: the handlers apply messages to them
         IpcProvider.RegisterHandlers(_services.GetServices<IIpcHandler>());
@@ -258,67 +238,6 @@ public sealed class Plugin : IAsyncDalamudPlugin {
         }
     }
 
-    public void RefreshRemoteControlServer() {
-        RemoteControlServer?.Dispose();
-        RemoteControlServer = null;
-
-        if (!Config.RemoteControlEnabled) {
-            if (TunnelService != null) RefreshTunnelService();
-            return;
-        }
-
-        if (string.IsNullOrWhiteSpace(Config.RemoteControlToken))
-            RegenerateRemoteControlToken();
-
-        var server = new RemoteControlServer(this);
-        server.Start(Config.RemoteControlPort, Config.RemoteControlToken);
-        RemoteControlServer = server;
-
-        if (!server.IsListening)
-            DalamudApi.ShowNotification(server.StatusMessage, Dalamud.Interface.ImGuiNotification.NotificationType.Error, 5000);
-
-        RefreshTunnelService();
-    }
-
-    public void RefreshTunnelService() {
-        TunnelService?.Dispose();
-        TunnelService = null;
-
-        if (!Config.TunnelEnabled || !Config.RemoteControlEnabled || string.IsNullOrWhiteSpace(Config.TunnelCommand))
-            return;
-
-        // only the client that owns the remote-control port runs the tunnel (the port bind is the single-instance lock)
-        if (RemoteControlServer?.IsListening != true) {
-            DalamudApi.PluginLog.Information("[Tunnel] Skipped - remote control server is not listening on this client.");
-            return;
-        }
-
-        try {
-            TunnelService = ZuneCommon.RemoteControl.TunnelService.TryStart(Config.TunnelCommand, Config.RemoteControlPort);
-        } catch (Exception ex) {
-            DalamudApi.PluginLog.Warning(ex, "[Tunnel] Failed to start.");
-            DalamudApi.ShowNotification($"Tunnel failed to start: {ex.Message}", Dalamud.Interface.ImGuiNotification.NotificationType.Error, 5000);
-        }
-    }
-
-    public void RegenerateRemoteControlToken() {
-        Config.RemoteControlToken = Convert.ToHexString(RandomNumberGenerator.GetBytes(16)).ToLowerInvariant();
-        Config.Save();
-    }
-
-    public void RefreshRemoteControlClient() {
-        RemoteControlClient?.Dispose();
-        RemoteControlClient = null;
-
-        if (!Config.RemoteControlClientEnabled
-            || string.IsNullOrWhiteSpace(Config.RemoteControlClientUrl))
-            return;
-
-        var client = new RemoteControlClient(this);
-        client.Start(Config.RemoteControlClientUrl, Config.RemoteControlClientToken);
-        RemoteControlClient = client;
-    }
-
     private int _disposed;
 
     public async ValueTask DisposeAsync() {
@@ -335,9 +254,7 @@ public sealed class Plugin : IAsyncDalamudPlugin {
         await _host.StopAsync();
         ChatLinks.RemoveAll();
 
-        TunnelService?.Dispose();
-        RemoteControlServer?.Dispose();
-        RemoteControlClient?.Dispose();
+        // the remote control host stopped with the other hosted services
         IpcProvider?.Dispose();
         MacroHandler?.Dispose();
         FormationTrackingSession?.Stop();

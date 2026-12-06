@@ -6,6 +6,7 @@ internal interface IUiNavigator {
     void CloseMainWindow();
     void ToggleMainWindow();
     void ToggleSettings();
+    void TogglePage(string pageId);
 }
 
 internal sealed class UiNavigator(WindowManager windows) : IUiNavigator {
@@ -13,4 +14,5 @@ internal sealed class UiNavigator(WindowManager windows) : IUiNavigator {
     public void CloseMainWindow() => windows.Close<MainWindow>();
     public void ToggleMainWindow() => windows.Toggle<MainWindow>();
     public void ToggleSettings() => windows.TogglePage(Pages.Settings);
+    public void TogglePage(string pageId) => windows.TogglePage(pageId);
 }

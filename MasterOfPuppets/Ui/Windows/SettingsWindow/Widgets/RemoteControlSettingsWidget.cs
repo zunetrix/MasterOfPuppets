@@ -25,7 +25,7 @@ public class RemoteControlSettingsWidget : Widget {
                 if (ImGui.Checkbox("Enable Remote Control##RCEnabled", ref enabled)) {
                     cfg.RemoteControlEnabled = enabled;
                     cfg.Save();
-                    Plugin.RefreshRemoteControlServer();
+                    Plugin.RemoteControlHost.RefreshServer();
                 }
                 ImUi.HelpMarker(
                     "Starts a local HTTP server that exposes a REST API and WebSocket endpoint.\n" +
@@ -45,7 +45,7 @@ public class RemoteControlSettingsWidget : Widget {
                     cfg.RemoteControlPort = Math.Clamp(cfg.RemoteControlPort, 1024, 65535);
                     cfg.Save();
                     if (cfg.RemoteControlEnabled)
-                        Plugin.RefreshRemoteControlServer();
+                        Plugin.RemoteControlHost.RefreshServer();
                 }
 
                 ImGui.Spacing();
@@ -70,9 +70,9 @@ public class RemoteControlSettingsWidget : Widget {
 
                 ImGui.SameLine();
                 if (ImGui.Button("Regenerate##RCTokenRegen")) {
-                    Plugin.RegenerateRemoteControlToken();
+                    Plugin.RemoteControlHost.RegenerateToken();
                     if (cfg.RemoteControlEnabled)
-                        Plugin.RefreshRemoteControlServer();
+                        Plugin.RemoteControlHost.RefreshServer();
                 }
 
                 ImGui.Spacing();
@@ -93,7 +93,7 @@ public class RemoteControlSettingsWidget : Widget {
                     if (ImGui.Checkbox("Enable Tunnel##TunnelEnabled", ref tunnelEnabled)) {
                         cfg.TunnelEnabled = tunnelEnabled;
                         cfg.Save();
-                        Plugin.RefreshTunnelService();
+                        Plugin.RemoteControlHost.RefreshTunnel();
                     }
                 }
                 ImUi.HelpMarker(
@@ -117,7 +117,7 @@ public class RemoteControlSettingsWidget : Widget {
                 if (ImGui.IsItemDeactivatedAfterEdit()) {
                     cfg.Save();
                     if (cfg.TunnelEnabled && cfg.RemoteControlEnabled)
-                        Plugin.RefreshTunnelService();
+                        Plugin.RemoteControlHost.RefreshTunnel();
                 }
 
                 ImGui.Spacing();
@@ -127,14 +127,14 @@ public class RemoteControlSettingsWidget : Widget {
                     cfg.TunnelCommand = "cloudflared tunnel --url http://localhost:{port}";
                     cfg.Save();
                     if (cfg.TunnelEnabled && cfg.RemoteControlEnabled)
-                        Plugin.RefreshTunnelService();
+                        Plugin.RemoteControlHost.RefreshTunnel();
                 }
                 ImGui.SameLine();
                 if (ImGui.Button("ngrok##PresetNgrok")) {
                     cfg.TunnelCommand = "ngrok http {port}";
                     cfg.Save();
                     if (cfg.TunnelEnabled && cfg.RemoteControlEnabled)
-                        Plugin.RefreshTunnelService();
+                        Plugin.RemoteControlHost.RefreshTunnel();
                 }
             }
         }
@@ -155,7 +155,7 @@ public class RemoteControlSettingsWidget : Widget {
                 if (ImGui.Checkbox("Connect to server##ClientEnabled", ref clientEnabled)) {
                     cfg.RemoteControlClientEnabled = clientEnabled;
                     cfg.Save();
-                    Plugin.RefreshRemoteControlClient();
+                    Plugin.RemoteControlHost.RefreshClient();
                 }
                 ImUi.HelpMarker(
                     "When enabled, this instance acts as a client:\n" +
@@ -176,7 +176,7 @@ public class RemoteControlSettingsWidget : Widget {
                 if (ImGui.IsItemDeactivatedAfterEdit()) {
                     Plugin.ConfigSync.Save();
                     if (cfg.RemoteControlClientEnabled)
-                        Plugin.RefreshRemoteControlClient();
+                        Plugin.RemoteControlHost.RefreshClient();
                 }
 
                 ImGui.Spacing();
@@ -190,14 +190,14 @@ public class RemoteControlSettingsWidget : Widget {
                     Plugin.ConfigSync.Save();
 
                     if (cfg.RemoteControlClientEnabled)
-                        Plugin.RefreshRemoteControlClient();
+                        Plugin.RemoteControlHost.RefreshClient();
                 }
 
                 ImGui.Spacing();
 
                 // Status
-                var clientStatus = Plugin.RemoteControlClientStatus;
-                var isConnected = Plugin.RemoteControlClient?.IsConnected == true;
+                var clientStatus = Plugin.RemoteControlHost.ClientStatus;
+                var isConnected = Plugin.RemoteControlHost.Client?.IsConnected == true;
                 var statusColor = isConnected
                     ? new Vector4(.2f, .8f, .4f, 1f)
                     : new Vector4(.8f, .4f, .2f, 1f);
@@ -208,7 +208,7 @@ public class RemoteControlSettingsWidget : Widget {
 
                 ImGui.SameLine();
                 if (ImGui.Button("Reconnect##ClientReconnect"))
-                    Plugin.RefreshRemoteControlClient();
+                    Plugin.RemoteControlHost.RefreshClient();
             }
         }
     }
@@ -221,7 +221,7 @@ public class RemoteControlSettingsWidget : Widget {
             ? serverUrl
             : serverUrl + "#token=" + Uri.EscapeDataString(cfg.RemoteControlToken);
 
-        var tunnelUrl = Plugin.TunnelService?.PublicUrl;
+        var tunnelUrl = Plugin.RemoteControlHost.Tunnel?.PublicUrl;
         var tunnelWsUrl = tunnelUrl != null
             ? tunnelUrl.Replace("https://", "wss://").Replace("http://", "ws://") + "/ws"
             : null;
@@ -230,9 +230,9 @@ public class RemoteControlSettingsWidget : Widget {
             : tunnelUrl + "/#server=" + Uri.EscapeDataString(tunnelUrl) +
               "&token=" + Uri.EscapeDataString(cfg.RemoteControlToken);
 
-        var serverOk = Plugin.RemoteControlServer?.IsListening == true;
-        var tunnelRunning = Plugin.TunnelService?.Status == TunnelStatus.Running;
-        var tunnelStarting = Plugin.TunnelService?.Status == TunnelStatus.Starting;
+        var serverOk = Plugin.RemoteControlHost.Server?.IsListening == true;
+        var tunnelRunning = Plugin.RemoteControlHost.Tunnel?.Status == TunnelStatus.Running;
+        var tunnelStarting = Plugin.RemoteControlHost.Tunnel?.Status == TunnelStatus.Starting;
 
         using var table = ImRaii.Table("##RCServicesTable", 5,
             ImGuiTableFlags.Borders | ImGuiTableFlags.RowBg | ImGuiTableFlags.SizingFixedFit);
@@ -296,7 +296,7 @@ public class RemoteControlSettingsWidget : Widget {
     }
 
     private void DrawConnectedClientsTable() {
-        var clients = Plugin.RemoteControlServer?.WsManager.ActiveClients;
+        var clients = Plugin.RemoteControlHost.Server?.WsManager.ActiveClients;
         if (clients == null) return;
 
         ImGui.Spacing();

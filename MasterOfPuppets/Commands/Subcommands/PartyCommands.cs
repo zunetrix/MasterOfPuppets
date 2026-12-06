@@ -1,22 +1,20 @@
+using MasterOfPuppets.Ipc;
+
 namespace MasterOfPuppets;
 
 /// <summary>/mop subcommands: Party and duty.</summary>
-internal sealed class PartyCommands : ISubcommandGroup {
-    private readonly Plugin _plugin;
+[AutoConstruct]
+internal sealed partial class PartyCommands : ISubcommandGroup {
+    private readonly Configuration _config;
+    private readonly IpcProvider _ipcProvider;
 
-    public PartyCommands(Plugin plugin) {
-        _plugin = plugin;
-    }
-
-    public void Register(SubcommandRegistry r) => Register(r, _plugin);
-
-    private static void Register(SubcommandRegistry r, Plugin plugin) {
+    public void Register(SubcommandRegistry r) {
         r.Add("ridepillion", _ => {
-            if (plugin.Config.PreferredMultiRiderMountId == 0) {
+            if (_config.PreferredMultiRiderMountId == 0) {
                 DalamudApi.ShowNotification("No multi rider mount selected. Choose one in Settings > Multibox", Dalamud.Interface.ImGuiNotification.NotificationType.Warning, 5000);
                 return;
             }
-            plugin.IpcProvider.ExecuteRidePillion();
+            _ipcProvider.ExecuteRidePillion();
         })
             .Alias("multimount")
             .Doc(new MopAction {
@@ -41,7 +39,7 @@ internal sealed class PartyCommands : ISubcommandGroup {
                 PartyManager.Invite(ctx[1]);
                 return;
             }
-            plugin.IpcProvider.RequestInviteAllToParty();
+            _ipcProvider.RequestInviteAllToParty();
         })
             .Doc(new MopAction {
                 Category = MopActionCategory.PluginCommand,
@@ -60,7 +58,7 @@ internal sealed class PartyCommands : ISubcommandGroup {
                 """
             });
 
-        r.Add("disband", _ => plugin.IpcProvider.RequestDisbandParty())
+        r.Add("disband", _ => _ipcProvider.RequestDisbandParty())
             .Doc(new MopAction {
                 Category = MopActionCategory.PluginCommand,
                 SubCategory = MopActionSubCategory.Party,
@@ -75,7 +73,7 @@ internal sealed class PartyCommands : ISubcommandGroup {
                 """
             });
 
-        r.Add("getleader", _ => plugin.IpcProvider.RequestPartyLeader())
+        r.Add("getleader", _ => _ipcProvider.RequestPartyLeader())
             .Doc(new MopAction {
                 Category = MopActionCategory.PluginCommand,
                 SubCategory = MopActionSubCategory.Party,
