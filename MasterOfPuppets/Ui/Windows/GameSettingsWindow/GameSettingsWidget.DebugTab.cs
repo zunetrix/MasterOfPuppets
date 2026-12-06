@@ -9,19 +9,19 @@ namespace MasterOfPuppets;
 public partial class GameSettingsWidget {
 
     private void DrawDebugTab() {
-        bool isEnabled = GameSettingsManager.IsDebugEnabled;
+        bool isEnabled = Plugin.GameSettingsDebugLog.IsDebugEnabled;
 
         if (isEnabled) {
             if (ImUi.ButtonStyled("Disable Debug##GscDbgDisable",
                     ImUiTone.Danger)) {
-                GameSettingsManager.DisableDebug();
+                Plugin.GameSettingsDebugLog.DisableDebug();
             }
             ImGui.SameLine();
             ImGui.TextColored(Style.Colors.Green, "Debug: ENABLED");
         } else {
             if (ImUi.ButtonStyled("Enable Debug##GscDbgEnable",
                     ImUiTone.Success)) {
-                GameSettingsManager.EnableDebug();
+                Plugin.GameSettingsDebugLog.EnableDebug();
             }
             ImGui.SameLine();
             ImGui.TextColored(Style.Colors.Yellow, "Debug: Disabled");
@@ -32,7 +32,7 @@ public partial class GameSettingsWidget {
                     .Push(ImGuiCol.ButtonHovered, Style.Components.ButtonDangerHovered)
                     .Push(ImGuiCol.ButtonActive, Style.Components.ButtonDangerActive)) {
             if (ImGui.Button("Clear Log##GscDbgClear")) {
-                GameSettingsManager.ClearDebugLog();
+                Plugin.GameSettingsDebugLog.ClearDebugLog();
             }
         }
         ImUi.HelpMarker("While debug is enabled, mapped game setting change is recorded below");
@@ -41,7 +41,7 @@ public partial class GameSettingsWidget {
         ImGui.Separator();
         ImGui.Spacing();
 
-        var log = GameSettingsManager.DebugLog;
+        var log = Plugin.GameSettingsDebugLog.DebugLog;
         float tableH = ImGui.GetContentRegionAvail().Y;
 
         if (!ImGui.BeginTable("##GscDbgTbl", 4,

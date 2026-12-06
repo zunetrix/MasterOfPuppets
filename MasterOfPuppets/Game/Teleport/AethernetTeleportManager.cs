@@ -5,12 +5,17 @@ using System.Threading;
 
 using Dalamud.Game.ClientState.Objects.Types;
 
+using MasterOfPuppets.Movement;
+
 namespace MasterOfPuppets;
 
 /// <summary>
 /// Handles in-city aethernet travel via the aetheryte menu <c>TelepotTown</c> flow.
 /// </summary>
-internal static class AethernetTeleportManager {
+[AutoConstruct]
+internal sealed partial class AethernetTeleportManager {
+    private readonly MovementManager _movementManager;
+    private readonly AethernetMapPreview _mapPreview;
 
     private const long RetryIntervalMs = 1000;
     private const int MaxSelectAttempts = 3;
@@ -21,7 +26,7 @@ internal static class AethernetTeleportManager {
     /// Initiates the aetheryte-menu flow to teleport to the given aethernet destination (name in the client language).
     /// Requires the player to be near an aetheryte / aethernet shard of the same city.
     /// </summary>
-    public static void TeleportToAethernet(string destination, Plugin plugin) {
+    public void TeleportToAethernet(string destination) {
         if (string.IsNullOrWhiteSpace(destination)) return;
 
         DalamudApi.Framework.RunOnFrameworkThread(() => {
@@ -32,14 +37,14 @@ internal static class AethernetTeleportManager {
             if (rowId != 0 && AethernetCatalog.TryGetContext(out var ctx) && ctx.CurrentRowId == rowId) {
                 DalamudApi.PluginLog.Debug($"[TeleportToAethernet] already at '{target}'");
                 // window may have been opened by the overlay map preview
-                AethernetMapPreview.HandOff();
+                _mapPreview.HandOff();
                 GameDialogManager.CloseAddon(GameDialogManager.AddonName.TelepotTown);
                 return;
             }
 
             // window already open (overlay map preview): select directly
             if (GameDialogManager.IsAddonVisible(GameDialogManager.AddonName.TelepotTown)) {
-                AethernetMapPreview.HandOff();
+                _mapPreview.HandOff();
                 Step_SelectDestination(target);
                 return;
             }
@@ -51,8 +56,8 @@ internal static class AethernetTeleportManager {
             var aetheryte = AethernetCatalog.GetNearestAethernetObject();
 
             if (aetheryte != null && !AethernetCatalog.IsInInteractRange(player.Position, aetheryte)) {
-                plugin.MovementManager.MoveTo(aetheryte.GameObjectId);
-                Step_WaitUntilCloseAndTargetAetheryte(target, aetheryte, plugin);
+                _movementManager.MoveTo(aetheryte.GameObjectId);
+                Step_WaitUntilCloseAndTargetAetheryte(target, aetheryte);
             } else {
                 GameTargetManager.TargetNearestAetheryte();
                 Step_WaitForAetheryteTarget(() => Step_SelectDestination(target));
@@ -76,7 +81,7 @@ internal static class AethernetTeleportManager {
         });
     }
 
-    private static void Step_WaitUntilCloseAndTargetAetheryte(string destination, IGameObject aetheryte, Plugin plugin) {
+    private void Step_WaitUntilCloseAndTargetAetheryte(string destination, IGameObject aetheryte) {
         var ok = false;
         Coroutine.StartRunOnFramework(
             runFunction: () => { },
@@ -87,7 +92,7 @@ internal static class AethernetTeleportManager {
                 return ok;
             },
             callback: () => {
-                plugin.MovementManager.StopMove();
+                _movementManager.StopMove();
                 if (!ok) { DalamudApi.PluginLog.Warning("[TeleportToAethernet] move timeout: aetheryte still out of interact range"); return; }
                 GameTargetManager.TargetNearestAetheryte();
                 Step_WaitForAetheryteTarget(() => Step_SelectDestination(destination));

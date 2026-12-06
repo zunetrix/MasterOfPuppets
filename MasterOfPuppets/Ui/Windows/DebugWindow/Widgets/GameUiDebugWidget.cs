@@ -18,9 +18,11 @@ public sealed class GameUiDebugWidget : Widget {
     private bool _disableRendering = false;
 
     private GameRenderManager GameRenderManager { get; }
+    private readonly GameCameraManager _camera;
 
-    internal GameUiDebugWidget(GameRenderManager gameRenderManager) {
+    internal GameUiDebugWidget(GameRenderManager gameRenderManager, GameCameraManager camera) {
         GameRenderManager = gameRenderManager;
+        _camera = camera;
     }
 
     //TODO: create a world drawer to render markers on main Draw before windows system
@@ -40,22 +42,22 @@ public sealed class GameUiDebugWidget : Widget {
             DrawScreenCricle(position, ImGui.ColorConvertFloat4ToU32(Style.Colors.Green));
         }
 
-        ImGui.Text($"Camera Height Offset: {GameCameraManager.CurrentY}");
+        ImGui.Text($"Camera Height Offset: {_camera.CurrentY}");
         ImGui.SetNextItemWidth(150 * ImGuiHelpers.GlobalScale);
         if (ImGui.DragFloat("##CameraYOffset", ref _cameraYOffset, 1f, 0f, GameCameraManager.MaxYOffset, "%.0f")) {
             float YOffset = Math.Clamp(_cameraYOffset, 0f, GameCameraManager.MaxYOffset);
-            GameCameraManager.SetHeight(YOffset, true);
+            _camera.SetHeight(YOffset, true);
         }
         ImGui.SameLine();
         if (ImUi.IconButton(FontAwesomeIcon.Undo, "##ResetCameraOffsetBtn", "Reset")) {
-            GameCameraManager.SetHeight(GameCameraManager.MaxYOffset, true);
+            _camera.SetHeight(GameCameraManager.MaxYOffset, true);
         }
 
         if (ImGui.Checkbox("Toggle Cam Hack##ToggleCamHack", ref _enableCamHack)) {
             if (_enableCamHack) {
-                GameCameraManager.SetHeight(_cameraYOffset, true);
+                _camera.SetHeight(_cameraYOffset, true);
             } else {
-                GameCameraManager.Disable();
+                _camera.Disable();
             }
         }
 

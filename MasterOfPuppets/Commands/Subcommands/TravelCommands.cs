@@ -1,17 +1,18 @@
+using MasterOfPuppets.Ipc;
+
 namespace MasterOfPuppets;
 
 /// <summary>/mop subcommands: Housing, estates, wards, worlds and aethernet.</summary>
-internal sealed class TravelCommands : ISubcommandGroup {
-    private readonly Plugin _plugin;
+[AutoConstruct]
+internal sealed partial class TravelCommands : ISubcommandGroup {
+    private readonly IpcProvider _ipcProvider;
+    private readonly GameDoorManager _doors;
+    private readonly ResidentialTeleportManager _residential;
+    private readonly WorldTravelManager _worldTravel;
+    private readonly AethernetTeleportManager _aethernet;
 
-    public TravelCommands(Plugin plugin) {
-        _plugin = plugin;
-    }
-
-    public void Register(SubcommandRegistry r) => Register(r, _plugin);
-
-    private static void Register(SubcommandRegistry r, Plugin plugin) {
-        r.Add("enterhouse", _ => GameDoorManager.InteractWithNearestHouseEntrance(plugin))
+    public void Register(SubcommandRegistry r) {
+        r.Add("enterhouse", _ => _doors.InteractWithNearestHouseEntrance())
             .Doc(new MopAction {
                 Category = MopActionCategory.PluginCommand,
                 SubCategory = MopActionSubCategory.HousingAndTravel,
@@ -29,7 +30,7 @@ internal sealed class TravelCommands : ISubcommandGroup {
                 """
             });
 
-        r.Add("exithouse", _ => GameDoorManager.InteractWithNearestHouseExit(plugin))
+        r.Add("exithouse", _ => _doors.InteractWithNearestHouseExit())
             .Doc(new MopAction {
                 Category = MopActionCategory.PluginCommand,
                 SubCategory = MopActionSubCategory.HousingAndTravel,
@@ -48,7 +49,7 @@ internal sealed class TravelCommands : ISubcommandGroup {
                 """
             });
 
-        r.Add("exitinn", _ => GameDoorManager.InteractWithNearestInnExit(plugin))
+        r.Add("exitinn", _ => _doors.InteractWithNearestInnExit())
             .Doc(new MopAction {
                 Category = MopActionCategory.PluginCommand,
                 SubCategory = MopActionSubCategory.HousingAndTravel,
@@ -121,7 +122,7 @@ internal sealed class TravelCommands : ISubcommandGroup {
                 ctx.Fail();
                 return;
             }
-            ResidentialTeleportManager.TeleportToWard(ward, plugin);
+            _residential.TeleportToWard(ward);
         })
             .Alias("residentialtravel", "rt")
             .Requires(1)
@@ -144,7 +145,7 @@ internal sealed class TravelCommands : ISubcommandGroup {
                 """
             });
 
-        r.Add("world", ctx => WorldTravelManager.TravelToWorld(ctx[1], plugin))
+        r.Add("world", ctx => _worldTravel.TravelToWorld(ctx[1]))
             .Alias("worldtravel", "wt")
             .Requires(1)
             .Doc(new MopAction {
@@ -166,7 +167,7 @@ internal sealed class TravelCommands : ISubcommandGroup {
                 """
             });
 
-        r.Add("aethernet", ctx => AethernetTeleportManager.TeleportToAethernet(ctx[1], plugin))
+        r.Add("aethernet", ctx => _aethernet.TeleportToAethernet(ctx[1]))
             .Alias("aethernettravel", "at")
             .Requires(1)
             .Doc(new MopAction {
@@ -189,7 +190,7 @@ internal sealed class TravelCommands : ISubcommandGroup {
                 """
             });
 
-        r.Add("mapflag", _ => plugin.IpcProvider.BroadcastMyFlagMapMarker())
+        r.Add("mapflag", _ => _ipcProvider.BroadcastMyFlagMapMarker())
             .WithUsage("/mop mapflag")
             .Doc(MopActionSubCategory.HousingAndTravel, "Sends your current map flag to all local clients.");
     }

@@ -4,22 +4,18 @@ using System.Collections.Generic;
 namespace MasterOfPuppets;
 
 /// <summary>/mop subcommands: Gear sets, equipment and items.</summary>
-internal sealed class GearCommands : ISubcommandGroup {
-    private readonly Plugin _plugin;
+[AutoConstruct]
+internal sealed partial class GearCommands : ISubcommandGroup {
+    private readonly ItemMover _itemMover;
+    private readonly GameRepairManager _repair;
 
-    public GearCommands(Plugin plugin) {
-        _plugin = plugin;
-    }
-
-    public void Register(SubcommandRegistry r) => Register(r, _plugin);
-
-    private static void Register(SubcommandRegistry r, Plugin plugin) {
+    public void Register(SubcommandRegistry r) {
         r.Add("gs", ctx => {
             if (!ctx.TryInt(1, out var gearset) || gearset is <= 0 or > 100) {
                 ctx.Fail();
                 return;
             }
-            GearsetManager.ChangeGearset(plugin.ItemMover, gearset - 1);
+            GearsetManager.ChangeGearset(_itemMover, gearset - 1);
         })
             .Requires(1)
             .WithUsage("/mop gs <1-100>")
@@ -52,7 +48,7 @@ internal sealed class GearCommands : ISubcommandGroup {
                 ctx.Error("Invalid gearset numbers (1-100)");
                 return;
             }
-            GearsetManager.MoveGearsetsToArmoury(plugin.ItemMover, indices);
+            GearsetManager.MoveGearsetsToArmoury(_itemMover, indices);
         })
             .Requires(1)
             .Doc(new MopAction {
@@ -83,13 +79,13 @@ internal sealed class GearCommands : ISubcommandGroup {
                 ctx.Error("Invalid gearset numbers. Expected values between 1 and 100");
                 return;
             }
-            GearsetManager.SwapGearsets(plugin.ItemMover, first - 1, second - 1);
+            GearsetManager.SwapGearsets(_itemMover, first - 1, second - 1);
         })
             .Requires(1)
             .WithUsage("/mop swapgearsets <gearset1,gearset2>")
             .Doc(MopActionSubCategory.None, "Swaps the positions of two gear sets (1-100).");
 
-        r.Add("equip", ctx => GearsetManager.EquipItem(plugin.ItemMover, ctx.Rest(1)))
+        r.Add("equip", ctx => GearsetManager.EquipItem(_itemMover, ctx.Rest(1)))
             .Requires(1)
             .Doc(new MopAction {
                 Category = MopActionCategory.PluginCommand,
@@ -110,7 +106,7 @@ internal sealed class GearCommands : ISubcommandGroup {
                 """
             });
 
-        r.Add("unequipall", _ => GearsetManager.UnequipAll(plugin.ItemMover))
+        r.Add("unequipall", _ => GearsetManager.UnequipAll(_itemMover))
             .Doc(new MopAction {
                 Category = MopActionCategory.PluginCommand,
                 TextCommand = "/mop unequipall",
@@ -173,7 +169,7 @@ internal sealed class GearCommands : ISubcommandGroup {
                 """
             });
 
-        r.Add("repair", _ => GameRepairManager.RepairAtNearestMender(plugin))
+        r.Add("repair", _ => _repair.RepairAtNearestMender())
             .Doc(new MopAction {
                 Category = MopActionCategory.PluginCommand,
                 TextCommand = "/mop repair",

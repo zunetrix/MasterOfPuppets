@@ -1,5 +1,6 @@
 using Dalamud.Plugin.Services;
 
+using MasterOfPuppets.Camera;
 using MasterOfPuppets.Formations;
 using MasterOfPuppets.Ipc;
 using MasterOfPuppets.Movement;
@@ -52,7 +53,7 @@ internal static class MopServiceCollectionExtensions {
         services.AddIpcHandler<PluginsIpcHandler>();
         services.AddIpcHandler<RidePillionIpcHandler>();
         services.AddIpcHandler<TargetIpcHandler>();
-        services.AddIpcHandler(_ => new TeleportIpcHandler(plugin));
+        services.AddIpcHandler<TeleportIpcHandler>();
         services.AddIpcHandler<TextCommandIpcHandler>();
         services.AddIpcHandler<UnlockedStateIpcHandler>();
         services.AddIpcHandler<WindowIpcHandler>();
@@ -69,8 +70,8 @@ internal static class MopServiceCollectionExtensions {
         services.AddSubcommandGroup(_ => new TargetCommands(plugin));
         services.AddSubcommandGroup(_ => new PartyCommands(plugin));
         services.AddSubcommandGroup(_ => new MovementCommands(plugin));
-        services.AddSubcommandGroup(_ => new GearCommands(plugin));
-        services.AddSubcommandGroup(_ => new TravelCommands(plugin));
+        services.AddSubcommandGroup<GearCommands>();
+        services.AddSubcommandGroup<TravelCommands>();
         services.AddSubcommandGroup(_ => new SystemCommands(plugin));
         services.AddSingleton<CompletionIndex>();
 
@@ -81,6 +82,15 @@ internal static class MopServiceCollectionExtensions {
         services.AddSingleton<FormationTrackingSession>();
         services.AddSingleton<FormationLocalMovementExecutor>();
         services.AddSingleton<MovementControl>();
+        services.AddSingleton<GameDoorManager>();
+        services.AddSingleton<ResidentialTeleportManager>();
+        services.AddSingleton<WorldTravelManager>();
+        services.AddSingleton<AethernetMapPreview>();
+        services.AddSingleton<AethernetTeleportManager>();
+        services.AddSingleton<GameRepairManager>();
+        services.AddSingleton<GameCameraManager>();
+        services.AddSingleton<GameSettingsDebugLog>();
+        services.AddSingleton<XivLauncherManager>();
         services.AddSingleton<MultiboxManager>();
         services.AddSingleton<GameRenderManager>();
         services.AddSingleton<GameVfxManager>();

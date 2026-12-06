@@ -5,15 +5,16 @@ using Dalamud.Hooking;
 
 namespace MasterOfPuppets.Camera;
 
-internal static unsafe class GameCameraManager {
-    private static Hook<GetCameraPositionDelegate>? hook;
-    private static bool _enabled;
-    private static float _yOffset;
-    private static float _currentY;
-    public static bool Enabled => _enabled;
-    public static float CurrentY => _currentY;
-    public static float YOffset => _yOffset;
-    public static float MaxYOffset = 100000000f;
+/// <summary>Raises the camera above the character (camhack) through a hook on the world camera position.</summary>
+internal sealed unsafe class GameCameraManager : IDisposable {
+    private Hook<GetCameraPositionDelegate>? _hook;
+    private bool _enabled;
+    private float _yOffset;
+    private float _currentY;
+    public bool Enabled => _enabled;
+    public float CurrentY => _currentY;
+    public float YOffset => _yOffset;
+    public const float MaxYOffset = 100000000f;
 
     private delegate void GetCameraPositionDelegate(
         GameCamera* camera,
@@ -22,7 +23,7 @@ internal static unsafe class GameCameraManager {
         bool swapPerson
     );
 
-    public static void Initialize() {
+    public GameCameraManager() {
         var camManager = (CameraManager*)
             FFXIVClientStructs.FFXIV.Client.Game.Control.CameraManager.Instance();
 
@@ -32,23 +33,23 @@ internal static unsafe class GameCameraManager {
         var vtbl = camManager->worldCamera->vtbl;
 
         // set position
-        hook = DalamudApi.GameInteropProvider.HookFromAddress<GetCameraPositionDelegate>(vtbl[15], Detour);
+        _hook = DalamudApi.GameInteropProvider.HookFromAddress<GetCameraPositionDelegate>(vtbl[15], Detour);
 
-        hook.Enable();
+        _hook.Enable();
     }
 
-    public static void Enable(float offset) {
+    public void Enable(float offset) {
         _yOffset = offset;
         _enabled = true;
         DalamudApi.ChatGui.Print("", "MOP: Camhack ON", Style.Colors.SeGreen);
     }
 
-    public static void Disable() {
+    public void Disable() {
         _enabled = false;
         DalamudApi.ChatGui.Print("", "MOP: Camhack OFF", Style.Colors.SeRed);
     }
 
-    public static void Toggle() {
+    public void Toggle() {
         if (!_enabled) {
             EnableCamHighHeight();
         } else {
@@ -56,23 +57,23 @@ internal static unsafe class GameCameraManager {
         }
     }
 
-    public static void EnableCamHighHeight() {
+    public void EnableCamHighHeight() {
         Enable(MaxYOffset);
     }
 
-    public static void SetHeight(float offset, bool autoEnable = false) {
+    public void SetHeight(float offset, bool autoEnable = false) {
         _yOffset = offset;
 
         if (autoEnable)
             _enabled = true;
     }
 
-    private static void Detour(
+    private void Detour(
         GameCamera* camera,
         IntPtr target,
         Vector3* position,
         bool swapPerson) {
-        hook.Original(camera, target, position, swapPerson);
+        _hook!.Original(camera, target, position, swapPerson);
 
         if (position == null)
             return;
@@ -85,14 +86,14 @@ internal static unsafe class GameCameraManager {
         position->Y += _yOffset;
     }
 
-    public static void Dispose() {
-        if (hook == null)
+    public void Dispose() {
+        if (_hook == null)
             return;
 
-        hook.Disable();
+        _hook.Disable();
 
-        hook.Dispose();
-        hook = null;
+        _hook.Dispose();
+        _hook = null;
 
         _enabled = false;
         _yOffset = 0f;

@@ -154,7 +154,7 @@ internal sealed class SystemCommands : ISubcommandGroup {
                 """
             });
 
-        r.Add("camhack", ctx => ctx.Switch(1, () => GameCameraManager.EnableCamHighHeight(), () => GameCameraManager.Disable(), () => GameCameraManager.Toggle()))
+        r.Add("camhack", ctx => ctx.Switch(1, () => plugin.GameCameraManager.EnableCamHighHeight(), () => plugin.GameCameraManager.Disable(), () => plugin.GameCameraManager.Toggle()))
             .Alias("ch")
             .Requires(1)
             .Doc(new MopAction {

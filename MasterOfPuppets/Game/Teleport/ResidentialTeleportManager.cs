@@ -6,12 +6,16 @@ using Dalamud.Game.ClientState.Objects.Types;
 
 using Lumina.Excel.Sheets;
 
+using MasterOfPuppets.Movement;
+
 namespace MasterOfPuppets;
 
 /// <summary>
 /// Handles housing-related game interactions such as teleporting to a specific residential ward.
 /// </summary>
-internal static class ResidentialTeleportManager {
+[AutoConstruct]
+internal sealed partial class ResidentialTeleportManager {
+    private readonly MovementManager _movementManager;
 
     // Row 6349 in the Addon sheet contains "Go to specified ward. (Review Tabs)" localised
     // to the client language automatically by DataManager.
@@ -27,7 +31,7 @@ internal static class ResidentialTeleportManager {
     /// Initiates the full aetheryte-menu flow to teleport to the given residential ward (1-indexed, 1-30).
     /// Requires the player to be near a main-city aetheryte.
     /// </summary>
-    public static void TeleportToWard(int ward, Plugin plugin) {
+    public void TeleportToWard(int ward) {
         if (ward < 1 || ward > 30) {
             DalamudApi.PluginLog.Warning($"[TeleportToWard] invalid ward {ward}, expected 1-30");
             return;
@@ -42,8 +46,8 @@ internal static class ResidentialTeleportManager {
                 .FirstOrDefault();
 
             if (aetheryte != null && !AethernetCatalog.IsInInteractRange(player.Position, aetheryte)) {
-                plugin.MovementManager.MoveTo(aetheryte.GameObjectId);
-                Step_WaitUntilCloseAndTargetAetheryte(ward, aetheryte, plugin);
+                _movementManager.MoveTo(aetheryte.GameObjectId);
+                Step_WaitUntilCloseAndTargetAetheryte(ward, aetheryte);
             } else {
                 GameTargetManager.TargetNearestAetheryte();
                 Step_WaitForAetheryteTarget(ward);
@@ -51,7 +55,7 @@ internal static class ResidentialTeleportManager {
         });
     }
 
-    private static void Step_WaitUntilCloseAndTargetAetheryte(int ward, IGameObject aetheryte, Plugin plugin) {
+    private void Step_WaitUntilCloseAndTargetAetheryte(int ward, IGameObject aetheryte) {
         var ok = false;
         Coroutine.StartRunOnFramework(
             runFunction: () => { },
@@ -64,10 +68,10 @@ internal static class ResidentialTeleportManager {
             callback: () => {
                 if (!ok) {
                     DalamudApi.PluginLog.Warning("[TeleportToWard] move timeout: aetheryte still out of interact range");
-                    plugin.MovementManager.StopMove();
+                    _movementManager.StopMove();
                     return;
                 }
-                plugin.MovementManager.StopMove();
+                _movementManager.StopMove();
                 GameTargetManager.TargetNearestAetheryte();
                 Step_WaitForAetheryteTarget(ward);
             },

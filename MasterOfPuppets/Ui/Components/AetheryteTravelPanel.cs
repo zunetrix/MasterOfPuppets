@@ -7,6 +7,8 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
+using MasterOfPuppets.Ipc;
+
 namespace MasterOfPuppets;
 
 /// <summary>
@@ -35,7 +37,7 @@ internal static class AetheryteTravelPanel {
     /// Draws the aethernet destinations. With a <paramref name="ctx"/> the current shard is disabled;
     /// without it, the current territory's city aethernet is listed.
     /// </summary>
-    public static void DrawAethernet(Plugin plugin, AethernetCatalog.AetheryteContext? ctx, float buttonWidth = FillWidth) {
+    public static void DrawAethernet(IpcProvider ipcProvider, AethernetCatalog.AetheryteContext? ctx, float buttonWidth = FillWidth) {
         HoveredAethernet = null;
         var entries = ctx?.Aethernet ?? AethernetCatalog.GetGroupForCurrentTerritory();
         if (entries.Count == 0) {
@@ -55,35 +57,35 @@ internal static class AetheryteTravelPanel {
             var columnWidth = buttonWidth > 0 ? buttonWidth : (ImGui.GetContentRegionAvail().X - spacing) / 2f;
 
             ImGui.BeginGroup();
-            DrawAethernetColumn(plugin, ctx, entries.Where(e => !e.IsSubdivision), columnWidth, "Main");
+            DrawAethernetColumn(ipcProvider, ctx, entries.Where(e => !e.IsSubdivision), columnWidth, "Main");
             ImGui.EndGroup();
 
             ImGui.SameLine();
 
             ImGui.BeginGroup();
-            DrawAethernetColumn(plugin, ctx, entries.Where(e => e.IsSubdivision), columnWidth, "Subdivision");
+            DrawAethernetColumn(ipcProvider, ctx, entries.Where(e => e.IsSubdivision), columnWidth, "Subdivision");
             ImGui.EndGroup();
             return;
         }
 
         foreach (var entry in entries)
-            DrawAethernetButton(plugin, ctx, entry, buttonWidth);
+            DrawAethernetButton(ipcProvider, ctx, entry, buttonWidth);
     }
 
-    private static void DrawAethernetColumn(Plugin plugin, AethernetCatalog.AetheryteContext? ctx, IEnumerable<AethernetCatalog.AethernetEntry> entries, float width, string header) {
+    private static void DrawAethernetColumn(IpcProvider ipcProvider, AethernetCatalog.AetheryteContext? ctx, IEnumerable<AethernetCatalog.AethernetEntry> entries, float width, string header) {
         ImGui.TextDisabled(header);
         foreach (var entry in entries)
-            DrawAethernetButton(plugin, ctx, entry, width);
+            DrawAethernetButton(ipcProvider, ctx, entry, width);
     }
 
-    private static void DrawAethernetButton(Plugin plugin, AethernetCatalog.AetheryteContext? ctx, AethernetCatalog.AethernetEntry entry, float width) {
+    private static void DrawAethernetButton(IpcProvider ipcProvider, AethernetCatalog.AetheryteContext? ctx, AethernetCatalog.AethernetEntry entry, float width) {
         // never disabled: the click is broadcast and other clients may be elsewhere;
         // AethernetTeleportManager skips the travel on clients already at the destination
         var isCurrent = ctx?.CurrentRowId == entry.RowId && !entry.IsHousing;
         using (PushCurrentLocationColors(isCurrent)) {
             var label = $"{GetAethernetLabel(entry)}##Aethernet{(entry.IsHousing ? "H" : "")}{entry.RowId}";
             if (ImGui.Button(label, new Vector2(width, 0))) {
-                plugin.IpcProvider.ExecuteTeleportToAethernet(entry.Name);
+                ipcProvider.ExecuteTeleportToAethernet(entry.Name);
                 MarkActionTriggered();
             }
         }
@@ -96,14 +98,14 @@ internal static class AetheryteTravelPanel {
         $"{(entry.IsMaster ? "* " : "")}{entry.Name}";
 
     // Residential
-    public static void DrawResidential(Plugin plugin, int columns, float buttonWidth = FillWidth) {
+    public static void DrawResidential(IpcProvider ipcProvider, int columns, float buttonWidth = FillWidth) {
         columns = Math.Max(1, columns);
         var currentWard = GameDoorManager.GetCurrentWard();
 
         // fixed width (overlay): plain grid, no table (nested tables clip inside auto-fit parents)
         if (buttonWidth > 0) {
             for (var ward = 1; ward <= 30; ward++) {
-                DrawWardButton(plugin, ward, currentWard, buttonWidth);
+                DrawWardButton(ipcProvider, ward, currentWard, buttonWidth);
                 if (ward % columns != 0) ImGui.SameLine();
             }
             return;
@@ -114,16 +116,16 @@ internal static class AetheryteTravelPanel {
 
         for (var ward = 1; ward <= 30; ward++) {
             ImGui.TableNextColumn();
-            DrawWardButton(plugin, ward, currentWard, buttonWidth);
+            DrawWardButton(ipcProvider, ward, currentWard, buttonWidth);
         }
     }
 
-    private static void DrawWardButton(Plugin plugin, int ward, int? currentWard, float buttonWidth) {
+    private static void DrawWardButton(IpcProvider ipcProvider, int ward, int? currentWard, float buttonWidth) {
         // never disabled: the click is broadcast and other clients may be in another ward
         var isCurrent = ward == currentWard;
         using (PushCurrentLocationColors(isCurrent)) {
             if (ImGui.Button($"{ward:D2}##Ward{ward}", new Vector2(buttonWidth, 0))) {
-                plugin.IpcProvider.ExecuteTeleportToWard(ward);
+                ipcProvider.ExecuteTeleportToWard(ward);
                 MarkActionTriggered();
             }
         }
@@ -136,7 +138,7 @@ internal static class AetheryteTravelPanel {
     /// Draws the worlds reachable from the current logical DC, one column per display DC
     /// (keeps Elemental / Gaia / Mana / Meteor apart even though JP is a single logical DC).
     /// </summary>
-    public static void DrawWorldVisit(Plugin plugin, float buttonWidth = FillWidth) {
+    public static void DrawWorldVisit(IpcProvider ipcProvider, float buttonWidth = FillWidth) {
         var ps = DalamudApi.PlayerState;
         var current = ps.IsLoaded ? ps.CurrentWorld.ValueNullable : null;
         if (current == null) {
@@ -181,7 +183,7 @@ internal static class AetheryteTravelPanel {
                         ImGui.TextUnformatted(header);
                     else
                         ImGui.TextDisabled(header);
-                    DrawWorldButtons(plugin, column.Worlds, current.Value.RowId, homeWorldId, buttonWidth);
+                    DrawWorldButtons(ipcProvider, column.Worlds, current.Value.RowId, homeWorldId, buttonWidth);
                 }
                 // real group width: a DC name wider than the buttons never overlaps the next column
                 x += ImGui.GetItemRectSize().X + ImGui.GetStyle().ItemSpacing.X;
@@ -202,7 +204,7 @@ internal static class AetheryteTravelPanel {
 
         foreach (var column in columns) {
             ImGui.TableNextColumn();
-            DrawWorldButtons(plugin, column.Worlds, current.Value.RowId, homeWorldId, buttonWidth);
+            DrawWorldButtons(ipcProvider, column.Worlds, current.Value.RowId, homeWorldId, buttonWidth);
         }
     }
 
@@ -215,7 +217,7 @@ internal static class AetheryteTravelPanel {
     // current world = button color, home world = border (no text markers)
     private static string GetWorldLabel(Lumina.Excel.Sheets.World world) => world.Name.ExtractText();
 
-    private static void DrawWorldButtons(Plugin plugin, IReadOnlyList<Lumina.Excel.Sheets.World> worlds, uint currentWorldId, uint homeWorldId, float buttonWidth) {
+    private static void DrawWorldButtons(IpcProvider ipcProvider, IReadOnlyList<Lumina.Excel.Sheets.World> worlds, uint currentWorldId, uint homeWorldId, float buttonWidth) {
         foreach (var world in worlds) {
             var name = world.Name.ExtractText();
             var isCurrent = world.RowId == currentWorldId;
@@ -227,7 +229,7 @@ internal static class AetheryteTravelPanel {
             using (PushHomeWorldBorder(isHome)) {
                 var label = $"{GetWorldLabel(world)}##World{world.RowId}";
                 if (ImGui.Button(label, new Vector2(buttonWidth, 0))) {
-                    plugin.IpcProvider.ExecuteTravelToWorld(name);
+                    ipcProvider.ExecuteTravelToWorld(name);
                     MarkActionTriggered();
                 }
             }

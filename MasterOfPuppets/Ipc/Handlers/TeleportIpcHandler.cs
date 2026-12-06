@@ -1,26 +1,26 @@
 namespace MasterOfPuppets.Ipc;
 
 /// <summary>Applies the teleport and housing messages.</summary>
-internal sealed class TeleportIpcHandler : IIpcHandler {
-    private readonly Plugin _plugin;
-
-    public TeleportIpcHandler(Plugin plugin) {
-        _plugin = plugin;
-    }
+[AutoConstruct]
+internal sealed partial class TeleportIpcHandler : IIpcHandler {
+    private readonly GameDoorManager _doors;
+    private readonly ResidentialTeleportManager _residential;
+    private readonly WorldTravelManager _worldTravel;
+    private readonly AethernetTeleportManager _aethernet;
 
     [IpcHandle(IpcMessageType.EnterHouse)]
     private void HandleExecuteEnterHouse(IpcMessage message) {
-        GameDoorManager.InteractWithNearestHouseEntrance(_plugin);
+        _doors.InteractWithNearestHouseEntrance();
     }
 
     [IpcHandle(IpcMessageType.ExitHouse)]
     private void HandleExecuteExitHouse(IpcMessage message) {
-        GameDoorManager.InteractWithNearestHouseExit(_plugin);
+        _doors.InteractWithNearestHouseExit();
     }
 
     [IpcHandle(IpcMessageType.ExitInn)]
     private void HandleExecuteExitInn(IpcMessage message) {
-        GameDoorManager.InteractWithNearestInnExit(_plugin);
+        _doors.InteractWithNearestInnExit();
     }
 
     [IpcHandle(IpcMessageType.MoveToFrontDoor)]
@@ -30,17 +30,17 @@ internal sealed class TeleportIpcHandler : IIpcHandler {
 
     [IpcHandle(IpcMessageType.TeleportToWard)]
     private void HandleExecuteTeleportToWard(IpcMessage message) {
-        ResidentialTeleportManager.TeleportToWard(message.DataStruct<int>(), _plugin);
+        _residential.TeleportToWard(message.DataStruct<int>());
     }
 
     [IpcHandle(IpcMessageType.TravelToWorld)]
     private void HandleExecuteTravelToWorld(IpcMessage message) {
-        WorldTravelManager.TravelToWorld(message.StringData[0], _plugin);
+        _worldTravel.TravelToWorld(message.StringData[0]);
     }
 
     [IpcHandle(IpcMessageType.TeleportToAethernet)]
     private void HandleExecuteTeleportToAethernet(IpcMessage message) {
-        AethernetTeleportManager.TeleportToAethernet(message.StringData[0], _plugin);
+        _aethernet.TeleportToAethernet(message.StringData[0]);
     }
 
     [IpcHandle(IpcMessageType.TeleportToEstate)]

@@ -44,21 +44,21 @@ public sealed class TeleportWidget : Widget {
 
         using (ImUi.GroupPanel("Residential Travel")) {
             ImUi.ToolTip("/mop ward <1-30>");
-            AetheryteTravelPanel.DrawResidential(Plugin, 6);
+            AetheryteTravelPanel.DrawResidential(Plugin.IpcProvider, 6);
         }
 
         ImGui.Spacing();
 
         using (ImUi.GroupPanel("World Visit")) {
             ImUi.ToolTip("/mop world <WorldName>");
-            AetheryteTravelPanel.DrawWorldVisit(Plugin);
+            AetheryteTravelPanel.DrawWorldVisit(Plugin.IpcProvider);
         }
 
         // ImGui.Spacing();
 
         // using (ImUi.GroupPanel("Aethernet")) {
         //     AethernetCatalog.TryGetContext(out var ctx);
-        //     AetheryteTravelPanel.DrawAethernet(Plugin, ctx.Object != null ? ctx : null);
+        //     AetheryteTravelPanel.DrawAethernet(Plugin.IpcProvider, ctx.Object != null ? ctx : null);
         // }
 
         if (HasTravelPlugin()) {

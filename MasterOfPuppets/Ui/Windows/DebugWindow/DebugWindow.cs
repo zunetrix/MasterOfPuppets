@@ -23,7 +23,7 @@ public class DebugWindow : ThemedWindow {
         _widgetManager.Add("Inventory", "Inventory", FontAwesomeIcon.BoxOpen, () => new InventoryDebugWidget(plugin));
         _widgetManager.Add("UiElement", "Ui Element", FontAwesomeIcon.Shapes, () => new UiElementDebugWidget(plugin, windows));
         _widgetManager.Add("UiAnimation", "Ui Animation", FontAwesomeIcon.Film, () => new UiAnimationDebugWidget());
-        _widgetManager.Add("GameUi", "Game Ui Debug", FontAwesomeIcon.Gamepad, () => new GameUiDebugWidget(plugin.GameRenderManager));
+        _widgetManager.Add("GameUi", "Game Ui Debug", FontAwesomeIcon.Gamepad, () => new GameUiDebugWidget(plugin.GameRenderManager, plugin.GameCameraManager));
         _widgetManager.Add("DragAndDrop", "Drag And Drop", FontAwesomeIcon.HandPaper, () => new DragAndDropDebugWidget());
         _widgetManager.Add("ConflictingPlugin", "Conflicting Plugin", FontAwesomeIcon.ExclamationTriangle, () => new ConflictingPluginDebugWidget());
         _widgetManager.Add("FontAwesome", "Font Awesome", FontAwesomeIcon.Font, () => new FontAwesomeDebugWidget());

@@ -116,12 +116,12 @@ public class AetheryteOverlayWindow : ThemedWindow {
     private void UpdateNativeMapPreview() {
         var active = _openCategory == Category.Aethernet && Plugin.Config.AetheryteOverlayNativeMapPreview;
         if (!active) {
-            if (AethernetMapPreview.IsActive) AethernetMapPreview.Close();
+            if (Plugin.AethernetMapPreview.IsActive) Plugin.AethernetMapPreview.Close();
             return;
         }
 
-        AethernetMapPreview.Open();
-        AethernetMapPreview.Update(AetheryteTravelPanel.HoveredAethernet?.Name);
+        Plugin.AethernetMapPreview.Open();
+        Plugin.AethernetMapPreview.Update(AetheryteTravelPanel.HoveredAethernet?.Name);
     }
 
     public override void PreDraw() {
@@ -183,13 +183,13 @@ public class AetheryteOverlayWindow : ThemedWindow {
             try {
                 switch (_openCategory) {
                     case Category.Aethernet:
-                        AetheryteTravelPanel.DrawAethernet(Plugin, ctx, AethernetButtonWidth);
+                        AetheryteTravelPanel.DrawAethernet(Plugin.IpcProvider, ctx, AethernetButtonWidth);
                         break;
                     case Category.Residential:
-                        AetheryteTravelPanel.DrawResidential(Plugin, 5, WardButtonWidth);
+                        AetheryteTravelPanel.DrawResidential(Plugin.IpcProvider, 5, WardButtonWidth);
                         break;
                     case Category.WorldVisit:
-                        AetheryteTravelPanel.DrawWorldVisit(Plugin, WorldButtonWidth);
+                        AetheryteTravelPanel.DrawWorldVisit(Plugin.IpcProvider, WorldButtonWidth);
                         break;
                 }
             } catch (Exception ex) {
@@ -205,7 +205,7 @@ public class AetheryteOverlayWindow : ThemedWindow {
 
         // a destination was clicked: the travel flow reuses the open native window
         if (AetheryteTravelPanel.ActionTriggeredThisFrame && _openCategory == Category.Aethernet)
-            AethernetMapPreview.HandOff();
+            Plugin.AethernetMapPreview.HandOff();
 
         if (AetheryteTravelPanel.ActionTriggeredThisFrame || now - _lastHoverMs > SubmenuCloseDelayMs)
             _openCategory = Category.None;

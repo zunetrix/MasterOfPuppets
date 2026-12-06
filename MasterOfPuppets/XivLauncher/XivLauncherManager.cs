@@ -11,16 +11,17 @@ using Dalamud.Interface.ImGuiNotification;
 
 namespace MasterOfPuppets;
 
-internal static class XivLauncherManager {
-    private static readonly object StateLock = new();
+/// <summary>Launches the configured accounts through XIVLauncher, one at a time (the queue is per plugin instance).</summary>
+internal sealed class XivLauncherManager : IDisposable {
+    private readonly object StateLock = new();
 
-    private static CancellationTokenSource? _queueCancellation;
-    private static bool _isLaunching;
-    private static string _status = "Idle";
-    private static int _currentIndex;
-    private static int _totalCount;
+    private CancellationTokenSource? _queueCancellation;
+    private bool _isLaunching;
+    private string _status = "Idle";
+    private int _currentIndex;
+    private int _totalCount;
 
-    internal static bool IsLaunching {
+    internal bool IsLaunching {
         get {
             lock (StateLock) {
                 return _isLaunching;
@@ -28,7 +29,7 @@ internal static class XivLauncherManager {
         }
     }
 
-    internal static string Status {
+    internal string Status {
         get {
             lock (StateLock) {
                 return _status;
@@ -36,7 +37,7 @@ internal static class XivLauncherManager {
         }
     }
 
-    internal static int CurrentIndex {
+    internal int CurrentIndex {
         get {
             lock (StateLock) {
                 return _currentIndex;
@@ -44,7 +45,7 @@ internal static class XivLauncherManager {
         }
     }
 
-    internal static int TotalCount {
+    internal int TotalCount {
         get {
             lock (StateLock) {
                 return _totalCount;
@@ -56,7 +57,7 @@ internal static class XivLauncherManager {
     /// Starts the supplied accounts in order. Entries are copied before the background task starts,
     /// so editing the UI while a queue is running cannot alter the active queue.
     /// </summary>
-    internal static bool StartQueue(Configuration config, IEnumerable<XivLaunchEntry> entries) {
+    internal bool StartQueue(Configuration config, IEnumerable<XivLaunchEntry> entries) {
         var queue = entries
             .Where(entry => entry != null)
             .Select(entry => entry.Snapshot())
@@ -100,7 +101,7 @@ internal static class XivLauncherManager {
         return true;
     }
 
-    internal static void Cancel() {
+    internal void Cancel() {
         CancellationTokenSource? cancellation;
         lock (StateLock) {
             cancellation = _queueCancellation;
@@ -129,7 +130,7 @@ internal static class XivLauncherManager {
         return Path.Combine(localAppData, "XIVLauncher.exe");
     }
 
-    private static async Task RunQueueAsync(
+    private async Task RunQueueAsync(
         IReadOnlyList<XivLaunchEntry> queue,
         string launcherPath,
         int delaySeconds,
@@ -265,7 +266,7 @@ internal static class XivLauncherManager {
         process.Dispose();
     }
 
-    private static void SetProgress(int currentIndex, int totalCount, string status) {
+    private void SetProgress(int currentIndex, int totalCount, string status) {
         lock (StateLock) {
             _currentIndex = currentIndex;
             _totalCount = totalCount;
@@ -273,7 +274,7 @@ internal static class XivLauncherManager {
         }
     }
 
-    private static void SetIdleStatus(string status) {
+    private void SetIdleStatus(string status) {
         lock (StateLock) {
             _status = status;
             _currentIndex = 0;
@@ -336,4 +337,6 @@ internal static class XivLauncherManager {
 
     public static void KillXivLauncher(int gracefulTimeoutMs = 5000) =>
         Task.Run(() => KillXivLauncherAsync(gracefulTimeoutMs));
+
+    public void Dispose() => Cancel();
 }

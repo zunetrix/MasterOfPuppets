@@ -49,6 +49,10 @@ public sealed class Plugin : IAsyncDalamudPlugin {
     internal AutoLoginManager AutoLoginManager { get; private set; }
     internal DisconnectRecoveryManager DisconnectRecoveryManager { get; private set; }
     internal ServerBarProvider ServerBarProvider { get; private set; }
+    internal GameCameraManager GameCameraManager { get; private set; }
+    internal GameSettingsDebugLog GameSettingsDebugLog { get; private set; }
+    internal XivLauncherManager XivLauncherManager { get; private set; }
+    internal AethernetMapPreview AethernetMapPreview { get; private set; }
 
     // Remote Control
     internal RemoteControlServer? RemoteControlServer { get; private set; }
@@ -106,8 +110,6 @@ public sealed class Plugin : IAsyncDalamudPlugin {
     }
 
     private async Task LoadCoreAsync(CancellationToken cancellationToken) {
-        GameCameraManager.Initialize();
-
         cancellationToken.ThrowIfCancellationRequested();
         CreateServices();
 
@@ -149,6 +151,11 @@ public sealed class Plugin : IAsyncDalamudPlugin {
     /// still read other services from this class (see <see cref="MopServiceCollectionExtensions.AddMasterOfPuppets"/>).
     /// </summary>
     private void CreateServices() {
+        // hooks the world camera first, as the old static setup did
+        GameCameraManager = Resolve<GameCameraManager>();
+        GameSettingsDebugLog = Resolve<GameSettingsDebugLog>();
+        XivLauncherManager = Resolve<XivLauncherManager>();
+        AethernetMapPreview = Resolve<AethernetMapPreview>();
         FileDialogService = Resolve<FileDialogService>();
         Windows = Resolve<WindowManager>();
         RegisterWindows();
@@ -334,8 +341,6 @@ public sealed class Plugin : IAsyncDalamudPlugin {
         IpcProvider?.Dispose();
         MacroHandler?.Dispose();
         FormationTrackingSession?.Stop();
-        GameCameraManager.Dispose();
-        XivLauncherManager.Cancel();
 
         // Disposes every service it created, in reverse order of creation
         try {
@@ -344,7 +349,6 @@ public sealed class Plugin : IAsyncDalamudPlugin {
             DalamudApi.PluginLog.Error(ex, "Error when disposing services");
         }
 
-        GameSettingsManager.Dispose();
         // a save still running after the unload would write through a disposed plugin interface
         Config.FlushSave();
     }

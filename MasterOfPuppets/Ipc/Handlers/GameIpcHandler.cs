@@ -7,6 +7,7 @@ namespace MasterOfPuppets.Ipc;
 internal sealed partial class GameIpcHandler : IIpcHandler {
     private readonly GameRenderManager _render;
     private readonly GameVfxManager _vfx;
+    private readonly GameCameraManager _camera;
 
     [IpcHandle(IpcMessageType.ExecuteAbandonDuty)]
     private void HandleExecuteAbandonDuty(IpcMessage message) {
@@ -15,12 +16,12 @@ internal sealed partial class GameIpcHandler : IIpcHandler {
 
     [IpcHandle(IpcMessageType.EnableCamHack)]
     private void HandleEnableCamHack(IpcMessage message) {
-        GameCameraManager.EnableCamHighHeight();
+        _camera.EnableCamHighHeight();
     }
 
     [IpcHandle(IpcMessageType.DisableCamHack)]
     private void HandleDisableCamHack(IpcMessage message) {
-        GameCameraManager.Disable();
+        _camera.Disable();
     }
 
     [IpcHandle(IpcMessageType.EnableRenderHack)]

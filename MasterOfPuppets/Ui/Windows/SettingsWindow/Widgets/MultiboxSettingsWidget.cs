@@ -79,30 +79,30 @@ public class MultiboxSettingsWidget : Widget {
         ImGui.Spacing();
 
         using (ImUi.Card("Cam Hack", FontAwesomeIcon.Video)) {
-            bool enabled = GameCameraManager.Enabled;
+            bool enabled = Plugin.GameCameraManager.Enabled;
             if (ImGui.Checkbox("Cam Hack", ref enabled)) {
                 if (enabled) {
                     _cameraYOffset = GameCameraManager.MaxYOffset;
-                    GameCameraManager.EnableCamHighHeight();
+                    Plugin.GameCameraManager.EnableCamHighHeight();
                 } else
-                    GameCameraManager.Disable();
+                    Plugin.GameCameraManager.Disable();
             }
             ImUi.HelpMarker("Sets game camera to a high altitude in order to save GPU resources");
 
-            ImGui.Text($"Camera Height Offset: {GameCameraManager.YOffset}");
+            ImGui.Text($"Camera Height Offset: {Plugin.GameCameraManager.YOffset}");
             ImGui.SetNextItemWidth(150 * ImGuiHelpers.GlobalScale);
             if (ImGui.DragFloat("##CameraYOffset", ref _cameraYOffset, 1f, 0f, GameCameraManager.MaxYOffset, "%.0f")) {
                 float YOffset = Math.Clamp(_cameraYOffset, 0f, GameCameraManager.MaxYOffset);
-                GameCameraManager.SetHeight(YOffset, true);
+                Plugin.GameCameraManager.SetHeight(YOffset, true);
             }
             if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) {
                 _cameraYOffset = 0;
-                GameCameraManager.SetHeight(0, false);
+                Plugin.GameCameraManager.SetHeight(0, false);
             }
             ImGui.SameLine();
             if (ImUi.IconButton(FontAwesomeIcon.Undo, "##ResetCameraOffsetBtn", "Reset")) {
                 _cameraYOffset = GameCameraManager.MaxYOffset;
-                GameCameraManager.SetHeight(GameCameraManager.MaxYOffset, true);
+                Plugin.GameCameraManager.SetHeight(GameCameraManager.MaxYOffset, true);
             }
         }
 

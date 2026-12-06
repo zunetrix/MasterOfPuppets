@@ -14,25 +14,25 @@ public partial class XivLauncherWidget {
         var config = Plugin.Config;
 
         using (ImRaii.Group()) {
-            if (!XivLauncherManager.IsLaunching) {
+            if (!Plugin.XivLauncherManager.IsLaunching) {
                 if (ImUi.IconButtonStyled(FontAwesomeIcon.Play, ImUiTone.Primary, "##xlplayselected", "Launch selected accounts")) {
                     var selected = config.XivLaunchEntries.FindAll(e => _selectedForLaunch.Contains(e));
                     if (selected.Count > 0)
-                        XivLauncherManager.StartQueue(config, selected);
+                        Plugin.XivLauncherManager.StartQueue(config, selected);
                 }
                 ImGui.SameLine();
                 if (ImUi.IconButtonStyled(FontAwesomeIcon.Forward, ImUiTone.Success, "##xlplayall", "Launch all enabled accounts")) {
-                    XivLauncherManager.StartQueue(config, config.XivLaunchEntries.FindAll(e => e.Enabled));
+                    Plugin.XivLauncherManager.StartQueue(config, config.XivLaunchEntries.FindAll(e => e.Enabled));
                 }
             } else {
                 if (ImUi.IconButtonStyled(FontAwesomeIcon.Stop, ImUiTone.Danger, "##xlstop", "Cancel launch queue")) {
-                    XivLauncherManager.Cancel();
+                    Plugin.XivLauncherManager.Cancel();
                 }
                 ImGui.SameLine();
-                ImGui.TextColored(Style.Colors.Yellow, $"{XivLauncherManager.CurrentIndex}/{XivLauncherManager.TotalCount}");
+                ImGui.TextColored(Style.Colors.Yellow, $"{Plugin.XivLauncherManager.CurrentIndex}/{Plugin.XivLauncherManager.TotalCount}");
 
                 ImGui.SameLine();
-                ImUi.HelpMarker(XivLauncherManager.Status);
+                ImUi.HelpMarker(Plugin.XivLauncherManager.Status);
             }
 
             ImGui.SameLine();
@@ -156,9 +156,9 @@ public partial class XivLauncherWidget {
             ImGui.SameLine();
 
 
-            using (ImRaii.Disabled(XivLauncherManager.IsLaunching)) {
+            using (ImRaii.Disabled(Plugin.XivLauncherManager.IsLaunching)) {
                 if (ImUi.IconButtonStyled(FontAwesomeIcon.Play, ImUiTone.Success, $"##xllaunch_{i}", "Launch account")) {
-                    XivLauncherManager.StartQueue(config, new[] { entry });
+                    Plugin.XivLauncherManager.StartQueue(config, new[] { entry });
                 }
             }
             ImGui.PopID();

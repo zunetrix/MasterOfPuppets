@@ -12,6 +12,8 @@ using Lumina.Excel.Sheets;
 
 using ObjectKind = Dalamud.Game.ClientState.Objects.Enums.ObjectKind;
 
+using MasterOfPuppets.Movement;
+
 namespace MasterOfPuppets;
 
 public enum DoorKind {
@@ -25,7 +27,10 @@ public enum DoorKind {
 /// Flow: find door → dismount → walk into range → target → interact (retried) → confirm the
 /// expected dialog only (house entrance Yesno / exit Yesno / inn exit Yesno).
 /// </summary>
-public static class GameDoorManager {
+[AutoConstruct]
+internal sealed partial class GameDoorManager : IDisposable {
+    private readonly MovementManager _movementManager;
+
     private const uint HouseEntranceBaseId = 2002737;
     private const uint HouseEntranceAltBaseId = 2002739; // also named Entrance
     private const uint HouseExitBaseId = 2002738;
@@ -56,18 +61,18 @@ public static class GameDoorManager {
         DalamudApi.DataManager.GetExcelSheet<Warp>(DalamudApi.ClientState.ClientLanguage)
             .GetRowOrDefault(131148)?.Question.ExtractText();
 
-    private static CancellationTokenSource? _flowCts;
+    private CancellationTokenSource? _flowCts;
 
-    public static void InteractWithNearestHouseEntrance(Plugin plugin) => StartDoorFlow(plugin, DoorKind.HouseEntrance);
+    public void InteractWithNearestHouseEntrance() => StartDoorFlow(DoorKind.HouseEntrance);
 
-    public static void InteractWithNearestInnExit(Plugin plugin) {
+    public void InteractWithNearestInnExit() {
         if (!IsInnTerritory()) return;
-        StartDoorFlow(plugin, DoorKind.InnExit);
+        StartDoorFlow(DoorKind.InnExit);
     }
 
-    public static void InteractWithNearestHouseExit(Plugin plugin) {
+    public void InteractWithNearestHouseExit() {
         if (!IsInsideHouse()) return;
-        StartDoorFlow(plugin, DoorKind.HouseExit);
+        StartDoorFlow(DoorKind.HouseExit);
     }
 
     public static unsafe void MoveToFrontDoor() {
@@ -133,7 +138,7 @@ public static class GameDoorManager {
     // flow
     private enum Phase { FrontDoor, Dismount, Approach, Target, Interact, Confirm }
 
-    private static void StartDoorFlow(Plugin plugin, DoorKind kind) {
+    private void StartDoorFlow(DoorKind kind) {
         DalamudApi.Framework.RunOnFrameworkThread(() => {
             _flowCts?.Cancel();
             var cts = _flowCts = new CancellationTokenSource();
@@ -187,13 +192,13 @@ public static class GameDoorManager {
                         case Phase.Approach:
                             if (door == null || !door.IsValid()) { Fail("door object no longer valid"); break; }
                             if (Distance2D(player.Position, door.Position) <= InteractDistance) {
-                                if (moveIssued) plugin.MovementManager.StopMove();
+                                if (moveIssued) _movementManager.StopMove();
                                 SetPhase(Phase.Target);
                                 break;
                             }
                             if (!moveIssued) {
                                 moveIssued = true;
-                                plugin.MovementManager.MoveTo(door.GameObjectId);
+                                _movementManager.MoveTo(door.GameObjectId);
                             }
                             break;
 
@@ -220,7 +225,7 @@ public static class GameDoorManager {
                 callback: () => {
                     if (_flowCts == cts) _flowCts = null;
                     if (done) return;
-                    if (moveIssued) plugin.MovementManager.StopMove();
+                    if (moveIssued) _movementManager.StopMove();
                     if (cts.IsCancellationRequested) return;
                     DalamudApi.PluginLog.Warning($"{tag} timeout in phase {phase}");
                 },
@@ -253,4 +258,9 @@ public static class GameDoorManager {
     }
 
     private static string Normalize(string s) => string.Concat(s.Where(c => !char.IsWhiteSpace(c)));
+
+    /// <summary>Cancels the running flow, so it does not outlive the plugin.</summary>
+    public void Dispose() {
+        _flowCts?.Cancel();
+    }
 }

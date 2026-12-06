@@ -10,22 +10,22 @@ namespace MasterOfPuppets;
 /// Opens the native aethernet window (<c>TelepotTown</c>) while the overlay Aethernet submenu is open and
 /// moves its map to the destination hovered in the overlay. Local only (never broadcast).
 /// </summary>
-internal static unsafe class AethernetMapPreview {
+internal sealed unsafe class AethernetMapPreview : IDisposable {
 
     private const int CleanupTimeoutMs = 2000;
 
-    private static CancellationTokenSource? _openCts;
-    private static CancellationTokenSource? _cleanupCts;
+    private CancellationTokenSource? _openCts;
+    private CancellationTokenSource? _cleanupCts;
 
     /// <summary>True while the native window is (being) opened by the preview and should be closed with it.</summary>
-    private static bool _owned;
+    private bool _owned;
 
-    private static string? _previewedName;
+    private string? _previewedName;
 
-    public static bool IsActive => _owned;
+    public bool IsActive => _owned;
 
     /// <summary>Interacts with the aetheryte in range to open <c>TelepotTown</c> (no-op when already open).</summary>
-    public static void Open() {
+    public void Open() {
         if (_owned) return;
         _cleanupCts?.Cancel();
         _cleanupCts = null;
@@ -39,7 +39,7 @@ internal static unsafe class AethernetMapPreview {
     }
 
     /// <summary>Closes the native window if the preview opened it (also when it is still opening).</summary>
-    public static void Close() {
+    public void Close() {
         RestoreSelection();
         _previewedName = null;
         if (!_owned) return;
@@ -62,7 +62,7 @@ internal static unsafe class AethernetMapPreview {
     }
 
     /// <summary>A travel took over the open window: keep it open (the travel flow closes it).</summary>
-    public static void HandOff() {
+    public void HandOff() {
         _owned = false;
         _previewedName = null;
         _openCts?.Cancel();
@@ -72,7 +72,7 @@ internal static unsafe class AethernetMapPreview {
     }
 
     /// <summary>Call every frame while the submenu is open with the hovered destination (null = none).</summary>
-    public static void Update(string? hoveredName) {
+    public void Update(string? hoveredName) {
         if (hoveredName == _previewedName) return;
 
         if (hoveredName == null) {
@@ -85,7 +85,7 @@ internal static unsafe class AethernetMapPreview {
             _previewedName = hoveredName;
     }
 
-    private static bool Select(string name) {
+    private bool Select(string name) {
         if (!GameDialogManager.IsAddonVisible(GameDialogManager.AddonName.TelepotTown)) return false;
 
         uint? index = null;
@@ -102,7 +102,7 @@ internal static unsafe class AethernetMapPreview {
         return true;
     }
 
-    private static void RestoreSelection() {
+    private void RestoreSelection() {
         if (_previewedName == null) return;
         if (!GameDialogManager.IsAddonVisible(GameDialogManager.AddonName.TelepotTown)) return;
 
@@ -111,5 +111,11 @@ internal static unsafe class AethernetMapPreview {
 
         agent->Data->SelectedAetheryte = agent->Data->CurrentAetheryte;
         agent->Data->Flags |= 2;
+    }
+
+    /// <summary>Stops the pending open and cleanup flows.</summary>
+    public void Dispose() {
+        _openCts?.Cancel();
+        _cleanupCts?.Cancel();
     }
 }
