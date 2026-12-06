@@ -8,8 +8,6 @@ using System.Threading.Tasks;
 using MasterOfPuppets.Ipc;
 using MasterOfPuppets.Util;
 
-using ZuneCommon.Web;
-
 namespace MasterOfPuppets.RemoteControl;
 
 /// <summary>

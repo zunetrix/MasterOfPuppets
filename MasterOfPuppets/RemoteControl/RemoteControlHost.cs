@@ -30,9 +30,9 @@ internal sealed partial class RemoteControlHost : IHostedService, IDisposable {
 
     public string TunnelStatus => Tunnel == null ? "Stopped"
         : Tunnel.Status switch {
-            ZuneCommon.RemoteControl.TunnelStatus.Starting => "Starting...",
-            ZuneCommon.RemoteControl.TunnelStatus.Running => $"Running: {Tunnel.PublicUrl}",
-            ZuneCommon.RemoteControl.TunnelStatus.Error => $"Error: {Tunnel.LastError}",
+            ZuneCommon.Web.TunnelStatus.Starting => "Starting...",
+            ZuneCommon.Web.TunnelStatus.Running => $"Running: {Tunnel.PublicUrl}",
+            ZuneCommon.Web.TunnelStatus.Error => $"Error: {Tunnel.LastError}",
             _ => "Stopped",
         };
 
