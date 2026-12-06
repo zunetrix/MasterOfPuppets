@@ -7,6 +7,7 @@ internal interface IUiNavigator {
     void ToggleMainWindow();
     void ToggleSettings();
     void TogglePage(string pageId);
+    void OpenChangelog(bool focus = true);
 }
 
 internal sealed class UiNavigator(WindowManager windows) : IUiNavigator {
@@ -15,4 +16,5 @@ internal sealed class UiNavigator(WindowManager windows) : IUiNavigator {
     public void ToggleMainWindow() => windows.Toggle<MainWindow>();
     public void ToggleSettings() => windows.TogglePage(Pages.Settings);
     public void TogglePage(string pageId) => windows.TogglePage(pageId);
+    public void OpenChangelog(bool focus = true) => windows.Open<ChangelogWindow>(focus);
 }

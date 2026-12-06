@@ -99,6 +99,7 @@ internal static class MopServiceCollectionExtensions {
         services.AddSingleton<XivLauncherManager>();
         services.AddSingleton<RemoteCommandDispatcher>();
         services.AddHostedSingleton<RemoteControlHost>();
+        services.AddHostedSingleton<SessionLifecycle>();
         services.AddSingleton<MultiboxManager>();
         services.AddSingleton<GameRenderManager>();
         services.AddSingleton<GameVfxManager>();

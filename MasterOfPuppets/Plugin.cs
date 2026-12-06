@@ -25,7 +25,6 @@ public sealed class Plugin : IAsyncDalamudPlugin {
     internal Configuration Config { get; }
     internal WindowManager Windows { get; private set; }
     internal FileDialogService FileDialogService { get; private set; }
-    internal PluginCommandManager PluginCommandManager { get; private set; }
     internal IpcProvider IpcProvider { get; private set; }
     internal ConfigSync ConfigSync { get; private set; }
     internal ChatWatcher ChatWatcher { get; private set; }
@@ -36,14 +35,10 @@ public sealed class Plugin : IAsyncDalamudPlugin {
     internal FormationManager FormationManager { get; private set; }
     internal CompletionIndex CompletionIndex { get; private set; }
     internal MovementManager MovementManager { get; private set; }
-    internal FollowPath FollowPath { get; private set; }
-    internal SimpleInputMovement SimpleInputMovement { get; private set; }
     internal FormationTrackingSession FormationTrackingSession { get; private set; }
     internal MovementControl MovementControl { get; private set; }
-    internal MultiboxManager MultiboxManager { get; private set; }
     internal GameRenderManager GameRenderManager { get; private set; }
     internal GameVfxManager GameVfxManager { get; private set; }
-    internal GameWindowManager GameWindowManager { get; private set; }
     internal KeyboardBroadcastManager KeyboardBroadcastManager { get; private set; }
     internal AutoLoginManager AutoLoginManager { get; private set; }
     internal DisconnectRecoveryManager DisconnectRecoveryManager { get; private set; }
@@ -105,29 +100,14 @@ public sealed class Plugin : IAsyncDalamudPlugin {
         OnLanguageChange(_pluginInterface.UiLanguage);
         _pluginInterface.LanguageChanged += OnLanguageChange;
 
-        DalamudApi.ClientState.Login += OnLogin;
-        DalamudApi.ClientState.Logout += OnLogout;
         _pluginInterface.UiBuilder.Draw += DrawUi;
         _pluginInterface.UiBuilder.OpenConfigUi += ToggleSettingsUi;
         _pluginInterface.UiBuilder.OpenMainUi += ToggleMainUi;
-
-        if (Config.OpenOnStartup) {
-            Windows.Open<MainWindow>(focus: false);
-        }
-
-        // plugin updated while logged in: OnLogin will not run before the next login
-        if (DalamudApi.ClientState.IsLoggedIn && Changelog.HasUnseen(Config)) {
-            Windows.Open<ChangelogWindow>(focus: false);
-        }
-
-        if (AutoLoginPlanner.HasEnabledCandidates(Config.Characters) && !DalamudApi.ClientState.IsLoggedIn) {
-            AutoLoginManager.Start();
-        }
     }
 
     /// <summary>
-    /// Creates the services in the order their constructors expect: during the transition most of them
-    /// still read other services from this class (see <see cref="MopServiceCollectionExtensions.AddMasterOfPuppets"/>).
+    /// Creates the services in a fixed order: some install hooks or subscribe to game events in their constructors.
+    /// The properties are for the windows, which still take this class (refactor phase 7).
     /// </summary>
     private void CreateServices() {
         // hooks the world camera first, as the old static setup did
@@ -146,18 +126,18 @@ public sealed class Plugin : IAsyncDalamudPlugin {
         MacroManager = Resolve<MacroManager>();
         FormationManager = Resolve<FormationManager>();
         MacroHandler = Resolve<MacroHandler>();
-        PluginCommandManager = Resolve<PluginCommandManager>();
+        Resolve<PluginCommandManager>();
         CompletionIndex = Resolve<CompletionIndex>();
 
-        FollowPath = Resolve<FollowPath>();
+        Resolve<FollowPath>();
         MovementManager = Resolve<MovementManager>();
-        SimpleInputMovement = Resolve<SimpleInputMovement>();
+        Resolve<SimpleInputMovement>();
         FormationTrackingSession = Resolve<FormationTrackingSession>();
         MovementControl = Resolve<MovementControl>();
-        MultiboxManager = Resolve<MultiboxManager>();
+        Resolve<MultiboxManager>();
         GameRenderManager = Resolve<GameRenderManager>();
         GameVfxManager = Resolve<GameVfxManager>();
-        GameWindowManager = Resolve<GameWindowManager>();
+        Resolve<GameWindowManager>();
         KeyboardBroadcastManager = Resolve<KeyboardBroadcastManager>();
         AutoLoginManager = Resolve<AutoLoginManager>();
         DisconnectRecoveryManager = Resolve<DisconnectRecoveryManager>();
@@ -201,43 +181,6 @@ public sealed class Plugin : IAsyncDalamudPlugin {
     private void ToggleMainUi() => Windows.Toggle<MainWindow>();
     private void ToggleSettingsUi() => Windows.TogglePage(Pages.Settings);
 
-    private void OnLogin() {
-        AutoLoginManager.Stop();
-        IpcProvider.SendCharacterDataNow();
-
-        if (Config.OpenOnLogin) {
-            Windows.Open<MainWindow>(focus: false);
-        }
-
-        // if (Config.ApplyGameSettingsProfileOnLogin && !string.IsNullOrWhiteSpace(Config.LoginGameSettingsProfile)) {
-        //     var profile = Config.GameSettingsProfiles.FirstOrDefault(p =>
-        //         p.Name.Equals(Config.LoginGameSettingsProfile, StringComparison.OrdinalIgnoreCase));
-        //     if (profile != null) {
-        //         GameSettingsManager.ApplyProfile(profile, Config.GameSettingsProfileKeys);
-        //     } else {
-        //         DalamudApi.PluginLog.Warning($"Could not find Game Settings Profile to apply on login: {Config.LoginGameSettingsProfile}");
-        //     }
-        // }
-
-        if (Config.RunLoginMacro)
-            MacroHandler.ExecuteMacro(Config.OnLoginMacro);
-    }
-
-
-    private void OnLogout(int type, int code) {
-        IpcProvider.BroadcastPeerDisconnected();
-        Windows.Close<MainWindow>();
-
-        // block-all also redirects the title/lobby VFX and slows down the next login; the login macro can turn it back on
-        if (GameVfxManager.Enabled) {
-            GameVfxManager.SetBlocking(false);
-        }
-
-        if (GameRenderManager.Enabled) {
-            GameRenderManager.SetDisableRendering(false);
-        }
-    }
-
     private int _disposed;
 
     public async ValueTask DisposeAsync() {
@@ -248,8 +191,6 @@ public sealed class Plugin : IAsyncDalamudPlugin {
         _pluginInterface.UiBuilder.OpenConfigUi -= ToggleSettingsUi;
         _pluginInterface.UiBuilder.OpenMainUi -= ToggleMainUi;
         _pluginInterface.UiBuilder.Draw -= DrawUi;
-        DalamudApi.ClientState.Logout -= OnLogout;
-        DalamudApi.ClientState.Login -= OnLogin;
         _pluginInterface.LanguageChanged -= OnLanguageChange;
         await _host.StopAsync();
         ChatLinks.RemoveAll();
