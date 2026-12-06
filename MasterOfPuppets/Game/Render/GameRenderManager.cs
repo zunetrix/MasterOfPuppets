@@ -23,10 +23,6 @@ public class GameRenderManager : IDisposable {
         }
     }
 
-    public GameRenderManager(Plugin plugin) {
-        // _plugin = plugin;
-    }
-
     public void Dispose() {
         SetDisableRendering(false);
     }

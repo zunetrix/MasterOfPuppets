@@ -5,6 +5,8 @@ using System.Text;
 
 using Dalamud.Plugin.Services;
 
+using MasterOfPuppets.Ipc;
+
 namespace MasterOfPuppets;
 
 /// <summary>
@@ -12,7 +14,7 @@ namespace MasterOfPuppets;
 /// broadcasts each key-down / key-up transition to peers via IPC.
 /// Peers call <see cref="ForwardKey"/> to replay the event to their FFXIV window.
 /// </summary>
-public sealed class KeyboardBroadcastManager : IDisposable, IFrameworkTickable {
+internal sealed class KeyboardBroadcastManager : IDisposable, IFrameworkTickable {
 
     // VK codes for keys that carry the "extended key" flag in lParam.
     private static readonly HashSet<int> ExtendedKeys = new() {
@@ -25,7 +27,8 @@ public sealed class KeyboardBroadcastManager : IDisposable, IFrameworkTickable {
         0xA5,                     // Right Alt
     };
 
-    private readonly Plugin _plugin;
+    private readonly Configuration _config;
+    private readonly IpcProvider _ipcProvider;
     private readonly byte[] _prev = new byte[256];
     private readonly byte[] _curr = new byte[256];
     private nint _gameHwnd;
@@ -38,8 +41,9 @@ public sealed class KeyboardBroadcastManager : IDisposable, IFrameworkTickable {
     /// forwards them to the local FFXIV window.</summary>
     public bool IsReceiving { get; set; }
 
-    public KeyboardBroadcastManager(Plugin plugin) {
-        _plugin = plugin;
+    public KeyboardBroadcastManager(Configuration config, IpcProvider ipcProvider) {
+        _config = config;
+        _ipcProvider = ipcProvider;
     }
 
     public void StartCapture() => IsCapturing = true;
@@ -69,10 +73,10 @@ public sealed class KeyboardBroadcastManager : IDisposable, IFrameworkTickable {
                 // Just lost focus - release all held keys on puppets to prevent stuck keys.
                 for (int vk = 1; vk < 255; vk++) {
                     if ((_prev[vk] & 0x80) == 0) continue;
-                    if (_plugin.Config.KeyboardBroadcastIgnoredKeys.Contains(vk)) continue;
+                    if (_config.KeyboardBroadcastIgnoredKeys.Contains(vk)) continue;
                     uint scan = WindowsApi.MapVirtualKey((uint)vk, WindowsApi.MAPVK_VK_TO_VSC);
                     uint ext = ExtendedKeys.Contains(vk) ? 1u : 0u;
-                    _plugin.IpcProvider.BroadcastKeyInput(WindowsApi.WM_KEYUP, (uint)vk, scan, ext);
+                    _ipcProvider.BroadcastKeyInput(WindowsApi.WM_KEYUP, (uint)vk, scan, ext);
                 }
                 Array.Clear(_prev, 0, 256);
             }
@@ -87,11 +91,11 @@ public sealed class KeyboardBroadcastManager : IDisposable, IFrameworkTickable {
             bool wasDown = (_prev[vk] & 0x80) != 0;
             bool isDown = (_curr[vk] & 0x80) != 0;
             if (isDown == wasDown) continue;
-            if (_plugin.Config.KeyboardBroadcastIgnoredKeys.Contains(vk)) continue;
+            if (_config.KeyboardBroadcastIgnoredKeys.Contains(vk)) continue;
 
             uint scan = WindowsApi.MapVirtualKey((uint)vk, WindowsApi.MAPVK_VK_TO_VSC);
             uint ext = ExtendedKeys.Contains(vk) ? 1u : 0u;
-            _plugin.IpcProvider.BroadcastKeyInput(isDown ? WindowsApi.WM_KEYDOWN : WindowsApi.WM_KEYUP, (uint)vk, scan, ext);
+            _ipcProvider.BroadcastKeyInput(isDown ? WindowsApi.WM_KEYDOWN : WindowsApi.WM_KEYUP, (uint)vk, scan, ext);
         }
 
         Array.Copy(_curr, _prev, 256);

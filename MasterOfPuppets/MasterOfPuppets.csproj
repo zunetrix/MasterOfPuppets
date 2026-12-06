@@ -51,6 +51,7 @@ Use it to trigger custom actions like emotes, minions, mounts, glamour changes, 
     <DefineConstants>$(DefineConstants);AUTOCTOR_EMBED_ATTRIBUTES</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="MasterOfPuppetsTests" />
     <PackageReference Include="Fody" Version="6.9.3" PrivateAssets="all" />
     <PackageReference Include="Resourcer.Fody" Version="1.8.1" PrivateAssets="all" />
     <!-- IPC (transports TinyIpc/XivIpc come from ZuneCommon) -->

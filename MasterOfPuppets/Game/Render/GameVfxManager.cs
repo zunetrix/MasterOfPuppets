@@ -16,7 +16,7 @@ namespace MasterOfPuppets;
 /// Two independent per-client switches: block every VFX, or only the paths in <see cref="Configuration.BlockedVfxPaths"/>
 /// (the list itself is shared between clients through the synced configuration).
 /// </summary>
-public sealed unsafe class GameVfxManager : IDisposable {
+internal sealed unsafe class GameVfxManager : IDisposable {
     // based on: Penumbra
     private const string GetResourceSyncSig = "E8 ?? ?? ?? ?? 48 8B C8 8B C3 F0 0F C0 81";
     private const string GetResourceAsyncSig = "E8 ?? ?? ?? 00 48 8B D8 EB ?? F0 FF 83 ?? ?? 00 00";
@@ -33,7 +33,7 @@ public sealed unsafe class GameVfxManager : IDisposable {
 
     private delegate ResourceHandle* IncRefDelegate(ResourceHandle* handle);
 
-    private readonly Plugin _plugin;
+    private readonly Configuration _config;
     private readonly Hook<GetResourceSyncDelegate>? _syncHook;
     private readonly Hook<GetResourceAsyncDelegate>? _asyncHook;
     private readonly Hook<IncRefDelegate>? _incRefHook;
@@ -94,8 +94,8 @@ public sealed unsafe class GameVfxManager : IDisposable {
     /// <summary>Recorded paths, most recent first, without the ones already covered by the list.</summary>
     public IEnumerable<string> RecentPaths => _recentPaths.Reverse().Select(e => e.Path).Where(p => !IsListed(p));
 
-    public GameVfxManager(Plugin plugin) {
-        _plugin = plugin;
+    public GameVfxManager(Configuration config) {
+        _config = config;
 
         var bytes = Encoding.ASCII.GetBytes(NothingPath);
         _nothingPath = (byte*)Marshal.AllocHGlobal(bytes.Length + 1);
@@ -156,7 +156,7 @@ public sealed unsafe class GameVfxManager : IDisposable {
     public void RefreshBlockList() {
         var exact = new HashSet<uint>();
         var prefixes = new List<string>();
-        foreach (var path in _plugin.Config.BlockedVfxPaths) {
+        foreach (var path in _config.BlockedVfxPaths) {
             var normalized = NormalizePath(path);
             if (normalized.Length == 0) continue;
             if (normalized.EndsWith(".avfx")) exact.Add(Crc32(Encoding.ASCII.GetBytes(normalized)));

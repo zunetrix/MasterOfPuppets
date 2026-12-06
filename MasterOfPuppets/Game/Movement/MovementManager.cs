@@ -15,7 +15,7 @@ using FFXIVClientStructs.FFXIV.Client.Game.Control;
 
 namespace MasterOfPuppets.Movement;
 
-public class MovementManager : IDisposable, IFrameworkTickable {
+internal class MovementManager : IDisposable, IFrameworkTickable {
     private readonly FollowPath _follow;
     private Task<List<Vector3>>? _pendingTask;
     private bool _pendingFly;

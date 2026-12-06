@@ -219,7 +219,8 @@ public static class FormationLocalMovementExecutor {
         } else {
             plugin.FormationTrackingSession.Stop();
             MoveToComputed(
-                plugin,
+                plugin.SimpleInputMovement,
+                plugin.Config,
                 move.Value.Position,
                 move.Value.Rotation,
                 movementMode,
@@ -229,21 +230,22 @@ public static class FormationLocalMovementExecutor {
         return true;
     }
 
-    public static void MoveToComputed(
-        Plugin plugin,
+    internal static void MoveToComputed(
+        SimpleInputMovement simpleInputMovement,
+        Configuration config,
         Vector3 position,
         float rotation,
         SimpleMovementMode movementMode = SimpleMovementMode.Precise,
         string? trackingKey = null,
         bool useFormationRelativeMovement = false) {
-        plugin.SimpleInputMovement.MoveTo(
+        simpleInputMovement.MoveTo(
             position,
-            precision: plugin.Config.FormationMovePrecision,
+            precision: config.FormationMovePrecision,
             faceDirection: rotation,
             movementMode: movementMode,
-            stopOnStuck: plugin.Config.StopOnStuck,
-            stuckTolerance: plugin.Config.StuckTolerance,
-            stuckTimeoutMs: plugin.Config.StuckTimeoutMs,
+            stopOnStuck: config.StopOnStuck,
+            stuckTolerance: config.StuckTolerance,
+            stuckTimeoutMs: config.StuckTimeoutMs,
             trackingKey: trackingKey,
             useFormationRelativeMovement: useFormationRelativeMovement);
     }

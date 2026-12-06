@@ -84,7 +84,7 @@ internal sealed class FormationIpcHandler : IIpcHandler {
                 trackingKey);
         } else {
             _plugin.FormationTrackingSession.Stop();
-            FormationLocalMovementExecutor.MoveToComputed(_plugin, worldPos, facingRad, movementMode, trackingKey);
+            FormationLocalMovementExecutor.MoveToComputed(_plugin.SimpleInputMovement, _plugin.Config, worldPos, facingRad, movementMode, trackingKey);
         }
 
         // Member faces the same direction as the anchor (north offset = 0)
@@ -170,7 +170,7 @@ internal sealed class FormationIpcHandler : IIpcHandler {
                 trackingKey);
         } else {
             _plugin.FormationTrackingSession.Stop();
-            FormationLocalMovementExecutor.MoveToComputed(_plugin, move.Value.Position, move.Value.Rotation, movementMode, trackingKey);
+            FormationLocalMovementExecutor.MoveToComputed(_plugin.SimpleInputMovement, _plugin.Config, move.Value.Position, move.Value.Rotation, movementMode, trackingKey);
         }
     }
 

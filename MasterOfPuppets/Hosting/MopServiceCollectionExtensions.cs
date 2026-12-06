@@ -20,14 +20,15 @@ internal static class MopServiceCollectionExtensions {
     /// </para>
     /// <para>The container disposes the services in reverse order of creation.</para>
     /// </summary>
-    public static IServiceCollection AddMasterOfPuppets(this IServiceCollection services, Plugin plugin) {
-        services.AddSingleton(plugin.Config);
+    public static IServiceCollection AddMasterOfPuppets(this IServiceCollection services, Configuration config, Plugin plugin) {
+        services.AddSingleton(config);
 
         // UI infrastructure
         services.AddSingleton(_ => new FileDialogService());
         services.AddSingleton(_ => new WindowManager(Plugin.Name, plugin.Config) {
             DrawCondition = () => DalamudApi.PlayerState.IsLoaded,
         });
+        services.AddSingleton<IUiNavigator, UiNavigator>();
 
         // IPC, chat and macros
         services.AddSingleton(sp => new IpcProvider(
@@ -57,9 +58,9 @@ internal static class MopServiceCollectionExtensions {
         services.AddIpcHandler(_ => new WindowIpcHandler(plugin));
         services.AddIpcHandler(sp => new WindowLayoutIpcHandler(plugin, sp.GetRequiredService<IpcProvider>()));
         services.AddSingleton(_ => new ChatWatcher(plugin));
-        services.AddSingleton(_ => new ItemMover(plugin));
-        services.AddSingleton(_ => new MacroManager(plugin));
-        services.AddSingleton(_ => new FormationManager(plugin));
+        services.AddSingleton<ItemMover>();
+        services.AddSingleton<MacroManager>();
+        services.AddSingleton<FormationManager>();
         services.AddSingleton(_ => new MacroHandler(plugin));
         services.AddSingleton(sp => new PluginCommandManager(plugin, sp.GetServices<ISubcommandGroup>()));
         // "/mop help" lists the groups in this order
@@ -71,22 +72,22 @@ internal static class MopServiceCollectionExtensions {
         services.AddSubcommandGroup(_ => new GearCommands(plugin));
         services.AddSubcommandGroup(_ => new TravelCommands(plugin));
         services.AddSubcommandGroup(_ => new SystemCommands(plugin));
-        services.AddSingleton(_ => new CompletionIndex());
+        services.AddSingleton<CompletionIndex>();
 
         // Movement and game
-        services.AddSingleton(_ => new FollowPath(plugin));
-        services.AddSingleton(sp => new MovementManager(sp.GetRequiredService<FollowPath>()));
-        services.AddSingleton(_ => new SimpleInputMovement());
-        services.AddSingleton(_ => new FormationTrackingSession(plugin));
-        services.AddSingleton(_ => new MultiboxManager(plugin));
-        services.AddSingleton(_ => new GameRenderManager(plugin));
-        services.AddSingleton(_ => new GameVfxManager(plugin));
-        services.AddSingleton(_ => new GameWindowManager(plugin));
-        services.AddSingleton(_ => new KeyboardBroadcastManager(plugin));
-        services.AddSingleton(_ => new AutoLoginManager(plugin));
-        services.AddSingleton(_ => new DisconnectRecoveryManager(plugin));
-        services.AddSingleton(_ => new ServerBarProvider(plugin));
-        services.AddSingleton(sp => new GameDialogAutoAcceptTicker(sp.GetRequiredService<Configuration>()));
+        services.AddSingleton<FollowPath>();
+        services.AddSingleton<MovementManager>();
+        services.AddSingleton<SimpleInputMovement>();
+        services.AddSingleton<FormationTrackingSession>();
+        services.AddSingleton<MultiboxManager>();
+        services.AddSingleton<GameRenderManager>();
+        services.AddSingleton<GameVfxManager>();
+        services.AddSingleton<GameWindowManager>();
+        services.AddSingleton<KeyboardBroadcastManager>();
+        services.AddSingleton<AutoLoginManager>();
+        services.AddSingleton<DisconnectRecoveryManager>();
+        services.AddSingleton<ServerBarProvider>();
+        services.AddSingleton<GameDialogAutoAcceptTicker>();
 
         // Framework tick, in the order the old Plugin.OnFrameworkUpdate ran them (each skips while logged out)
         services.AddSingleton<IFrameworkTickable>(sp => sp.GetRequiredService<FollowPath>());

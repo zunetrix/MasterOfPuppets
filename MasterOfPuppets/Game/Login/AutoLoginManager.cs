@@ -28,7 +28,7 @@ internal sealed unsafe class AutoLoginManager : IDisposable {
         ConfirmingLogin,
     }
 
-    private readonly Plugin _plugin;
+    private readonly Configuration _config;
     private readonly Stopwatch _stateTimer = new();
     private LoginState _state = LoginState.Idle;
     private int _stateDelayMs;
@@ -67,8 +67,8 @@ internal sealed unsafe class AutoLoginManager : IDisposable {
     /// <summary>True when the last run was stopped by the user (Shift or the notification's Cancel button).</summary>
     public bool LastRunCancelledByUser { get; private set; }
 
-    public AutoLoginManager(Plugin plugin) {
-        _plugin = plugin;
+    public AutoLoginManager(Configuration config) {
+        _config = config;
     }
 
     public void Start() {
@@ -144,7 +144,7 @@ internal sealed unsafe class AutoLoginManager : IDisposable {
                 return;
             }
 
-            if (!AutoLoginPlanner.HasEnabledCandidates(_plugin.Config.Characters)) {
+            if (!AutoLoginPlanner.HasEnabledCandidates(_config.Characters)) {
                 DalamudApi.PluginLog.Information("[AutoLogin] Stopping: no enabled login characters configured.");
                 Stop();
                 return;
@@ -540,7 +540,7 @@ internal sealed unsafe class AutoLoginManager : IDisposable {
             : $"\"{LogValue(target.CharacterName)}@{LogValue(target.WorldName)}\"";
 
     private List<AutoLoginCandidate> GetLoginCandidates() {
-        return AutoLoginPlanner.BuildCandidates(_plugin.Config.Characters);
+        return AutoLoginPlanner.BuildCandidates(_config.Characters);
     }
 
     private void SetState(LoginState state) {

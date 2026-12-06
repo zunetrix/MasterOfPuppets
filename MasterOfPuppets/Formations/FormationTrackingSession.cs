@@ -76,15 +76,17 @@ public sealed class FormationAnchorPoseTracker {
 /// acquisition is throttled, while position and rotation reads are performed
 /// every framework tick from the cached game object.
 /// </summary>
-public sealed class FormationTrackingSession : IFrameworkTickable {
+internal sealed class FormationTrackingSession : IFrameworkTickable {
     private const long ReacquireIntervalMs = 250;
     private const long AnchorLossTimeoutMs = 1500;
 
-    private readonly Plugin _plugin;
+    private readonly SimpleInputMovement _simpleInputMovement;
+    private readonly Configuration _config;
     private ActiveSession? _active;
 
-    public FormationTrackingSession(Plugin plugin) {
-        _plugin = plugin;
+    public FormationTrackingSession(SimpleInputMovement simpleInputMovement, Configuration config) {
+        _config = config;
+        _simpleInputMovement = simpleInputMovement;
     }
 
     public bool IsActive => _active != null;
@@ -139,7 +141,8 @@ public sealed class FormationTrackingSession : IFrameworkTickable {
             now);
 
         FormationLocalMovementExecutor.MoveToComputed(
-            _plugin,
+            _simpleInputMovement,
+            _config,
             target.Position,
             target.Rotation,
             SimpleMovementMode.Natural,
@@ -156,7 +159,7 @@ public sealed class FormationTrackingSession : IFrameworkTickable {
         if (session == null)
             return;
 
-        if (!_plugin.SimpleInputMovement.IsActiveLiveFormationMove(session.TrackingKey)) {
+        if (!_simpleInputMovement.IsActiveLiveFormationMove(session.TrackingKey)) {
             Stop();
             return;
         }
@@ -167,7 +170,7 @@ public sealed class FormationTrackingSession : IFrameworkTickable {
             if (now - session.LastAnchorSeenMs >= AnchorLossTimeoutMs) {
                 DalamudApi.PluginLog.Debug($"[FormationTracking] anchor lost for session {session.TrackingKey}; stopping");
                 Stop();
-                _plugin.SimpleInputMovement.StopMove();
+                _simpleInputMovement.StopMove();
             }
             return;
         }
@@ -189,12 +192,13 @@ public sealed class FormationTrackingSession : IFrameworkTickable {
                 session.PoseTracker.AcceptedRotation,
                 out var target)) {
             Stop();
-            _plugin.SimpleInputMovement.StopMove();
+            _simpleInputMovement.StopMove();
             return;
         }
 
         FormationLocalMovementExecutor.MoveToComputed(
-            _plugin,
+            _simpleInputMovement,
+            _config,
             target.Position,
             target.Rotation,
             SimpleMovementMode.Natural,

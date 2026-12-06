@@ -36,7 +36,8 @@ internal sealed unsafe class DisconnectRecoveryManager : IDisposable {
 
     private delegate byte LobbyErrorHandlerDelegate(nint a1, nint a2, nint a3);
 
-    private readonly Plugin _plugin;
+    private readonly Configuration _config;
+    private readonly AutoLoginManager _autoLogin;
     private readonly Hook<LobbyErrorHandlerDelegate>? _lobbyErrorHook;
     private readonly Stopwatch _stateTimer = new();
     private readonly Stopwatch _selectOkTimer = new();
@@ -62,8 +63,9 @@ internal sealed unsafe class DisconnectRecoveryManager : IDisposable {
     public bool IsAvailable => _lobbyErrorHook != null;
     public bool IsActive => _state != RecoveryState.Idle;
 
-    public DisconnectRecoveryManager(Plugin plugin) {
-        _plugin = plugin;
+    public DisconnectRecoveryManager(Configuration config, AutoLoginManager autoLogin) {
+        _config = config;
+        _autoLogin = autoLogin;
 
         try {
             if (DalamudApi.SigScanner.TryScanText(LobbyErrorHandlerSig, out var address)) {
@@ -90,7 +92,7 @@ internal sealed unsafe class DisconnectRecoveryManager : IDisposable {
             return;
 
         DalamudApi.PluginLog.Information($"[DisconnectRecovery] Disconnect logout detected (type {type}, code {code}).");
-        if (!_plugin.Config.AutoReloginOnGameDisconnect)
+        if (!_config.AutoReloginOnGameDisconnect)
             return;
 
         _lastErrorText = code.ToString();
@@ -100,7 +102,7 @@ internal sealed unsafe class DisconnectRecoveryManager : IDisposable {
 
     private byte LobbyErrorHandlerDetour(nint a1, nint a2, nint a3) {
         try {
-            if (_plugin.Config.PreventClientCloseOnError && a3 != 0) {
+            if (_config.PreventClientCloseOnError && a3 != 0) {
                 var flags = *(byte*)a3;
                 var code = (flags & 0xF) > 0 ? *(uint*)(a3 + 8) : 0u;
                 var code16 = (ushort)code;
@@ -179,8 +181,8 @@ internal sealed unsafe class DisconnectRecoveryManager : IDisposable {
     }
 
     private bool IsSourceEnabled(RecoverySource source) => source switch {
-        RecoverySource.Lobby => _plugin.Config.PreventClientCloseOnError && _plugin.Config.AutoReloginOnDisconnect,
-        RecoverySource.Game => _plugin.Config.AutoReloginOnGameDisconnect,
+        RecoverySource.Lobby => _config.PreventClientCloseOnError && _config.AutoReloginOnDisconnect,
+        RecoverySource.Game => _config.AutoReloginOnGameDisconnect,
         _ => false,
     };
 
@@ -193,8 +195,8 @@ internal sealed unsafe class DisconnectRecoveryManager : IDisposable {
         _source = source;
 
         // an error during our own relogin: the auto-login state machine is stuck, drop it and retry
-        if (_plugin.AutoLoginManager.IsRunning)
-            _plugin.AutoLoginManager.Stop();
+        if (_autoLogin.IsRunning)
+            _autoLogin.Stop();
 
         if (_state == RecoveryState.Idle)
             _attempts = 0;
@@ -214,7 +216,7 @@ internal sealed unsafe class DisconnectRecoveryManager : IDisposable {
             return;
         }
 
-        if (_plugin.AutoLoginManager.IsRunning)
+        if (_autoLogin.IsRunning)
             return;
 
         // dismiss the lobby error dialogs shown on the way back to title
@@ -244,15 +246,15 @@ internal sealed unsafe class DisconnectRecoveryManager : IDisposable {
             return;
         }
 
-        if (!AutoLoginPlanner.HasEnabledCandidates(_plugin.Config.Characters)) {
+        if (!AutoLoginPlanner.HasEnabledCandidates(_config.Characters)) {
             DalamudApi.PluginLog.Warning("[DisconnectRecovery] No characters with auto-login enabled; relogin skipped.");
             NotifyGiveUp("No characters with auto-login enabled.");
             Reset();
             return;
         }
 
-        var baseMs = Math.Max(0, _plugin.Config.ReloginDelaySeconds) * 1000;
-        var randomMs = Math.Max(0, _plugin.Config.ReloginRandomDelaySeconds) * 1000;
+        var baseMs = Math.Max(0, _config.ReloginDelaySeconds) * 1000;
+        var randomMs = Math.Max(0, _config.ReloginRandomDelaySeconds) * 1000;
         _delayMs = baseMs + Random.Shared.Next(0, randomMs + 1);
         DalamudApi.PluginLog.Information($"[DisconnectRecovery] Title screen ready; relogin in {_delayMs / 1000f:0.0}s (attempt {_attempts + 1}/{MaxAttempts}).");
         ShowNotification();
@@ -309,15 +311,15 @@ internal sealed unsafe class DisconnectRecoveryManager : IDisposable {
         DismissNotification();
         _attempts++;
         DalamudApi.PluginLog.Information($"[DisconnectRecovery] Starting auto-login (attempt {_attempts}/{MaxAttempts}).");
-        _plugin.AutoLoginManager.Start();
+        _autoLogin.Start();
         SetState(RecoveryState.LoggingIn);
     }
 
     private void HandleLoggingIn() {
-        if (_plugin.AutoLoginManager.IsRunning)
+        if (_autoLogin.IsRunning)
             return;
 
-        if (_plugin.AutoLoginManager.LastRunCancelledByUser) {
+        if (_autoLogin.LastRunCancelledByUser) {
             DalamudApi.PluginLog.Information("[DisconnectRecovery] Auto-login cancelled by user; relogin stopped.");
             Reset();
             return;
@@ -351,7 +353,7 @@ internal sealed unsafe class DisconnectRecoveryManager : IDisposable {
         return true;
     }
 
-    private int MaxAttempts => Math.Max(1, _plugin.Config.ReloginMaxAttempts);
+    private int MaxAttempts => Math.Max(1, _config.ReloginMaxAttempts);
 
     private string WaitingTitleText =>
         $"Connection lost ({_lastErrorText}). Waiting for the title screen to relogin (attempt {_attempts + 1}/{MaxAttempts}). Hold Shift or click Cancel to stop.";
@@ -377,7 +379,7 @@ internal sealed unsafe class DisconnectRecoveryManager : IDisposable {
 
     public void Cancel() {
         if (_state == RecoveryState.LoggingIn)
-            _plugin.AutoLoginManager.Stop();
+            _autoLogin.Stop();
         Reset();
     }
 

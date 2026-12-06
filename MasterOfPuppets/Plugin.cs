@@ -83,7 +83,7 @@ public sealed class Plugin : IAsyncDalamudPlugin {
 
         _services = new ServiceCollection()
             .AddDalamudServices(pluginInterface)
-            .AddMasterOfPuppets(this)
+            .AddMasterOfPuppets(Config, this)
             .BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
         _host = new PluginHost(_services);
     }

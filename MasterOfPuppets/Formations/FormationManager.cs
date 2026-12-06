@@ -5,11 +5,13 @@ using Dalamud.Interface.ImGuiNotification;
 
 namespace MasterOfPuppets.Formations;
 
-public sealed class FormationManager {
-    private Plugin Plugin { get; }
+internal sealed class FormationManager {
+    private readonly Configuration _config;
+    private readonly ConfigSync _configSync;
 
-    public FormationManager(Plugin plugin) {
-        Plugin = plugin;
+    public FormationManager(Configuration config, ConfigSync configSync) {
+        _config = config;
+        _configSync = configSync;
     }
 
     public void BackupFormations() {
@@ -18,7 +20,7 @@ public sealed class FormationManager {
             var exportFileName = $"mop-formation-backup-{dateNow}.json";
             string filePath = Path.Combine(DalamudApi.PluginInterface.ConfigDirectory.FullName, exportFileName);
 
-            JsonFile.Save(filePath, Plugin.Config.Formations);
+            JsonFile.Save(filePath, _config.Formations);
             DalamudApi.ShowNotification($"Formation backup success: {exportFileName}", NotificationType.Success, 5000);
         } catch (Exception e) {
             DalamudApi.PluginLog.Warning(e, "Error while backing up formations");
@@ -38,13 +40,13 @@ public sealed class FormationManager {
             var json = JsonFile.ReadAllTextShared(filePath);
             var import = BardToolboxFormationImporter.ParseConfigJson(json);
             var result = BardToolboxFormationImporter.ImportInto(
-                Plugin.Config.Formations,
-                Plugin.Config.Characters,
+                _config.Formations,
+                _config.Characters,
                 import,
                 importMode,
                 includeCharacters);
 
-            Plugin.ConfigSync.Save();
+            _configSync.Save();
             DalamudApi.ShowNotification(
                 $"Imported {result.FormationsImported} formations, {result.PointsImported} points",
                 NotificationType.Success,

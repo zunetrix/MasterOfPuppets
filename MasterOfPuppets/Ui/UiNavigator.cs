@@ -1,0 +1,16 @@
+namespace MasterOfPuppets;
+
+/// <summary>Opens and closes the plugin's windows for services that must not depend on the window classes.</summary>
+internal interface IUiNavigator {
+    void OpenMainWindow(bool focus = true);
+    void CloseMainWindow();
+    void ToggleMainWindow();
+    void ToggleSettings();
+}
+
+internal sealed class UiNavigator(WindowManager windows) : IUiNavigator {
+    public void OpenMainWindow(bool focus = true) => windows.Open<MainWindow>(focus);
+    public void CloseMainWindow() => windows.Close<MainWindow>();
+    public void ToggleMainWindow() => windows.Toggle<MainWindow>();
+    public void ToggleSettings() => windows.TogglePage(Pages.Settings);
+}
