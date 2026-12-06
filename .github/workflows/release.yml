@@ -20,5 +20,4 @@ jobs:
     uses: zunetrix/DalamudPlugins/.github/workflows/plugin-release.yml@main
     with:
       tag: ${{ inputs.tag || github.ref_name }}
-    secrets:
-      PLUGINS_REPO_TOKEN: ${{ secrets.PLUGINS_REPO_TOKEN }}
+    secrets: inherit
