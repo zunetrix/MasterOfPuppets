@@ -28,13 +28,7 @@ internal sealed partial class RemoteControlHost : IHostedService, IDisposable {
 
     public string ServerStatus => Server?.StatusMessage ?? "Stopped";
 
-    public string TunnelStatus => Tunnel == null ? "Stopped"
-        : Tunnel.Status switch {
-            ZuneCommon.Web.TunnelStatus.Starting => "Starting...",
-            ZuneCommon.Web.TunnelStatus.Running => $"Running: {Tunnel.PublicUrl}",
-            ZuneCommon.Web.TunnelStatus.Error => $"Error: {Tunnel.LastError}",
-            _ => "Stopped",
-        };
+    public string TunnelStatus => RemoteControlUi.StatusText(Tunnel);
 
     public string ClientStatus => Client?.StatusMessage ?? "Stopped";
 
