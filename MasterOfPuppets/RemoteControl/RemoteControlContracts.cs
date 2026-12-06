@@ -75,12 +75,6 @@ internal sealed class MacrosResponse {
     [JsonPropertyName("macros")] public MacroEntry[] Macros { get; init; } = [];
 }
 
-internal sealed class ErrorResponse {
-    [JsonPropertyName("code")] public string Code { get; init; }
-    [JsonPropertyName("message")] public string Message { get; init; }
-    public ErrorResponse(string code, string message) { Code = code; Message = message; }
-}
-
 // WebSocket - Messages
 
 /// <summary>Message received from a WebSocket client.</summary>
