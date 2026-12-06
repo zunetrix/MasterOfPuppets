@@ -27,10 +27,12 @@ internal partial class IpcProvider : IDisposable, IFrameworkTickable {
     public void RegisterHandlers(IEnumerable<IIpcHandler> handlers) => _bus.RegisterHandlers(handlers);
 
     /// <summary>
-    /// Enqueues a serialized <see cref="IpcMessage"/> for broadcast.
+    /// Enqueues a serialized <see cref="IpcMessage"/> for broadcast, after a pending configuration (see
+    /// <see cref="BroadcastConfiguration"/>) so the peers apply it first.
     /// No-ops when sync is disabled or the transport is unavailable.
     /// </summary>
     public void BroadCast(byte[] serialized, bool includeSelf = false) {
+        FlushConfigurationBroadcast();
         if (!_config.SyncClients) return;
         _bus.Broadcast(serialized, includeSelf);
     }
@@ -44,6 +46,8 @@ internal partial class IpcProvider : IDisposable, IFrameworkTickable {
     public void Dispose() {
         if (_disposed) return;
         _disposed = true;
+        // the last change, e.g. a slider released just before the unload
+        FlushConfigurationBroadcast(immediate: true);
         BroadcastPeerDisconnected(immediate: true);
         _bus.Dispose();
     }

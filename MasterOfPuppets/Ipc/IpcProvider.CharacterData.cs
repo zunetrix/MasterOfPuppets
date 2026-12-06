@@ -58,6 +58,7 @@ internal partial class IpcProvider {
     }
 
     public void Tick(IFramework framework) {
+        TickConfigurationBroadcast();
         if (!DalamudApi.ClientState.IsLoggedIn) return;
         UpdateCharacterDataHeartbeat();
     }

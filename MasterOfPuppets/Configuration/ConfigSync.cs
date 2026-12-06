@@ -16,7 +16,10 @@ internal sealed partial class ConfigSync {
     private readonly Configuration _config;
     private readonly IpcProvider _ipcProvider;
 
-    /// <summary>Saves in the background and broadcasts the configuration.</summary>
+    /// <summary>
+    /// Saves in the background and broadcasts the configuration. Both are coalesced: a slider can call this
+    /// every frame, and the last values are what gets written and sent.
+    /// </summary>
     public void Save() {
         _config.Save();
         _ipcProvider.BroadcastConfiguration();
