@@ -146,8 +146,7 @@ public partial class WindowLayoutWidget : Widget {
         _selLayout = Plugin.Config.WindowLayouts.Count - 1;
         _selSlot = -1;
         _newLayoutName = string.Empty;
-        Plugin.Config.Save();
-        Plugin.IpcProvider.SyncConfiguration();
+        Plugin.ConfigSync.Save();
     }
 
     private void BeginCapture() {
@@ -177,7 +176,6 @@ public partial class WindowLayoutWidget : Widget {
             slot.Height = info.Height;
         }
 
-        Plugin.Config.Save();
-        Plugin.IpcProvider.SyncConfiguration();
+        Plugin.ConfigSync.Save();
     }
 }

@@ -162,7 +162,7 @@ internal sealed class MacroCommands : ISubcommandGroup {
                 """
             });
 
-        r.Add("reloadconfig", _ => plugin.ReloadConfigFromDisk())
+        r.Add("reloadconfig", _ => plugin.ConfigSync.ReloadFromDisk())
             .WithUsage("/mop reloadconfig")
             .Doc(MopActionSubCategory.Settings, "Reloads the plugin configuration from disk.");
     }

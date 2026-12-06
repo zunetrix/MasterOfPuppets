@@ -46,7 +46,7 @@ public partial class CharactersWidget {
                 var found = availablePartyMembers.FirstOrDefault(pm => pm.Name == _addCharSelected);
                 if (found != null) {
                     Plugin.Config.AddCharacter(found);
-                    Plugin.IpcProvider.SyncConfiguration();
+                    Plugin.ConfigSync.Save();
                     _addCharSelected = string.Empty;
                 }
             }
@@ -56,7 +56,7 @@ public partial class CharactersWidget {
         // if (ImUi.IconButton(FontAwesomeIcon.Crosshairs, $"##AddFromTargetBtn", "Add From Target")) {
         //     if (GameTargetManager.GetTargetPlayerInfo() is { } target) {
         //         Plugin.Config.AddCharacter(new Character { Cid = target.Cid, Name = target.FullName });
-        //         Plugin.IpcProvider.SyncConfiguration();
+        //         Plugin.ConfigSync.Save();
         //     }
         // }
 
@@ -142,7 +142,7 @@ public partial class CharactersWidget {
                             int offset = i - originalIndex;
                             if (offset != 0 && originalIndex + offset >= 0) {
                                 Plugin.Config.MoveCharacterToIndex(originalIndex, originalIndex + offset);
-                                Plugin.IpcProvider.SyncConfiguration();
+                                Plugin.ConfigSync.Save();
                             }
                         }
                     }
@@ -156,8 +156,7 @@ public partial class CharactersWidget {
             CenterCheckboxInCell();
             if (ImGui.Checkbox($"##Login_{allCharacters[i].Cid}", ref loginEnabled)) {
                 allCharacters[i].AutoLoginEnabled = loginEnabled;
-                Plugin.Config.Save();
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
                 if (loginEnabled && !DalamudApi.ClientState.IsLoggedIn)
                     Plugin.AutoLoginManager.Start();
                 else if (!AutoLoginPlanner.HasEnabledCandidates(Plugin.Config.Characters))
@@ -171,8 +170,7 @@ public partial class CharactersWidget {
             CenterCheckboxInCell();
             if (ImGui.Checkbox($"##KB_{allCharacters[i].Cid}", ref kbEnabled)) {
                 allCharacters[i].KeyboardBroadcastEnabled = kbEnabled;
-                Plugin.Config.Save();
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
             }
             ImUi.ToolTip("Allow this character to receive keyboard broadcast from the master client");
 
@@ -182,8 +180,7 @@ public partial class CharactersWidget {
             CenterCheckboxInCell();
             if (ImGui.Checkbox($"##Party_{allCharacters[i].Cid}", ref partyEnabled)) {
                 allCharacters[i].AutoAcceptPartyInvite = partyEnabled;
-                Plugin.Config.Save();
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
             }
             ImUi.ToolTip("Allow this character to auto-accept party invites (requires global toggle in Settings)");
 
@@ -193,8 +190,7 @@ public partial class CharactersWidget {
             CenterCheckboxInCell();
             if (ImGui.Checkbox($"##TP_{allCharacters[i].Cid}", ref tpEnabled)) {
                 allCharacters[i].AutoAcceptTeleport = tpEnabled;
-                Plugin.Config.Save();
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
             }
             ImUi.ToolTip("Allow this character to auto-accept teleport requests (requires global toggle in Settings)");
 
@@ -204,8 +200,7 @@ public partial class CharactersWidget {
             CenterCheckboxInCell();
             if (ImGui.Checkbox($"##Overlay_{allCharacters[i].Cid}", ref overlayEnabled)) {
                 allCharacters[i].ShowTeleportOverlay = overlayEnabled;
-                Plugin.Config.Save();
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
             }
             ImUi.ToolTip("Show the aetheryte travel and housing overlays on this character (requires global toggles in Settings > Interface)");
 
@@ -222,7 +217,7 @@ public partial class CharactersWidget {
             if (ImUi.IconButton(FontAwesomeIcon.Trash, $"##RemoveCharacter_{allCharacters[i].Cid}", Language.CtrlGuardProceedInstructionTooltip)) {
                 if (ImGui.GetIO().KeyCtrl) {
                     Plugin.Config.RemoveCharacter(allCharacters[i].Cid);
-                    Plugin.IpcProvider.SyncConfiguration();
+                    Plugin.ConfigSync.Save();
                 }
             }
 

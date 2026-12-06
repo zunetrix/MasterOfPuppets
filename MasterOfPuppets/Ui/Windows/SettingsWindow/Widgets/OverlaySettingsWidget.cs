@@ -22,7 +22,7 @@ public class OverlaySettingsWidget : Widget {
             var showOverlay = Plugin.Config.ShowAetheryteOverlay;
             if (ImGui.Checkbox("Show overlay when standing near an aetheryte", ref showOverlay)) {
                 Plugin.Config.ShowAetheryteOverlay = showOverlay;
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
             }
 
             ImGui.SameLine();
@@ -38,7 +38,7 @@ public class OverlaySettingsWidget : Widget {
                 var showAethernet = Plugin.Config.AetheryteOverlayShowAethernet;
                 if (ImGui.Checkbox("Aethernet##OverlayAethernet", ref showAethernet)) {
                     Plugin.Config.AetheryteOverlayShowAethernet = showAethernet;
-                    Plugin.IpcProvider.SyncConfiguration();
+                    Plugin.ConfigSync.Save();
                 }
 
                 using (ImRaii.Disabled(!showAethernet)) {
@@ -46,7 +46,7 @@ public class OverlaySettingsWidget : Widget {
                     var nativeMap = Plugin.Config.AetheryteOverlayNativeMapPreview;
                     if (ImGui.Checkbox("Show destination on native aethernet map##OverlayNativeMap", ref nativeMap)) {
                         Plugin.Config.AetheryteOverlayNativeMapPreview = nativeMap;
-                        Plugin.IpcProvider.SyncConfiguration();
+                        Plugin.ConfigSync.Save();
                     }
                     ImUi.ToolTip("Opening the Aethernet submenu interacts with the aetheryte to open the game's aethernet window.\nHovering a destination in the overlay moves the native map to it.");
                     ImGui.Unindent();
@@ -55,13 +55,13 @@ public class OverlaySettingsWidget : Widget {
                 var showResidential = Plugin.Config.AetheryteOverlayShowResidential;
                 if (ImGui.Checkbox("Residential Travel##OverlayResidential", ref showResidential)) {
                     Plugin.Config.AetheryteOverlayShowResidential = showResidential;
-                    Plugin.IpcProvider.SyncConfiguration();
+                    Plugin.ConfigSync.Save();
                 }
 
                 var showWorldVisit = Plugin.Config.AetheryteOverlayShowWorldVisit;
                 if (ImGui.Checkbox("World Visit##OverlayWorldVisit", ref showWorldVisit)) {
                     Plugin.Config.AetheryteOverlayShowWorldVisit = showWorldVisit;
-                    Plugin.IpcProvider.SyncConfiguration();
+                    Plugin.ConfigSync.Save();
                 }
 
                 ImGui.Spacing();
@@ -69,14 +69,14 @@ public class OverlaySettingsWidget : Widget {
                 var iconsOnly = Plugin.Config.AetheryteOverlayIconsOnly;
                 if (ImGui.Checkbox("Show category icons only (no text)##OverlayIconsOnly", ref iconsOnly)) {
                     Plugin.Config.AetheryteOverlayIconsOnly = iconsOnly;
-                    Plugin.IpcProvider.SyncConfiguration();
+                    Plugin.ConfigSync.Save();
                 }
 
                 var dock = (int)Plugin.Config.AetheryteOverlayDock;
                 ImGui.SetNextItemWidth(150f * ImGuiHelpers.GlobalScale);
                 if (ImGui.Combo("Position##OverlayDock", ref dock, ["Left side", "Right side", "Free (drag)"])) {
                     Plugin.Config.AetheryteOverlayDock = (AetheryteOverlayDock)dock;
-                    Plugin.IpcProvider.SyncConfiguration();
+                    Plugin.ConfigSync.Save();
                 }
 
                 using (ImRaii.Disabled(Plugin.Config.AetheryteOverlayDock == AetheryteOverlayDock.Free)) {
@@ -86,7 +86,7 @@ public class OverlaySettingsWidget : Widget {
                         Plugin.Config.AetheryteOverlayOffsetY = offsetY / 100f;
                     }
                     if (ImGui.IsItemDeactivatedAfterEdit())
-                        Plugin.IpcProvider.SyncConfiguration();
+                        Plugin.ConfigSync.Save();
                 }
 
                 ImGui.Unindent();
@@ -100,7 +100,7 @@ public class OverlaySettingsWidget : Widget {
             var showOverlay = Plugin.Config.ShowHousingOverlay;
             if (ImGui.Checkbox("Show overlay when standing near a house entrance / exit or inn room exit", ref showOverlay)) {
                 Plugin.Config.ShowHousingOverlay = showOverlay;
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
             }
             ImUi.ToolTip("Only in residential districts, house interiors and inn rooms. Uses the same per-character overlay toggle as the aetheryte overlay");
 
@@ -112,19 +112,19 @@ public class OverlaySettingsWidget : Widget {
                 if (ImGui.SliderFloat("Detection range##HousingOverlayRange", ref range, 1f, 6f, "%.0f"))
                     Plugin.Config.HousingOverlayRange = range;
                 if (ImGui.IsItemDeactivatedAfterEdit())
-                    Plugin.IpcProvider.SyncConfiguration();
+                    Plugin.ConfigSync.Save();
                 ImUi.ToolTip("Distance from the door at which the overlay appears. The action walks into interact range by itself");
 
                 var anywhereInside = Plugin.Config.HousingOverlayShowAnywhereInside;
                 if (ImGui.Checkbox("Show anywhere inside a house (Exit / Front Door)##HousingOverlayInside", ref anywhereInside)) {
                     Plugin.Config.HousingOverlayShowAnywhereInside = anywhereInside;
-                    Plugin.IpcProvider.SyncConfiguration();
+                    Plugin.ConfigSync.Save();
                 }
 
                 var innExit = Plugin.Config.HousingOverlayShowInnExit;
                 if (ImGui.Checkbox("Show Inn Room exit##HousingOverlayInnExit", ref innExit)) {
                     Plugin.Config.HousingOverlayShowInnExit = innExit;
-                    Plugin.IpcProvider.SyncConfiguration();
+                    Plugin.ConfigSync.Save();
                 }
 
                 ImGui.Spacing();
@@ -132,14 +132,14 @@ public class OverlaySettingsWidget : Widget {
                 var iconsOnly = Plugin.Config.HousingOverlayIconsOnly;
                 if (ImGui.Checkbox("Show icons only##HousingOverlayIconsOnly", ref iconsOnly)) {
                     Plugin.Config.HousingOverlayIconsOnly = iconsOnly;
-                    Plugin.IpcProvider.SyncConfiguration();
+                    Plugin.ConfigSync.Save();
                 }
 
                 var dock = (int)Plugin.Config.HousingOverlayDock;
                 ImGui.SetNextItemWidth(150f * ImGuiHelpers.GlobalScale);
                 if (ImGui.Combo("Position##HousingOverlayDock", ref dock, ["Left side", "Right side", "Free (drag)"])) {
                     Plugin.Config.HousingOverlayDock = (AetheryteOverlayDock)dock;
-                    Plugin.IpcProvider.SyncConfiguration();
+                    Plugin.ConfigSync.Save();
                 }
 
                 using (ImRaii.Disabled(Plugin.Config.HousingOverlayDock == AetheryteOverlayDock.Free)) {
@@ -148,7 +148,7 @@ public class OverlaySettingsWidget : Widget {
                     if (ImGui.SliderFloat("Vertical offset##HousingOverlayOffsetY", ref offsetY, -50f, 50f, "%.0f%%"))
                         Plugin.Config.HousingOverlayOffsetY = offsetY / 100f;
                     if (ImGui.IsItemDeactivatedAfterEdit())
-                        Plugin.IpcProvider.SyncConfiguration();
+                        Plugin.ConfigSync.Save();
                 }
 
                 ImGui.Unindent();

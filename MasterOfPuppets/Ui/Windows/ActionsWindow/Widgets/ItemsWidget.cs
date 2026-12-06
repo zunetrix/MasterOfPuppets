@@ -24,10 +24,12 @@ public class ItemsWidget : Widget {
 
     private IpcProvider IpcProvider { get; }
     private Configuration Config { get; }
+    private ConfigSync ConfigSync { get; }
 
-    internal ItemsWidget(IpcProvider ipcProvider, Configuration config) {
+    internal ItemsWidget(IpcProvider ipcProvider, Configuration config, ConfigSync configSync) {
         IpcProvider = ipcProvider;
         Config = config;
+        ConfigSync = configSync;
     }
 
     public override void OnShow() {
@@ -109,11 +111,11 @@ public class ItemsWidget : Widget {
         ImGui.SetNextItemWidth(70 * ImGuiHelpers.GlobalScale);
         if (ImGui.DragInt("##ItemIconSize", ref itemIconSize, 1, 20, 150)) {
             Config.ActionIconSize = Math.Clamp(itemIconSize, 20, 150);
-            IpcProvider.SyncConfiguration();
+            ConfigSync.Save();
         }
         if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) {
             Config.ActionIconSize = 48;
-            IpcProvider.SyncConfiguration();
+            ConfigSync.Save();
         }
         ImUi.ToolTip("Icon size (drag or double-click to type)");
 

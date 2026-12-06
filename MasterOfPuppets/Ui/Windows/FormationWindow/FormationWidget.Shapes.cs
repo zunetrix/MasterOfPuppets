@@ -27,8 +27,7 @@ public partial class FormationWidget {
         formation.Points.AddRange(newPoints);
 
         _selPoint = -1;
-        Plugin.Config.Save();
-        Plugin.IpcProvider.SyncConfiguration();
+        Plugin.ConfigSync.Save();
     }
 
     private CidGroup? GetShapeAssignmentGroup() =>

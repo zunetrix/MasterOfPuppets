@@ -40,8 +40,7 @@ public partial class XivLauncherWidget {
             }
             if (ImGui.IsItemDeactivatedAfterEdit()) {
                 entry.Name = entry.Name?.Trim() ?? string.Empty;
-                Plugin.Config.Save();
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
             }
 
             ImGui.TableNextRow();
@@ -55,8 +54,7 @@ public partial class XivLauncherWidget {
                 entry.UserName = userName;
             }
             if (ImGui.IsItemDeactivatedAfterEdit()) {
-                Plugin.Config.Save();
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
             }
 
             ImGui.TableNextRow();
@@ -68,29 +66,25 @@ public partial class XivLauncherWidget {
             var isEnabled = entry.Enabled;
             if (ImGui.Checkbox("Enabled", ref isEnabled)) {
                 entry.Enabled = isEnabled;
-                Plugin.Config.Save();
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
             }
 
             var autoLogin = entry.AutoLogin;
             if (ImGui.Checkbox("Auto-login", ref autoLogin)) {
                 entry.AutoLogin = autoLogin;
-                Plugin.Config.Save();
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
             }
 
             var steamAccount = entry.UseSteamServiceAccount;
             if (ImGui.Checkbox("Steam account", ref steamAccount)) {
                 entry.UseSteamServiceAccount = steamAccount;
-                Plugin.Config.Save();
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
             }
 
             var useOtp = entry.UseOtp;
             if (ImGui.Checkbox("OTP", ref useOtp)) {
                 entry.UseOtp = useOtp;
-                Plugin.Config.Save();
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
             }
 
             ImGui.Text("Roaming Directory (optional):");
@@ -108,16 +102,14 @@ public partial class XivLauncherWidget {
                         if (!result) return;
                         if (!Path.Exists(selectedPath)) return;
                         entry.RoamingPath = selectedPath;
-                        Plugin.Config.Save();
-                        Plugin.IpcProvider.SyncConfiguration();
+                        Plugin.ConfigSync.Save();
                     });
             }
 
             ImGui.SameLine();
             if (ImUi.IconButton(FontAwesomeIcon.Undo, "##ResetRoamingFolderBtn", "Reset")) {
                 entry.RoamingPath = string.Empty;
-                Plugin.Config.Save();
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
             }
 
             ImGui.SameLine();
@@ -149,8 +141,7 @@ public partial class XivLauncherWidget {
                         if (!File.Exists(selectedPaths[0])) return;
 
                         entry.XivLauncherPath = selectedPaths[0];
-                        Plugin.Config.Save();
-                        Plugin.IpcProvider.SyncConfiguration();
+                        Plugin.ConfigSync.Save();
                     }
                 );
             }
@@ -158,8 +149,7 @@ public partial class XivLauncherWidget {
             ImGui.SameLine();
             if (ImUi.IconButton(FontAwesomeIcon.Undo, "##ReseOverrideXivLaunchFolderBtn", "Reset")) {
                 entry.XivLauncherPath = string.Empty;
-                Plugin.Config.Save();
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
             }
 
             ImGui.SameLine();
@@ -179,8 +169,7 @@ public partial class XivLauncherWidget {
                 entry.ExtraArguments = extraArguments;
             }
             if (ImGui.IsItemDeactivatedAfterEdit()) {
-                Plugin.Config.Save();
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
             }
 
             ImGui.EndTable();

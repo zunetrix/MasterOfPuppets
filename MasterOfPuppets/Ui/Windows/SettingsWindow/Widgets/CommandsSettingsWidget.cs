@@ -112,8 +112,7 @@ public class CommandsSettingsWidget : Widget {
     }
 
     private void SaveAndRefreshCommands(Plugin Plugin) {
-        Plugin.Config.Save();
-        Plugin.IpcProvider.SyncConfiguration();
+        Plugin.ConfigSync.Save();
         Plugin.IpcProvider.RefreshCommands();
     }
 }

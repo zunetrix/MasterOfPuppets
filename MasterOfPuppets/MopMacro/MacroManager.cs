@@ -58,8 +58,7 @@ public class MacroManager {
         macro.SanitizeMacroVariablesText();
         Plugin.Config.Macros.Add(macro);
 
-        Plugin.Config.Save();
-        Plugin.IpcProvider.SyncConfiguration();
+        Plugin.ConfigSync.Save();
     }
 
     public void UpdateMacro(int macroIdx, Macro macro) {
@@ -74,8 +73,7 @@ public class MacroManager {
         macro.SanitizeActions();
         macro.SanitizeMacroVariablesText();
         Plugin.Config.Macros[macroIdx] = macro;
-        Plugin.Config.Save();
-        Plugin.IpcProvider.SyncConfiguration();
+        Plugin.ConfigSync.Save();
     }
 
     public int ReplaceInSelectedMacrosActions(string find, string replace, bool ignoreCase = false) {
@@ -470,7 +468,7 @@ public class MacroManager {
                     break;
             }
 
-            Plugin.IpcProvider.SyncConfiguration();
+            Plugin.ConfigSync.Save();
             DalamudApi.ShowNotification("Macros imported!", NotificationType.Success, 5000);
         } catch (Exception e) {
             DalamudApi.PluginLog.Error(e, "Error while importing macros");

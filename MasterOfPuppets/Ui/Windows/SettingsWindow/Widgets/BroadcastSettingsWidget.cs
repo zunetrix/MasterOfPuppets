@@ -53,8 +53,7 @@ public class BroadcastSettingsWidget : Widget {
             var kbEnabled = Plugin.Config.KeyboardBroadcastEnabled;
             if (ImGui.Checkbox("Enabled for all clients", ref kbEnabled)) {
                 Plugin.Config.KeyboardBroadcastEnabled = kbEnabled;
-                Plugin.Config.Save();
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
                 if (!kbEnabled) Plugin.KeyboardBroadcastManager.IsReceiving = false;
             }
             ImUi.HelpMarker("Global feature toggle synced to all clients. When disabled, no client receives key broadcasts.");
@@ -76,8 +75,7 @@ public class BroadcastSettingsWidget : Widget {
             var showKeyBroadcastBarInfo = Plugin.Config.ShowKeyBroadcastBarInfo;
             if (ImGui.Checkbox("Show key broadcast icon in server bar", ref showKeyBroadcastBarInfo)) {
                 Plugin.Config.ShowKeyBroadcastBarInfo = showKeyBroadcastBarInfo;
-                Plugin.Config.Save();
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
                 Plugin.ServerBarProvider.Update();
             }
 
@@ -91,7 +89,7 @@ public class BroadcastSettingsWidget : Widget {
             var useChatSync = Plugin.Config.UseChatSync;
             if (ImGui.Checkbox(Language.SettingsWindowUseChatSync, ref useChatSync)) {
                 Plugin.Config.UseChatSync = useChatSync;
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
             }
             ImUi.HelpMarker("""
                 Enable chat synchronization to run actions across multiple devices.
@@ -117,8 +115,7 @@ public class BroadcastSettingsWidget : Widget {
             var useChatCommandSenderWhitelist = Plugin.Config.UseChatCommandSenderWhitelist;
             if (ImGui.Checkbox(Language.SettingsWindowUseChatCommandSenderWhitelist, ref useChatCommandSenderWhitelist)) {
                 Plugin.Config.UseChatCommandSenderWhitelist = useChatCommandSenderWhitelist;
-                Plugin.Config.Save();
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
             }
 
             ImGui.Spacing();
@@ -134,8 +131,7 @@ public class BroadcastSettingsWidget : Widget {
                         bool isSelected = selectedPrefix == prefix;
                         if (ImGui.Selectable(prefix, isSelected)) {
                             Plugin.Config.DefaultChatSyncPrefix = prefix;
-                            Plugin.Config.Save();
-                            Plugin.IpcProvider.SyncConfiguration();
+                            Plugin.ConfigSync.Save();
                         }
                     }
                 }
@@ -169,7 +165,7 @@ public class BroadcastSettingsWidget : Widget {
                                 } else {
                                     Plugin.Config.ListenedChatTypes.Remove(chatType);
                                 }
-                                Plugin.IpcProvider.SyncConfiguration();
+                                Plugin.ConfigSync.Save();
                             }
                         }
                     }
@@ -201,7 +197,7 @@ public class BroadcastSettingsWidget : Widget {
 
                     Plugin.Config.ChatCommandSenderWhitelist.AddUnique(_characterName.Trim());
                     _characterName = string.Empty;
-                    Plugin.IpcProvider.SyncConfiguration();
+                    Plugin.ConfigSync.Save();
                 }
 
                 ImGui.Spacing();
@@ -225,7 +221,7 @@ public class BroadcastSettingsWidget : Widget {
                             if (ImUi.IconButton(FontAwesomeIcon.Trash, "##RemoveSender", Language.CtrlGuardProceedInstructionTooltip)) {
                                 if (ImGui.GetIO().KeyCtrl) {
                                     Plugin.Config.ChatCommandSenderWhitelist.Remove(senderName);
-                                    Plugin.IpcProvider.SyncConfiguration();
+                                    Plugin.ConfigSync.Save();
                                 }
                             }
                         }
@@ -264,8 +260,7 @@ public class BroadcastSettingsWidget : Widget {
                         } else {
                             ignoredKeys.Add(key.Vk);
                         }
-                        Plugin.Config.Save();
-                        Plugin.IpcProvider.SyncConfiguration();
+                        Plugin.ConfigSync.Save();
                     }
                 }
             }
@@ -302,8 +297,7 @@ public class BroadcastSettingsWidget : Widget {
         ImGui.Spacing();
         if (ImGui.Button("Clear All##KbClearAll")) {
             ignoredKeys.Clear();
-            Plugin.Config.Save();
-            Plugin.IpcProvider.SyncConfiguration();
+            Plugin.ConfigSync.Save();
         }
         ImGui.SameLine();
         if (ImGui.Button("Close##KbClose")) ImGui.CloseCurrentPopup();

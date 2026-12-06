@@ -117,8 +117,7 @@ public partial class FormationWidget {
                     y = origY;
                     pt.Angle = FormationMath.NormalizeDegrees(pt.Angle + ImGui.GetIO().MouseDelta.X);
                     if (ImGui.IsMouseReleased(ImGuiMouseButton.Left)) {
-                        Plugin.Config.Save();
-                        Plugin.IpcProvider.SyncConfiguration();
+                        Plugin.ConfigSync.Save();
                     }
                 } else {
                     if (keyCtrl) {
@@ -133,8 +132,7 @@ public partial class FormationWidget {
                     pt.Offset = new Vector2((float)x, (float)y).PlotToOffset();
 
                     if (ImGui.IsMouseReleased(ImGuiMouseButton.Left)) {
-                        Plugin.Config.Save();
-                        Plugin.IpcProvider.SyncConfiguration();
+                        Plugin.ConfigSync.Save();
                     }
                 }
             }
@@ -148,8 +146,7 @@ public partial class FormationWidget {
                 Offset = new Vector2((float)mp.X, (float)mp.Y).PlotToOffset(),
             });
             _selPoint = formation.Points.Count - 1;
-            Plugin.Config.Save();
-            Plugin.IpcProvider.SyncConfiguration();
+            Plugin.ConfigSync.Save();
         }
 
         if (!anyDragged && ImPlot.IsPlotHovered() &&
@@ -432,7 +429,6 @@ public partial class FormationWidget {
         }
 
         _selPoint = -1;
-        Plugin.Config.Save();
-        Plugin.IpcProvider.SyncConfiguration();
+        Plugin.ConfigSync.Save();
     }
 }

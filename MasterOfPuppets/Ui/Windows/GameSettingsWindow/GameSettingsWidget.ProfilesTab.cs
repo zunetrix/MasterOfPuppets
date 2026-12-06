@@ -171,8 +171,7 @@ public partial class GameSettingsWidget {
                                     if (_selectedProfileIdx == from) _selectedProfileIdx = i;
                                     else if (_selectedProfileIdx > from && _selectedProfileIdx <= i) _selectedProfileIdx--;
                                     else if (_selectedProfileIdx < from && _selectedProfileIdx >= i) _selectedProfileIdx++;
-                                    Plugin.Config.Save();
-                                    Plugin.IpcProvider.SyncConfiguration();
+                                    Plugin.ConfigSync.Save();
                                 }
                             }
                         }
@@ -191,8 +190,7 @@ public partial class GameSettingsWidget {
                 else if (_renamingProfileIdx > i) _renamingProfileIdx--;
                 if (_selectedProfileIdx == i) _selectedProfileIdx = -1;
                 else if (_selectedProfileIdx > i) _selectedProfileIdx--;
-                Plugin.Config.Save();
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
                 ImGui.PopID();
                 break;
             }
@@ -210,8 +208,7 @@ public partial class GameSettingsWidget {
                 var updated = GameSettingsManager.CreateProfile(profile.Name,
                     Plugin.Config.GameSettingsProfileKeys);
                 Plugin.Config.GameSettingsProfiles[i] = updated;
-                Plugin.Config.Save();
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
                 DalamudApi.ShowNotification("Game Settings Profile Updated",
                     NotificationType.Info, 5000);
             }
@@ -260,8 +257,7 @@ public partial class GameSettingsWidget {
                     Plugin.Config.GameSettingsProfileKeys);
                 profiles.Add(profile);
                 _newProfileName = string.Empty;
-                Plugin.Config.Save();
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
                 ImGui.CloseCurrentPopup();
             }
 

@@ -67,7 +67,7 @@ public class MacroBatchEditorWindow : ThemedWindow {
                 }
 
                 _affectedMacrosActions = Plugin.MacroManager.ReplaceInSelectedMacrosActions(_findActionInput, _replaceActionInput, _ignoreCaseAction);
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
             }
 
             ImGui.Spacing();
@@ -100,7 +100,7 @@ public class MacroBatchEditorWindow : ThemedWindow {
                 }
 
                 _affectedMacrosTags = Plugin.MacroManager.ReplaceInSelectedMacrosTags(_findTagInput, _replaceTagInput, _ignoreCaseTag);
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
             }
 
             ImGui.Spacing();
@@ -126,7 +126,7 @@ public class MacroBatchEditorWindow : ThemedWindow {
                 }
 
                 _affectedMacrosTagRemove = Plugin.MacroManager.RemoveTagFromSelectedMacros(_removeTagInput, _ignoreCaseTagRemove);
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
             }
 
             ImGui.Spacing();

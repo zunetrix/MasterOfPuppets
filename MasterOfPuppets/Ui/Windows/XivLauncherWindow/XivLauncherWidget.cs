@@ -116,8 +116,7 @@ public partial class XivLauncherWidget : Widget {
                         if (!File.Exists(selectedPaths[0])) return;
 
                         Plugin.Config.XivLauncherPath = selectedPaths[0];
-                        Plugin.Config.Save();
-                        Plugin.IpcProvider.SyncConfiguration();
+                        Plugin.ConfigSync.Save();
                     }
                 );
             }
@@ -125,8 +124,7 @@ public partial class XivLauncherWidget : Widget {
             ImGui.SameLine();
             if (ImUi.IconButton(FontAwesomeIcon.Undo, "##ReseXivLaunchFolderBtn", "Reset to Default")) {
                 Plugin.Config.XivLauncherPath = XivLauncherManager.GetDefaultLauncherPath();
-                Plugin.Config.Save();
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
             }
 
             ImGui.SameLine();
@@ -141,13 +139,11 @@ public partial class XivLauncherWidget : Widget {
                 Plugin.Config.XivLaunchDelaySeconds = Math.Clamp(delaySeconds, 0, 120);
             }
             if (ImGui.IsItemDeactivatedAfterEdit()) {
-                Plugin.Config.Save();
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
             }
             if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) {
                 Plugin.Config.XivLaunchDelaySeconds = 20;
-                Plugin.Config.Save();
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
             }
             ImUi.ToolTip("Right-click to reset");
         }

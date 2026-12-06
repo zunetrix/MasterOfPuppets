@@ -27,7 +27,7 @@ public class MultiboxSettingsWidget : Widget {
             var multiboxEnabled = Plugin.Config.MultiboxEnabled;
             if (ImGui.Checkbox("Enable Multibox (Remove client mutex on startup)", ref multiboxEnabled)) {
                 Plugin.Config.MultiboxEnabled = multiboxEnabled;
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
                 MultiboxManager.RemoveMutexes();
             }
             ImUi.HelpMarker("Removes the FFXIV mutex to allow opening more than 2 game instances");
@@ -113,14 +113,14 @@ public class MultiboxSettingsWidget : Widget {
             var showCharacterNameInTitle = Plugin.Config.ShowCharacterNameInWindowTitle;
             if (ImGui.Checkbox("Show Character Name In Title Bar", ref showCharacterNameInTitle)) {
                 Plugin.Config.ShowCharacterNameInWindowTitle = showCharacterNameInTitle;
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
                 Plugin.IpcProvider.SetWindowTitle(showCharacterNameInTitle);
             }
 
             bool enabled = Plugin.Config.AllowFreeGameWindowResize;
             if (ImGui.Checkbox("Allow Free Window Resize", ref enabled)) {
                 Plugin.Config.AllowFreeGameWindowResize = !Plugin.Config.AllowFreeGameWindowResize;
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
                 Plugin.IpcProvider.SetWindowResize(enabled);
             }
         }
@@ -132,8 +132,7 @@ public class MultiboxSettingsWidget : Widget {
             var acceptParty = Plugin.Config.AutoAcceptPartyInvite;
             if (ImGui.Checkbox("Auto-accept party invites", ref acceptParty)) {
                 Plugin.Config.AutoAcceptPartyInvite = acceptParty;
-                Plugin.Config.Save();
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
             }
             ImUi.HelpMarker("When enabled, dialogs for party invites are automatically confirmed. Per-character toggle available in Characters window.");
             ImGui.SameLine();
@@ -144,8 +143,7 @@ public class MultiboxSettingsWidget : Widget {
                 var onlyFromCharacters = Plugin.Config.AutoAcceptPartyInviteOnlyFromCharacters;
                 if (ImGui.Checkbox("Only from characters list##AutoAcceptPartyInviteOnlyFromCharacters", ref onlyFromCharacters)) {
                     Plugin.Config.AutoAcceptPartyInviteOnlyFromCharacters = onlyFromCharacters;
-                    Plugin.Config.Save();
-                    Plugin.IpcProvider.SyncConfiguration();
+                    Plugin.ConfigSync.Save();
                 }
                 ImUi.HelpMarker("When enabled, party invites are accepted only if the inviter matches a character in the Characters window.");
             }
@@ -154,8 +152,7 @@ public class MultiboxSettingsWidget : Widget {
             var acceptTeleport = Plugin.Config.AutoAcceptTeleport;
             if (ImGui.Checkbox("Auto-accept teleport requests", ref acceptTeleport)) {
                 Plugin.Config.AutoAcceptTeleport = acceptTeleport;
-                Plugin.Config.Save();
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
             }
             ImUi.HelpMarker("When enabled, dialogs for teleport requests are automatically confirmed. Per-character toggle available in Characters window.");
             ImGui.SameLine();
@@ -176,7 +173,7 @@ public class MultiboxSettingsWidget : Widget {
                 var preventClose = Plugin.Config.PreventClientCloseOnError;
                 if (ImGui.Checkbox("Prevent client close on connection error", ref preventClose)) {
                     Plugin.Config.PreventClientCloseOnError = preventClose;
-                    Plugin.IpcProvider.SyncConfiguration();
+                    Plugin.ConfigSync.Save();
                 }
                 ImUi.HelpMarker("On a lobby/connection error the client returns to the title screen instead of closing.");
 
@@ -184,7 +181,7 @@ public class MultiboxSettingsWidget : Widget {
                     var autoRelogin = Plugin.Config.AutoReloginOnDisconnect;
                     if (ImGui.Checkbox("Auto-login after lobby connection error", ref autoRelogin)) {
                         Plugin.Config.AutoReloginOnDisconnect = autoRelogin;
-                        Plugin.IpcProvider.SyncConfiguration();
+                        Plugin.ConfigSync.Save();
                     }
                     ImUi.HelpMarker("After an intercepted lobby/connection error, runs the auto-login (characters with auto-login enabled).");
                 }
@@ -193,7 +190,7 @@ public class MultiboxSettingsWidget : Widget {
             var autoReloginGame = Plugin.Config.AutoReloginOnGameDisconnect;
             if (ImGui.Checkbox("Auto-login after in-game disconnect", ref autoReloginGame)) {
                 Plugin.Config.AutoReloginOnGameDisconnect = autoReloginGame;
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
             }
             ImUi.HelpMarker("When the connection drops while in game (e.g. error 90002), runs the auto-login.");
 
@@ -220,7 +217,7 @@ public class MultiboxSettingsWidget : Widget {
         if (ImGui.InputInt(label, ref value))
             setter(Math.Clamp(value, min, max));
         if (ImGui.IsItemDeactivatedAfterEdit())
-            Plugin.IpcProvider.SyncConfiguration();
+            Plugin.ConfigSync.Save();
         ImUi.HelpMarker(help);
     }
 
@@ -295,8 +292,7 @@ public class MultiboxSettingsWidget : Widget {
 
     private static void SaveVfxList(Plugin Plugin) {
         Plugin.GameVfxManager.RefreshBlockList();
-        Plugin.Config.Save();
-        Plugin.IpcProvider.SyncConfiguration();
+        Plugin.ConfigSync.Save();
     }
 
     private void DrawPreferredMountGroup(Plugin Plugin) {
@@ -317,8 +313,7 @@ public class MultiboxSettingsWidget : Widget {
                             bool isSelected = Plugin.Config.PreferredMultiRiderMountId == multiRiderMount.ActionId;
                             if (ImGui.Selectable(multiRiderMount.ActionName, isSelected)) {
                                 Plugin.Config.PreferredMultiRiderMountId = multiRiderMount.ActionId;
-                                Plugin.Config.Save();
-                                Plugin.IpcProvider.SyncConfiguration();
+                                Plugin.ConfigSync.Save();
                             }
                             if (isSelected) {
                                 ImGui.SetItemDefaultFocus();
@@ -332,8 +327,7 @@ public class MultiboxSettingsWidget : Widget {
             ImGui.SameLine();
             if (ImUi.IconButton(FontAwesomeIcon.Undo, "##ResetMountId", "Reset")) {
                 Plugin.Config.PreferredMultiRiderMountId = 0;
-                Plugin.Config.Save();
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
             }
         }
     }

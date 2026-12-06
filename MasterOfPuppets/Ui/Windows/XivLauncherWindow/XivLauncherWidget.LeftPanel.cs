@@ -54,8 +54,7 @@ public partial class XivLauncherWidget {
                     Enabled = true,
                 });
                 _selEntry = config.XivLaunchEntries.Count - 1;
-                Plugin.Config.Save();
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
             }
 
             ImGui.SameLine();
@@ -149,8 +148,7 @@ public partial class XivLauncherWidget {
                 config.XivLaunchEntries.RemoveAt(i);
                 if (_selEntry == i) _selEntry = -1;
                 else if (_selEntry > i) _selEntry--;
-                Plugin.Config.Save();
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
                 ImGui.PopID();
                 break;
             }
@@ -173,8 +171,7 @@ public partial class XivLauncherWidget {
             if (_selEntry == moveFrom) _selEntry = moveTo;
             else if (_selEntry > moveFrom && _selEntry <= moveTo) _selEntry--;
             else if (_selEntry < moveFrom && _selEntry >= moveTo) _selEntry++;
-            Plugin.Config.Save();
-            Plugin.IpcProvider.SyncConfiguration();
+            Plugin.ConfigSync.Save();
         }
 
         ImGui.EndTable();

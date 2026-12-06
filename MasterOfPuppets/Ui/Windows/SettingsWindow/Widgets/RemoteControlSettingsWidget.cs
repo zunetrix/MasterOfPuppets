@@ -174,7 +174,7 @@ public class RemoteControlSettingsWidget : Widget {
                 if (ImGui.InputText("##ClientUrl", ref clientUrl, 512))
                     cfg.RemoteControlClientUrl = clientUrl;
                 if (ImGui.IsItemDeactivatedAfterEdit()) {
-                    Plugin.IpcProvider.SyncConfiguration();
+                    Plugin.ConfigSync.Save();
                     if (cfg.RemoteControlClientEnabled)
                         Plugin.RefreshRemoteControlClient();
                 }
@@ -187,7 +187,7 @@ public class RemoteControlSettingsWidget : Widget {
                     ImGuiInputTextFlags.Password);
                 if (tokenChanged) cfg.RemoteControlClientToken = clientToken;
                 if (ImGui.IsItemDeactivatedAfterEdit()) {
-                    Plugin.IpcProvider.SyncConfiguration();
+                    Plugin.ConfigSync.Save();
 
                     if (cfg.RemoteControlClientEnabled)
                         Plugin.RefreshRemoteControlClient();

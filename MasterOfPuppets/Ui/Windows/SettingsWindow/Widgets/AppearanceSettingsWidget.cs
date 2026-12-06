@@ -7,7 +7,7 @@ public class AppearanceSettingsWidget : Widget {
     private readonly ThemeEditor _themeEditor;
 
     internal AppearanceSettingsWidget(Plugin plugin) {
-        _themeEditor = new ThemeEditor(plugin.Config, plugin.IpcProvider.SyncConfiguration);
+        _themeEditor = new ThemeEditor(plugin.Config, plugin.ConfigSync.Save);
     }
 
     public override void Draw() {

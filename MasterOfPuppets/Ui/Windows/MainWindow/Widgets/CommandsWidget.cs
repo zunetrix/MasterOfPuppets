@@ -17,8 +17,7 @@ public sealed class CommandsWidget : Widget {
         _collapse = new CmdGrid.CollapseState(
             () => Plugin.Config.CollapsedCommandSections ??= new(),
             () => {
-                Plugin.Config.Save();
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
             });
     }
 

@@ -70,22 +70,19 @@ public partial class FormationWidget {
                         var importMode = Plugin.Config.FormationImportMode;
                         if (ImUi.EnumCombo("##FormationImportMode", ref importMode)) {
                             Plugin.Config.FormationImportMode = importMode;
-                            Plugin.Config.Save();
-                            Plugin.IpcProvider.SyncConfiguration();
+                            Plugin.ConfigSync.Save();
                         }
 
                         var includeCharacters = Plugin.Config.IncludeBardToolboxCharactersOnFormationImport;
                         if (ImGui.Checkbox("Import characters", ref includeCharacters)) {
                             Plugin.Config.IncludeBardToolboxCharactersOnFormationImport = includeCharacters;
-                            Plugin.Config.Save();
-                            Plugin.IpcProvider.SyncConfiguration();
+                            Plugin.ConfigSync.Save();
                         }
 
                         var backupBeforeImport = Plugin.Config.BackupBeforeFormationImport;
                         if (ImGui.Checkbox("Backup first", ref backupBeforeImport)) {
                             Plugin.Config.BackupBeforeFormationImport = backupBeforeImport;
-                            Plugin.Config.Save();
-                            Plugin.IpcProvider.SyncConfiguration();
+                            Plugin.ConfigSync.Save();
                         }
 
                         if (ImGui.Button("Import File")) {
@@ -208,8 +205,7 @@ public partial class FormationWidget {
                                 var clone = f.Clone();
                                 clone.Name = MakeUniqueName(clone.Name);
                                 Plugin.Config.Formations.Insert(i + 1, clone);
-                                Plugin.Config.Save();
-                                Plugin.IpcProvider.SyncConfiguration();
+                                Plugin.ConfigSync.Save();
                             }
                             ImGui.EndPopup();
                         }
@@ -229,8 +225,7 @@ public partial class FormationWidget {
                 if (_renamingIdx == i) _renamingIdx = -1;
                 else if (_renamingIdx > i) _renamingIdx--;
                 _selPoint = -1;
-                Plugin.Config.Save();
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
                 ImGui.PopID();
                 break;
             }
@@ -289,8 +284,7 @@ public partial class FormationWidget {
             else if (_selFormation > moveFrom && _selFormation <= moveTo) _selFormation--;
             else if (_selFormation < moveFrom && _selFormation >= moveTo) _selFormation++;
 
-            Plugin.Config.Save();
-            Plugin.IpcProvider.SyncConfiguration();
+            Plugin.ConfigSync.Save();
         }
 
         ImGui.EndTable();
@@ -306,8 +300,7 @@ public partial class FormationWidget {
         formation.Name = FormationShareCode.GetUniqueName(formation.Name, Plugin.Config.Formations);
         Plugin.Config.Formations.Add(formation);
         _selFormation = Plugin.Config.Formations.Count - 1;
-        Plugin.Config.Save();
-        Plugin.IpcProvider.SyncConfiguration();
+        Plugin.ConfigSync.Save();
         DalamudApi.ShowNotification($"Imported formation \"{formation.Name}\"", NotificationType.Success, 5000);
     }
 
@@ -318,8 +311,7 @@ public partial class FormationWidget {
             Plugin.Config.Formations[i].Name = trimmed;
         _renamingIdx = -1;
 
-        Plugin.Config.Save();
-        Plugin.IpcProvider.SyncConfiguration();
+        Plugin.ConfigSync.Save();
     }
 
     private string MakeUniqueName(string baseName) {

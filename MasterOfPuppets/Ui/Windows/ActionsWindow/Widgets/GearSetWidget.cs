@@ -165,7 +165,7 @@ public unsafe partial class GearSetWidget : Widget {
         var showItemColumns = Plugin.Config.ShowGearsetItemColumns;
         if (ImGui.Checkbox("Show Gearset Items", ref showItemColumns)) {
             Plugin.Config.ShowGearsetItemColumns = showItemColumns;
-            Plugin.IpcProvider.SyncConfiguration();
+            Plugin.ConfigSync.Save();
         }
         ImUi.ToolTip("Toggle display of equipment item columns.\nDisable to compact the table, showing only gearset name and action buttons.");
 

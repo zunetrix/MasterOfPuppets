@@ -20,8 +20,7 @@ public partial class WindowLayoutWidget {
                 var slot = new WindowLayoutSlot { X = 0, Y = 0, Width = 960, Height = 540 };
                 layout.Slots.Add(slot);
                 _selSlot = layout.Slots.Count - 1;
-                Plugin.Config.Save();
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
             }
 
             ImGui.SameLine();
@@ -204,8 +203,7 @@ public partial class WindowLayoutWidget {
             }
 
             if (ImGui.IsItemDeactivatedAfterEdit() || (ImGui.IsItemDeactivated() && ImGui.GetMouseDragDelta(ImGuiMouseButton.Left, 0f).LengthSquared() > 0)) {
-                Plugin.Config.Save();
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
             }
             ImGui.PopID();
 
@@ -232,8 +230,7 @@ public partial class WindowLayoutWidget {
             }
 
             if (ImGui.IsItemDeactivatedAfterEdit() || (ImGui.IsItemDeactivated() && ImGui.GetMouseDragDelta(ImGuiMouseButton.Left, 0f).LengthSquared() > 0)) {
-                Plugin.Config.Save();
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
             }
             ImGui.PopID();
         }
@@ -455,8 +452,7 @@ public partial class WindowLayoutWidget {
         }
 
         _selSlot = -1;
-        Plugin.Config.Save();
-        Plugin.IpcProvider.SyncConfiguration();
+        Plugin.ConfigSync.Save();
     }
 
     private static void GetSystemMetrics_TryGetScreenWorkArea(out WindowsApi.RECT workArea) {

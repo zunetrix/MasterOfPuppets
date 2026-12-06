@@ -139,7 +139,6 @@ public partial class FormationWidget : Widget {
         _selPoint = -1;
         _newFmName = string.Empty;
 
-        Plugin.Config.Save();
-        Plugin.IpcProvider.SyncConfiguration();
+        Plugin.ConfigSync.Save();
     }
 }

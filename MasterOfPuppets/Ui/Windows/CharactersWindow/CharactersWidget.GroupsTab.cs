@@ -85,8 +85,7 @@ public partial class CharactersWidget {
                             groups.Add(new CidGroup { Name = _newGroupName.Trim(), Cids = new() });
                             _selectedCidGroupIndex = groups.Count - 1;
                             _newGroupName = string.Empty;
-                            Plugin.Config.Save();
-                            Plugin.IpcProvider.SyncConfiguration();
+                            Plugin.ConfigSync.Save();
                             ImGui.CloseCurrentPopup();
                         }
                         ImGui.EndPopup();
@@ -185,8 +184,7 @@ public partial class CharactersWidget {
                             if (ImGui.MenuItem("Clone")) {
                                 var clone = new CidGroup { Name = MakeUniqueGroupName(g.Name), Cids = new(g.Cids) };
                                 groups.Insert(i + 1, clone);
-                                Plugin.Config.Save();
-                                Plugin.IpcProvider.SyncConfiguration();
+                                Plugin.ConfigSync.Save();
                             }
                             ImGui.EndPopup();
                         }
@@ -221,8 +219,7 @@ public partial class CharactersWidget {
             if (_selectedCidGroupIndex == moveFrom) _selectedCidGroupIndex = moveTo;
             else if (_selectedCidGroupIndex > moveFrom && _selectedCidGroupIndex <= moveTo) _selectedCidGroupIndex--;
             else if (_selectedCidGroupIndex < moveFrom && _selectedCidGroupIndex >= moveTo) _selectedCidGroupIndex++;
-            Plugin.Config.Save();
-            Plugin.IpcProvider.SyncConfiguration();
+            Plugin.ConfigSync.Save();
         }
 
         ImGui.EndTable();
@@ -250,8 +247,7 @@ public partial class CharactersWidget {
                 var index = charNames.IndexOf(picked);
                 if (index >= 0) {
                     cidGroup.Cids.Add(availableCharacters[index].Cid);
-                    Plugin.Config.Save();
-                    Plugin.IpcProvider.SyncConfiguration();
+                    Plugin.ConfigSync.Save();
                 }
             }
         }
@@ -316,8 +312,7 @@ public partial class CharactersWidget {
                                 var cid = cidGroup.Cids[from];
                                 cidGroup.Cids.RemoveAt(from);
                                 cidGroup.Cids.Insert(i, cid);
-                                Plugin.Config.Save();
-                                Plugin.IpcProvider.SyncConfiguration();
+                                Plugin.ConfigSync.Save();
                             }
                         }
                     }
@@ -338,8 +333,7 @@ public partial class CharactersWidget {
         // deferred delete to avoid modifying list mid-loop
         if (deleteIndex >= 0) {
             cidGroup.Cids.RemoveAt(deleteIndex);
-            Plugin.Config.Save();
-            Plugin.IpcProvider.SyncConfiguration();
+            Plugin.ConfigSync.Save();
         }
     }
 
@@ -383,8 +377,7 @@ public partial class CharactersWidget {
         if (_groupRenamingIdx == i) _groupRenamingIdx = -1;
         else if (_groupRenamingIdx > i) _groupRenamingIdx--;
 
-        Plugin.Config.Save();
-        Plugin.IpcProvider.SyncConfiguration();
+        Plugin.ConfigSync.Save();
     }
 
     private string MakeUniqueGroupName(string baseName) {
@@ -418,8 +411,7 @@ public partial class CharactersWidget {
         RenameFromationsGroupIds(oldName, newName);
         RenameWindowsLayoutGroupIds(oldName, newName);
 
-        Plugin.Config.Save();
-        Plugin.IpcProvider.SyncConfiguration();
+        Plugin.ConfigSync.Save();
     }
 
     public void RenameFromationsGroupIds(string oldName, string newName) {

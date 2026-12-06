@@ -24,7 +24,7 @@ public class InterfaceSettingsWidget : Widget {
 
             if (ImUi.ButtonStyled("Reset to Default Order##ResetMainMenu", ImUiTone.Default)) {
                 Plugin.Config.ResetMainMenuItems();
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
             }
 
             ImGui.Spacing();
@@ -88,7 +88,7 @@ public class InterfaceSettingsWidget : Widget {
                                     int originalIndex = *(int*)dragDropPayload.Data;
                                     if (originalIndex != i && originalIndex >= 0 && originalIndex < items.Count) {
                                         Plugin.Config.MoveMainMenuItemToIndex(originalIndex, i);
-                                        Plugin.IpcProvider.SyncConfiguration();
+                                        Plugin.ConfigSync.Save();
                                     }
                                 }
                             }
@@ -101,8 +101,7 @@ public class InterfaceSettingsWidget : Widget {
                     bool enabled = item.Enabled;
                     if (ImGui.Checkbox($"##Show_{item.Id}", ref enabled)) {
                         item.Enabled = enabled;
-                        Plugin.Config.Save();
-                        Plugin.IpcProvider.SyncConfiguration();
+                        Plugin.ConfigSync.Save();
                     }
                 }
             }
@@ -115,26 +114,26 @@ public class InterfaceSettingsWidget : Widget {
             var allowCloseWithEscape = Plugin.Config.AllowCloseWithEscape;
             if (ImGui.Checkbox(Language.SettingsWindowAllowCloseWithEscape, ref allowCloseWithEscape)) {
                 Plugin.Config.AllowCloseWithEscape = allowCloseWithEscape;
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
                 Plugin.Windows.Get<MainWindow>().UpdateWindowConfig();
             }
 
             // var allowMovement = Plugin.Config.AllowMovement;
             // if (ImGui.Checkbox("Allow Window Movement", ref allowMovement)) {
             //     Plugin.Config.AllowMovement = allowMovement;
-            //     Plugin.IpcProvider.SyncConfiguration();
+            //     Plugin.ConfigSync.Save();
             // }
 
             // var allowResize = Plugin.Config.AllowResize;
             // if (ImGui.Checkbox("Allow Window Resize", ref allowResize)) {
             //     Plugin.Config.AllowResize = allowResize;
-            //     Plugin.IpcProvider.SyncConfiguration();
+            //     Plugin.ConfigSync.Save();
             // }
 
             var showSettingsButton = Plugin.Config.ShowSettingsButton;
             if (ImGui.Checkbox("Show Settings Title Bar Button", ref showSettingsButton)) {
                 Plugin.Config.ShowSettingsButton = showSettingsButton;
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
                 Plugin.Windows.Get<MainWindow>().UpdateWindowConfig();
             }
         }

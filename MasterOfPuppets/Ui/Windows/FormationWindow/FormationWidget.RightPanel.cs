@@ -24,28 +24,24 @@ public partial class FormationWidget {
             // ImGui.SetNextItemWidth(-1);
             if (ImGui.DragFloat("##FormationPrecisionInput", ref precision, 0.01f, 0.01f, 5f, "%.2f")) {
                 Plugin.Config.FormationMovePrecision = precision;
-                Plugin.Config.Save();
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
             }
             if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) {
                 Plugin.Config.FormationMovePrecision = 0.1f;
-                Plugin.Config.Save();
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
             }
             ImUi.ToolTip("Drag to change, right-click to reset");
 
             ImGui.SameLine();
             if (ImUi.IconButton(FontAwesomeIcon.ArrowCircleLeft, "##ShiftAssignedPointsBackward", "Shift Assigned Characters/Groups Backward")) {
                 formation.ShiftAssignments(forward: false);
-                Plugin.Config.Save();
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
             }
 
             ImGui.SameLine();
             if (ImUi.IconButton(FontAwesomeIcon.ArrowCircleRight, "##ShiftAssignedPointsForward", "Shift Assigned Characters/Groups Forward")) {
                 formation.ShiftAssignments(forward: true);
-                Plugin.Config.Save();
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
             }
         }
 
@@ -107,8 +103,7 @@ public partial class FormationWidget {
                                             formation.Points.RemoveAt(from);
                                             formation.Points.Insert(i, pt);
                                             if (_selPoint == from) _selPoint = i;
-                                            Plugin.Config.Save();
-                                            Plugin.IpcProvider.SyncConfiguration();
+                                            Plugin.ConfigSync.Save();
                                         }
                                     }
                                 }
@@ -127,13 +122,11 @@ public partial class FormationWidget {
                             _selPoint = i;
                         }
                         if (ImGui.IsItemDeactivatedAfterEdit()) {
-                            Plugin.Config.Save();
-                            Plugin.IpcProvider.SyncConfiguration();
+                            Plugin.ConfigSync.Save();
                         }
                         if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) {
                             p.Offset.X = 0;
-                            Plugin.Config.Save();
-                            Plugin.IpcProvider.SyncConfiguration();
+                            Plugin.ConfigSync.Save();
                         }
 
                         // Column 2: saved formation Z
@@ -144,13 +137,11 @@ public partial class FormationWidget {
                             _selPoint = i;
                         }
                         if (ImGui.IsItemDeactivatedAfterEdit()) {
-                            Plugin.Config.Save();
-                            Plugin.IpcProvider.SyncConfiguration();
+                            Plugin.ConfigSync.Save();
                         }
                         if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) {
                             p.Offset.Z = 0;
-                            Plugin.Config.Save();
-                            Plugin.IpcProvider.SyncConfiguration();
+                            Plugin.ConfigSync.Save();
                         }
 
                         // Column 3: A°
@@ -161,13 +152,11 @@ public partial class FormationWidget {
                             _selPoint = i;
                         }
                         if (ImGui.IsItemDeactivatedAfterEdit()) {
-                            Plugin.Config.Save();
-                            Plugin.IpcProvider.SyncConfiguration();
+                            Plugin.ConfigSync.Save();
                         }
                         if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) {
                             p.Angle = 0;
-                            Plugin.Config.Save();
-                            Plugin.IpcProvider.SyncConfiguration();
+                            Plugin.ConfigSync.Save();
                         }
 
                         // Column 4: options
@@ -186,8 +175,7 @@ public partial class FormationWidget {
                         formation.Points.RemoveAt(delIdx);
                         _selPoint = formation.Points.Count > 0
                             ? Math.Clamp(_selPoint, 0, formation.Points.Count - 1) : -1;
-                        Plugin.Config.Save();
-                        Plugin.IpcProvider.SyncConfiguration();
+                        Plugin.ConfigSync.Save();
                     }
                 }
             }
@@ -195,8 +183,7 @@ public partial class FormationWidget {
             if (ImUi.ButtonStyled("Clear All##ficlear", ImUiTone.Danger, new Vector2(-1, 0)) && ImGui.GetIO().KeyCtrl) {
                 formation.Points.Clear();
                 _selPoint = -1;
-                Plugin.Config.Save();
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
             }
             if (ImGui.IsItemHovered()) ImGui.SetTooltip("Ctrl+Click to clear all points");
         }
@@ -222,8 +209,7 @@ public partial class FormationWidget {
                         var found = Plugin.Config.Characters.FirstOrDefault(c => c.Name == _charSelected);
                         if (found != null) {
                             pt2.Cids.Add(found.Cid);
-                            Plugin.Config.Save();
-                            Plugin.IpcProvider.SyncConfiguration();
+                            Plugin.ConfigSync.Save();
                         }
                         _charSelected = string.Empty;
                     }
@@ -253,8 +239,7 @@ public partial class FormationWidget {
                 }
                 if (delIdx >= 0) {
                     pt2.Cids.RemoveAt(delIdx);
-                    Plugin.Config.Save();
-                    Plugin.IpcProvider.SyncConfiguration();
+                    Plugin.ConfigSync.Save();
                 }
             }
         }
@@ -282,8 +267,7 @@ public partial class FormationWidget {
                     if (ImUi.SearchCombo("##figrpcombo", availGroups, ref _groupSelected)) {
                         if (!string.IsNullOrEmpty(_groupSelected)) {
                             pt2.GroupIds.Add(_groupSelected);
-                            Plugin.Config.Save();
-                            Plugin.IpcProvider.SyncConfiguration();
+                            Plugin.ConfigSync.Save();
                         }
                         _groupSelected = string.Empty;
                     }
@@ -318,8 +302,7 @@ public partial class FormationWidget {
                 }
                 if (delIdx >= 0) {
                     pt2.GroupIds.RemoveAt(delIdx);
-                    Plugin.Config.Save();
-                    Plugin.IpcProvider.SyncConfiguration();
+                    Plugin.ConfigSync.Save();
                 }
             }
         }

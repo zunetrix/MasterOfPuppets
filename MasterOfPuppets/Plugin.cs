@@ -28,6 +28,7 @@ public sealed class Plugin : IAsyncDalamudPlugin {
     internal FileDialogService FileDialogService { get; private set; }
     internal PluginCommandManager PluginCommandManager { get; private set; }
     internal IpcProvider IpcProvider { get; private set; }
+    internal ConfigSync ConfigSync { get; private set; }
     internal ChatWatcher ChatWatcher { get; private set; }
     // internal ChatLogMessageWatcher ChatLogMessageWatcher { get; }
     internal ItemMover ItemMover { get; private set; }
@@ -152,6 +153,7 @@ public sealed class Plugin : IAsyncDalamudPlugin {
         RegisterWindows();
 
         IpcProvider = Resolve<IpcProvider>();
+        ConfigSync = Resolve<ConfigSync>();
         ChatWatcher = Resolve<ChatWatcher>();
         ItemMover = Resolve<ItemMover>();
         MacroManager = Resolve<MacroManager>();
@@ -253,21 +255,6 @@ public sealed class Plugin : IAsyncDalamudPlugin {
         }
     }
 
-    internal void ReloadConfigFromDisk() {
-        try {
-            var configFile = DalamudApi.PluginInterface.ConfigFile;
-            if (configFile.Exists) {
-                var json = JsonFile.ReadAllTextShared(configFile.FullName);
-                Config.UpdateFromJson(json);
-                IpcProvider.SyncConfiguration();
-                DalamudApi.ShowNotification("Configuration reloaded from disk and synced", Dalamud.Interface.ImGuiNotification.NotificationType.Success, 5000);
-            }
-        } catch (Exception ex) {
-            DalamudApi.PluginLog.Error(ex, "Failed to reload configuration from disk");
-            DalamudApi.ShowNotification($"Failed to reload configuration: {ex.Message}", Dalamud.Interface.ImGuiNotification.NotificationType.Error, 5000);
-        }
-    }
-
     public void RefreshRemoteControlServer() {
         RemoteControlServer?.Dispose();
         RemoteControlServer = null;
@@ -362,5 +349,7 @@ public sealed class Plugin : IAsyncDalamudPlugin {
         }
 
         GameSettingsManager.Dispose();
+        // a save still running after the unload would write through a disposed plugin interface
+        Config.FlushSave();
     }
 }

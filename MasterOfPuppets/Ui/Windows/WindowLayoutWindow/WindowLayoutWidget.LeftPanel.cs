@@ -159,8 +159,7 @@ public partial class WindowLayoutWidget {
                                 var clone = layout.Clone();
                                 clone.Name = MakeUniqueName(clone.Name);
                                 Plugin.Config.WindowLayouts.Insert(i + 1, clone);
-                                Plugin.Config.Save();
-                                Plugin.IpcProvider.SyncConfiguration();
+                                Plugin.ConfigSync.Save();
                             }
                             ImGui.EndPopup();
                         }
@@ -180,8 +179,7 @@ public partial class WindowLayoutWidget {
                 if (_renamingIdx == i) _renamingIdx = -1;
                 else if (_renamingIdx > i) _renamingIdx--;
                 _selSlot = -1;
-                Plugin.Config.Save();
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
                 ImGui.PopID();
                 break;
             }
@@ -211,8 +209,7 @@ public partial class WindowLayoutWidget {
             if (_selLayout == moveFrom) _selLayout = moveTo;
             else if (_selLayout > moveFrom && _selLayout <= moveTo) _selLayout--;
             else if (_selLayout < moveFrom && _selLayout >= moveTo) _selLayout++;
-            Plugin.Config.Save();
-            Plugin.IpcProvider.SyncConfiguration();
+            Plugin.ConfigSync.Save();
         }
 
         ImGui.EndTable();
@@ -224,8 +221,7 @@ public partial class WindowLayoutWidget {
         if (!string.IsNullOrEmpty(trimmed))
             Plugin.Config.WindowLayouts[i].Name = trimmed;
         _renamingIdx = -1;
-        Plugin.Config.Save();
-        Plugin.IpcProvider.SyncConfiguration();
+        Plugin.ConfigSync.Save();
     }
 
     private string MakeUniqueName(string baseName) {

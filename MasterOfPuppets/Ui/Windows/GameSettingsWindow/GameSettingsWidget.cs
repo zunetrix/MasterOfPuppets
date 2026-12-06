@@ -69,7 +69,6 @@ public partial class GameSettingsWidget : Widget {
             Plugin.Config.GameSettingsProfiles[i].Name = trimmed;
         }
         _renamingProfileIdx = -1;
-        Plugin.Config.Save();
-        Plugin.IpcProvider.SyncConfiguration();
+        Plugin.ConfigSync.Save();
     }
 }

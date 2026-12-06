@@ -25,10 +25,12 @@ public class FacewearWidget : Widget {
 
     private IpcProvider IpcProvider { get; }
     private Configuration Config { get; }
+    private ConfigSync ConfigSync { get; }
 
-    internal FacewearWidget(IpcProvider ipcProvider, Configuration config) {
+    internal FacewearWidget(IpcProvider ipcProvider, Configuration config, ConfigSync configSync) {
         IpcProvider = ipcProvider;
         Config = config;
+        ConfigSync = configSync;
     }
 
     public override void OnShow() {
@@ -110,11 +112,11 @@ public class FacewearWidget : Widget {
         ImGui.SetNextItemWidth(70 * ImGuiHelpers.GlobalScale);
         if (ImGui.DragInt("##FacewearIconSize", ref facewearIconSize, 1, 20, 150)) {
             Config.ActionIconSize = Math.Clamp(facewearIconSize, 20, 150);
-            IpcProvider.SyncConfiguration();
+            ConfigSync.Save();
         }
         if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) {
             Config.ActionIconSize = 48;
-            IpcProvider.SyncConfiguration();
+            ConfigSync.Save();
         }
         ImUi.ToolTip("Icon size (drag or double-click to type)");
 

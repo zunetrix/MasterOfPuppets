@@ -44,8 +44,7 @@ public sealed class FormationManager {
                 importMode,
                 includeCharacters);
 
-            Plugin.Config.Save();
-            Plugin.IpcProvider.SyncConfiguration();
+            Plugin.ConfigSync.Save();
             DalamudApi.ShowNotification(
                 $"Imported {result.FormationsImported} formations, {result.PointsImported} points",
                 NotificationType.Success,

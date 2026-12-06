@@ -42,14 +42,14 @@ public class MacroImportExportWindow : ThemedWindow {
                         if (!result) return;
                         if (!Path.Exists(Plugin.Config.MacroExportPath)) return;
                         Plugin.Config.MacroExportPath = selectedPath;
-                        Plugin.IpcProvider.SyncConfiguration();
+                        Plugin.ConfigSync.Save();
                     });
             }
 
             ImGui.SameLine();
             if (ImUi.IconButton(FontAwesomeIcon.Undo, "##ReseExportFolderBtn", "Reset")) {
                 Plugin.Config.MacroExportPath = DalamudApi.PluginInterface.ConfigDirectory.FullName;
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
             }
 
             ImGui.SameLine();
@@ -60,8 +60,7 @@ public class MacroImportExportWindow : ThemedWindow {
             var includeCidOnExport = Plugin.Config.IncludeCidOnExport;
             if (ImGui.Checkbox("Include CIDs##IncludeCidOnExport", ref includeCidOnExport)) {
                 Plugin.Config.IncludeCidOnExport = includeCidOnExport;
-                Plugin.Config.Save();
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
             }
             ImUi.HelpMarker("""
         Include assigned characters cids data in the exported file
@@ -89,8 +88,7 @@ public class MacroImportExportWindow : ThemedWindow {
                         Plugin.MacroManager.ExportMacrosToFile(selectedPath, Plugin.Config.IncludeCidOnExport);
 
                         Plugin.Config.MacroExportPath = Path.GetDirectoryName(selectedPath);
-                        Plugin.Config.Save();
-                        Plugin.IpcProvider.SyncConfiguration();
+                        Plugin.ConfigSync.Save();
                     }, exportFolder);
                     // ImGui.SetNextWindowFocus();
                 }
@@ -121,8 +119,7 @@ public class MacroImportExportWindow : ThemedWindow {
                         Plugin.MacroManager.ExportSelectedMacrosToFile(selectedPath, Plugin.Config.IncludeCidOnExport);
 
                         Plugin.Config.MacroExportPath = Path.GetDirectoryName(selectedPath);
-                        Plugin.Config.Save();
-                        Plugin.IpcProvider.SyncConfiguration();
+                        Plugin.ConfigSync.Save();
                     }, exportFolder);
                 }
             }
@@ -138,8 +135,7 @@ public class MacroImportExportWindow : ThemedWindow {
             var macroImportMode = Plugin.Config.MacroImportMode;
             if (ImUi.EnumCombo("##MacroImportMode", ref macroImportMode)) {
                 Plugin.Config.MacroImportMode = macroImportMode;
-                Plugin.Config.Save();
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
             }
             ImUi.HelpMarker("""
         AppendAll:
@@ -166,8 +162,7 @@ public class MacroImportExportWindow : ThemedWindow {
             var includeCidOnImport = Plugin.Config.IncludeCidOnImport;
             if (ImGui.Checkbox("Use CIDs##IncludeCidOnImport", ref includeCidOnImport)) {
                 Plugin.Config.IncludeCidOnImport = includeCidOnImport;
-                Plugin.Config.Save();
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
             }
             ImUi.HelpMarker("""
         Import macros with assigned characters cids data
@@ -180,8 +175,7 @@ public class MacroImportExportWindow : ThemedWindow {
             var backupBeforeImport = Plugin.Config.BackupBeforeImport;
             if (ImGui.Checkbox("Backup before import", ref backupBeforeImport)) {
                 Plugin.Config.BackupBeforeImport = backupBeforeImport;
-                Plugin.Config.Save();
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
             }
             ImUi.HelpMarker("""
         Auto create a backup file with your current macros before import process

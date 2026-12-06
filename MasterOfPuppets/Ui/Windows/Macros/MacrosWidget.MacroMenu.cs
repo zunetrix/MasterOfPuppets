@@ -22,7 +22,7 @@ public partial class MacrosWidget : Widget {
             if (ImUi.IconButton(FontAwesomeIcon.Trash, "##MacroToolbarDeleteSelected", Language.DeleteSelectedMacrosBtn)) {
                 if (ImGui.GetIO().KeyCtrl) {
                     Plugin.MacroManager.DeleteSelectedMacros();
-                    Plugin.IpcProvider.SyncConfiguration();
+                    Plugin.ConfigSync.Save();
                 }
             }
         }

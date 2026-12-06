@@ -28,23 +28,20 @@ public partial class GameSettingsWidget {
             Plugin.Config.GameSettingsProfileKeys.Clear();
             foreach (var key in GameSettingsManager.DefaultGameSettingsProfileKeys)
                 Plugin.Config.GameSettingsProfileKeys.Add(key);
-            Plugin.Config.Save();
-            Plugin.IpcProvider.SyncConfiguration();
+            Plugin.ConfigSync.Save();
         }
 
         ImGui.SameLine();
         if (ImUi.IconButton(FontAwesomeIcon.Check, "##GscPKAll", "Select All")) {
             foreach (var k in GameSettingsManager.GetAllGameSettingsKeys())
                 Plugin.Config.GameSettingsProfileKeys.Add(k);
-            Plugin.Config.Save();
-            Plugin.IpcProvider.SyncConfiguration();
+            Plugin.ConfigSync.Save();
         }
 
         ImGui.SameLine();
         if (ImUi.IconButton(FontAwesomeIcon.Times, "##GscPKNone", "Select None")) {
             Plugin.Config.GameSettingsProfileKeys.Clear();
-            Plugin.Config.Save();
-            Plugin.IpcProvider.SyncConfiguration();
+            Plugin.ConfigSync.Save();
         }
 
         ImGui.Spacing();
@@ -64,8 +61,7 @@ public partial class GameSettingsWidget {
                 if (ImGui.Checkbox(key, ref enabled)) {
                     if (enabled) Plugin.Config.GameSettingsProfileKeys.Add(key);
                     else Plugin.Config.GameSettingsProfileKeys.Remove(key);
-                    Plugin.Config.Save();
-                    Plugin.IpcProvider.SyncConfiguration();
+                    Plugin.ConfigSync.Save();
                 }
             }
         }

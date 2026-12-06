@@ -18,16 +18,14 @@ public class GeneralSettingsWidget : Widget {
             var syncClients = Plugin.Config.SyncClients;
             if (ImGui.Checkbox(Language.SettingsWindowSyncClients, ref syncClients)) {
                 Plugin.Config.SyncClients = syncClients;
-                Plugin.Config.Save();
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
             }
             ImUi.HelpMarker("Allow actions to be executed in broadcast to all clients");
 
             var saveConfigAfterSync = Plugin.Config.SaveConfigAfterSync;
             if (ImGui.Checkbox(Language.SettingsWindowSaveConfigAfterSync, ref saveConfigAfterSync)) {
                 Plugin.Config.SaveConfigAfterSync = saveConfigAfterSync;
-                Plugin.Config.Save();
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
             }
             ImUi.HelpMarker("Enable for accounts with individual config file");
         }
@@ -39,13 +37,13 @@ public class GeneralSettingsWidget : Widget {
             var openOnStartup = Plugin.Config.OpenOnStartup;
             if (ImGui.Checkbox(Language.SettingsWindowOpenOnStartup, ref openOnStartup)) {
                 Plugin.Config.OpenOnStartup = openOnStartup;
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
             }
 
             var openOnLogin = Plugin.Config.OpenOnLogin;
             if (ImGui.Checkbox(Language.SettingsWindowOpenLogin, ref openOnLogin)) {
                 Plugin.Config.OpenOnLogin = openOnLogin;
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
             }
         }
 

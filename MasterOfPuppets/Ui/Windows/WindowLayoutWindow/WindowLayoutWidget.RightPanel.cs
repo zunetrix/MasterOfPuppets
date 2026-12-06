@@ -78,7 +78,7 @@ public partial class WindowLayoutWidget {
                                             layout.Slots.RemoveAt(from);
                                             layout.Slots.Insert(i, layoutSlot);
                                             if (_selSlot == from) _selSlot = i;
-                                            Plugin.IpcProvider.SyncConfiguration();
+                                            Plugin.ConfigSync.Save();
                                         }
                                     }
                                 }
@@ -94,11 +94,10 @@ public partial class WindowLayoutWidget {
                         }
                         if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) {
                             s.X = 0;
-                            Plugin.Config.Save();
-                            Plugin.IpcProvider.SyncConfiguration();
+                            Plugin.ConfigSync.Save();
                         }
                         if (ImGui.IsItemActivated()) _selSlot = i;
-                        if (ImGui.IsItemDeactivatedAfterEdit()) { Plugin.Config.Save(); Plugin.IpcProvider.SyncConfiguration(); }
+                        if (ImGui.IsItemDeactivatedAfterEdit()) { Plugin.ConfigSync.Save(); }
 
                         // Col 2: Y
                         ImGui.TableNextColumn();
@@ -109,11 +108,10 @@ public partial class WindowLayoutWidget {
                         }
                         if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) {
                             s.Y = 0;
-                            Plugin.Config.Save();
-                            Plugin.IpcProvider.SyncConfiguration();
+                            Plugin.ConfigSync.Save();
                         }
                         if (ImGui.IsItemActivated()) _selSlot = i;
-                        if (ImGui.IsItemDeactivatedAfterEdit()) { Plugin.Config.Save(); Plugin.IpcProvider.SyncConfiguration(); }
+                        if (ImGui.IsItemDeactivatedAfterEdit()) { Plugin.ConfigSync.Save(); }
 
                         // Col 3: W
                         ImGui.TableNextColumn();
@@ -124,11 +122,10 @@ public partial class WindowLayoutWidget {
                         }
                         if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) {
                             s.Width = 130;
-                            Plugin.Config.Save();
-                            Plugin.IpcProvider.SyncConfiguration();
+                            Plugin.ConfigSync.Save();
                         }
                         if (ImGui.IsItemActivated()) _selSlot = i;
-                        if (ImGui.IsItemDeactivatedAfterEdit()) { Plugin.Config.Save(); Plugin.IpcProvider.SyncConfiguration(); }
+                        if (ImGui.IsItemDeactivatedAfterEdit()) { Plugin.ConfigSync.Save(); }
 
                         // Col 4: H
                         ImGui.TableNextColumn();
@@ -139,11 +136,10 @@ public partial class WindowLayoutWidget {
                         }
                         if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) {
                             s.Height = 100;
-                            Plugin.Config.Save();
-                            Plugin.IpcProvider.SyncConfiguration();
+                            Plugin.ConfigSync.Save();
                         }
                         if (ImGui.IsItemActivated()) _selSlot = i;
-                        if (ImGui.IsItemDeactivatedAfterEdit()) { Plugin.Config.Save(); Plugin.IpcProvider.SyncConfiguration(); }
+                        if (ImGui.IsItemDeactivatedAfterEdit()) { Plugin.ConfigSync.Save(); }
 
                         // Col 5: Delete
                         ImGui.TableNextColumn();
@@ -159,8 +155,7 @@ public partial class WindowLayoutWidget {
                         layout.Slots.RemoveAt(delIdx);
                         if (_selSlot >= layout.Slots.Count)
                             _selSlot = layout.Slots.Count - 1;
-                        Plugin.Config.Save();
-                        Plugin.IpcProvider.SyncConfiguration();
+                        Plugin.ConfigSync.Save();
                     }
                 }
             }
@@ -169,8 +164,7 @@ public partial class WindowLayoutWidget {
             if (ImUi.ButtonStyled("Clear All##wlclearslots", ImUiTone.Danger, new Vector2(-1, 0)) && ImGui.GetIO().KeyCtrl) {
                 layout.Slots.Clear();
                 _selSlot = -1;
-                Plugin.Config.Save();
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
             }
             if (ImGui.IsItemHovered()) ImGui.SetTooltip("Ctrl+Click to clear all slots");
         }
@@ -202,8 +196,7 @@ public partial class WindowLayoutWidget {
                     var found = Plugin.Config.Characters.FirstOrDefault(c => c.Name == _charSelected);
                     if (found != null) {
                         slot.Cids.Add(found.Cid);
-                        Plugin.Config.Save();
-                        Plugin.IpcProvider.SyncConfiguration();
+                        Plugin.ConfigSync.Save();
                     }
                     _charSelected = string.Empty;
                 }
@@ -230,8 +223,7 @@ public partial class WindowLayoutWidget {
             }
             if (delIdx >= 0) {
                 slot.Cids.RemoveAt(delIdx);
-                Plugin.Config.Save();
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
             }
         }
 
@@ -252,8 +244,7 @@ public partial class WindowLayoutWidget {
                 if (ImUi.SearchCombo("##wlgrpcombo", availGroups, ref _groupSelected)) {
                     if (!string.IsNullOrEmpty(_groupSelected)) {
                         slot.GroupIds.Add(_groupSelected);
-                        Plugin.Config.Save();
-                        Plugin.IpcProvider.SyncConfiguration();
+                        Plugin.ConfigSync.Save();
                     }
                     _groupSelected = string.Empty;
                 }
@@ -279,8 +270,7 @@ public partial class WindowLayoutWidget {
             }
             if (delIdx >= 0) {
                 slot.GroupIds.RemoveAt(delIdx);
-                Plugin.Config.Save();
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
             }
         }
 

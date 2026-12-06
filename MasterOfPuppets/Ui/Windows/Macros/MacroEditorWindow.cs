@@ -370,7 +370,7 @@ public partial class MacroEditorWindow : ThemedWindow {
         var autoSaveMacro = Plugin.Config.AutoSaveMacro;
         if (ImGui.Checkbox(Language.SettingsWindowAutoSaveMacro, ref autoSaveMacro)) {
             Plugin.Config.AutoSaveMacro = autoSaveMacro;
-            Plugin.IpcProvider.SyncConfiguration();
+            Plugin.ConfigSync.Save();
         }
 
         ImGui.Spacing();

@@ -14,7 +14,7 @@ public class DebugWindow : ThemedWindow {
         SizeCondition = ImGuiCond.FirstUseEver;
 
         _widgetManager = new WidgetManager(nameof(DebugWindow), windows);
-        _widgetManager.Add("General", "General", FontAwesomeIcon.InfoCircle, () => new GeneralDebugWidget(plugin.Config, plugin.ChatWatcher, plugin.IpcProvider));
+        _widgetManager.Add("General", "General", FontAwesomeIcon.InfoCircle, () => new GeneralDebugWidget(plugin.Config, plugin.ChatWatcher, plugin.ConfigSync));
         _widgetManager.Add("Actions", "Actions", FontAwesomeIcon.Bolt, () => new ActionsDebugWidget(plugin.IpcProvider));
         _widgetManager.Add("Hotbar", "Hotbar", FontAwesomeIcon.Th, () => new HotbarDebugWidget());
         _widgetManager.Add("HotbarPet", "Hotbar Pet", FontAwesomeIcon.Paw, () => new HotbarPetDebugWidget());

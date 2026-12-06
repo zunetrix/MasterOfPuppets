@@ -33,6 +33,7 @@ internal static class MopServiceCollectionExtensions {
         services.AddSingleton(sp => new IpcProvider(
             plugin,
             IpcTransportFactory.CreateForHost("MasterOfPuppets.IPC", sp.GetRequiredService<IPluginLog>())));
+        services.AddSingleton<ConfigSync>();
         services.AddIpcHandler(_ => new ActionIpcHandler());
         services.AddIpcHandler(sp => new CharacterDataIpcHandler(sp.GetRequiredService<IpcProvider>()));
         services.AddIpcHandler(_ => new ConfigIpcHandler(plugin));

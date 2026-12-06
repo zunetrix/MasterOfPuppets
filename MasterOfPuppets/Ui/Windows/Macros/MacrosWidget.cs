@@ -48,7 +48,7 @@ public partial class MacrosWidget : Widget {
             string macroImportString = ImGui.GetClipboardText();
 
             Plugin.MacroManager.ImportMacroFromString(macroImportString);
-            Plugin.IpcProvider.SyncConfiguration();
+            Plugin.ConfigSync.Save();
             DalamudApi.ShowNotification($"Macro imported", NotificationType.Success, 5000);
         } catch {
             DalamudApi.ShowNotification($"Unable to import invalid macro", NotificationType.Error, 5000);
@@ -64,7 +64,7 @@ public partial class MacrosWidget : Widget {
 
         if (ImUi.IconButton(FontAwesomeIcon.Tags, $"##ToggleMacroTagsPanelBtn", Language.TogglePanelBtn)) {
             Plugin.Config.ShowPanelMacroTags = !Plugin.Config.ShowPanelMacroTags;
-            Plugin.IpcProvider.SyncConfiguration();
+            Plugin.ConfigSync.Save();
         }
 
         ImGui.SameLine();
@@ -156,7 +156,7 @@ public partial class MacrosWidget : Widget {
             if (popup) {
                 if (ImGui.MenuItem($"{Language.CloneMacroBtn}##CloneMacro_{macroIdx}")) {
                     Plugin.MacroManager.CloneMacro(macroIdx);
-                    Plugin.IpcProvider.SyncConfiguration();
+                    Plugin.ConfigSync.Save();
                     DalamudApi.ShowNotification("Macro cloned", NotificationType.Info, 5000);
                 }
 
@@ -207,7 +207,7 @@ public partial class MacrosWidget : Widget {
                             int targetIndex = originalIndex + offset;
                             Plugin.MacroManager.MoveMacroToIndex(originalIndex, targetIndex);
                             Plugin.MacroManager.SelectedMacrosIndexes.Clear();
-                            Plugin.IpcProvider.SyncConfiguration();
+                            Plugin.ConfigSync.Save();
                         }
                     }
                 }
@@ -220,7 +220,7 @@ public partial class MacrosWidget : Widget {
         if (ImUi.IconButton(FontAwesomeIcon.Trash, $"##DeleteMacro_{macroIdx}", Language.CtrlGuardProceedInstructionTooltip)) {
             if (ImGui.GetIO().KeyCtrl) {
                 Plugin.MacroManager.DeleteMacro(macroIdx);
-                Plugin.IpcProvider.SyncConfiguration();
+                Plugin.ConfigSync.Save();
             }
         }
 

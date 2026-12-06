@@ -41,7 +41,7 @@ public class ChangelogWindow : ThemedWindow {
         var dontShow = !Changelog.HasUnseen(Plugin.Config);
         if (ImGui.Checkbox("Don't show again until the next update", ref dontShow)) {
             Plugin.Config.LastSeenChangelogVersion = dontShow ? Changelog.Latest.Version : string.Empty;
-            Plugin.IpcProvider.SyncConfiguration();
+            Plugin.ConfigSync.Save();
         }
         ImUi.ToolTip("Open it again at any time with /mop changelog or from the Help page");
 
