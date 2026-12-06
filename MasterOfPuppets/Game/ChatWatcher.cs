@@ -4,10 +4,6 @@ using System.Linq;
 
 using Dalamud.Game.Chat;
 using Dalamud.Game.Text;
-using Dalamud.Game.Text.SeStringHandling;
-using Dalamud.Game.Text.SeStringHandling.Payloads;
-
-using Lumina.Text.ReadOnly;
 
 using MasterOfPuppets.Formations;
 using MasterOfPuppets.Ipc;
@@ -64,7 +60,7 @@ internal class ChatWatcher : IDisposable {
         _router = new ChatCommandRouter(DalamudApi.ChatGui, DalamudApi.PluginLog) {
             Enabled = () => _config.UseChatSync,
             ChannelFilter = type => AllowedChatTypes.Contains(type) && _config.ListenedChatTypes.Contains(type),
-            SenderResolver = GetSenderName,
+            SenderResolver = ChatSender.GetFullName,
             SenderFilter = IsAllowedSender,
             Tokenizer = ArgumentParser.ParseChatArgs,
         };
@@ -246,56 +242,14 @@ internal class ChatWatcher : IDisposable {
                 fallbackAnchor));
     }
 
-    private static string SanitizeSenderName(string raw) {
-        var i = 0;
-        while (i < raw.Length && !char.IsLetter(raw[i])) i++;
-        return i > 0 ? raw[i..] : raw;
-    }
-
     private bool IsAllowedSender(string senderName) {
         if (!_config.UseChatCommandSenderWhitelist)
             return true;
 
         return _config.ChatCommandSenderWhitelist.Any(allowed =>
             string.Equals(
-                FormationCharacterName.NormalizeWorldSeparator(allowed),
+                ChatSender.NormalizeWorldSeparator(allowed),
                 senderName,
                 StringComparison.OrdinalIgnoreCase));
-    }
-
-    private static string GetSenderName(IChatMessage message) {
-        var senderName = GetPlayerPayloadSenderName(message.Sender);
-        if (!string.IsNullOrWhiteSpace(senderName))
-            return senderName;
-
-        senderName = GetExtractedSenderName(message.OriginalSender);
-        if (!string.IsNullOrWhiteSpace(senderName))
-            return senderName;
-
-        return GetSenderTextName(message.Sender);
-    }
-
-    private static string GetPlayerPayloadSenderName(SeString sender) {
-        foreach (var payload in sender.Payloads.OfType<PlayerPayload>()) {
-            var formattedName = FormationCharacterName.FormatPlayerNameWorld(
-                payload.PlayerName,
-                payload.World.ValueNullable?.Name.ToString(),
-                payload.DisplayedName);
-
-            if (!string.IsNullOrWhiteSpace(formattedName))
-                return formattedName;
-        }
-
-        return string.Empty;
-    }
-
-    private static string GetExtractedSenderName(ReadOnlySeString sender) =>
-        FormationCharacterName.NormalizeWorldSeparator(SanitizeSenderName(sender.ExtractText()));
-
-    private static string GetSenderTextName(SeString sender) {
-        var senderName = FormationCharacterName.NormalizeWorldSeparator(SanitizeSenderName(sender.ToTextWithWorldSeparator()));
-        return !string.IsNullOrWhiteSpace(senderName)
-            ? senderName
-            : FormationCharacterName.NormalizeWorldSeparator(SanitizeSenderName(sender.ToTextWithWorldSeparator()));
     }
 }

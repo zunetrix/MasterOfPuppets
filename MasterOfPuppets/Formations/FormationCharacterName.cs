@@ -3,39 +3,12 @@ using System;
 namespace MasterOfPuppets.Formations;
 
 public static class FormationCharacterName {
-    private static readonly char[] CrossWorldSeparators = ['\uE05D', '\uE0B1', '\uE0B2'];
+    /// <summary>Cross-world glyphs as '@' (see <see cref="ChatSender.NormalizeWorldSeparator"/>).</summary>
+    public static string NormalizeWorldSeparator(string name) => ChatSender.NormalizeWorldSeparator(name);
 
-    public static string NormalizeWorldSeparator(string name) {
-        if (string.IsNullOrWhiteSpace(name))
-            return string.Empty;
-
-        var normalized = name.Trim();
-        foreach (var sep in CrossWorldSeparators)
-            normalized = normalized.Replace(sep, '@');
-
-        normalized = normalized
-            .Replace(" @", "@", StringComparison.Ordinal)
-            .Replace("@ ", "@", StringComparison.Ordinal);
-
-        while (normalized.Contains("@@", StringComparison.Ordinal))
-            normalized = normalized.Replace("@@", "@", StringComparison.Ordinal);
-
-        return normalized;
-    }
-
-    public static string FormatPlayerNameWorld(string playerName, string? worldName, string? fallbackName = null) {
-        playerName = NormalizeWorldSeparator(playerName);
-        worldName = NormalizeWorldSeparator(worldName ?? string.Empty);
-        fallbackName = NormalizeWorldSeparator(fallbackName ?? string.Empty);
-
-        if (playerName.Length > 0 && worldName.Length > 0)
-            return $"{playerName}@{worldName}";
-
-        if (fallbackName.Length > 0)
-            return fallbackName;
-
-        return playerName;
-    }
+    /// <summary>"Name@World", or the fallback when the world is unknown (see <see cref="ChatSender.FormatNameWorld"/>).</summary>
+    public static string FormatPlayerNameWorld(string playerName, string? worldName, string? fallbackName = null) =>
+        ChatSender.FormatNameWorld(playerName, worldName, fallbackName);
 
     public static int MatchScore(string configName, string actorName) {
         configName = NormalizeWorldSeparator(configName);
