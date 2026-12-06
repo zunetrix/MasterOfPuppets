@@ -191,12 +191,14 @@ internal sealed class DalamudPluginsWidget : Widget {
             ImGuiTableFlags.NoSavedSettings | ImGuiTableFlags.BordersInnerV);
     }
 
-    private static void SetupStatusAndActionsColumns(bool includeUpdate = false) {
+    private static void SetupStatusAndActionsColumns(bool includePluginButtons = false) {
         var framePadding = ImGui.GetStyle().FramePadding.X * 2;
         var spacing = ImGui.GetStyle().ItemSpacing.X;
         var actionsColWidth = ImGui.CalcTextSize("Enable").X + framePadding + spacing + ImGui.CalcTextSize("Disable").X + framePadding;
-        if (includeUpdate)
+        if (includePluginButtons) {
+            actionsColWidth += ImGui.CalcTextSize("Open").X + framePadding + spacing;
             actionsColWidth += ImGui.CalcTextSize("Update").X + framePadding + spacing;
+        }
 
         ImGui.TableSetupColumn("Status", ImGuiTableColumnFlags.WidthFixed, ImGui.CalcTextSize("Status").X);
         ImGui.TableSetupColumn("Actions", ImGuiTableColumnFlags.WidthFixed, actionsColWidth);
@@ -244,6 +246,35 @@ internal sealed class DalamudPluginsWidget : Widget {
             () => DalamudPluginHelper.UpdatePlugin(plugin.InternalName),
             localEnabled: hasUpdate && !isUpdating,
             extraTooltip: localInfo);
+    }
+
+    /// <summary>
+    /// Open button: opens the plugin's main window on this client only, ignoring Broadcast Mode.
+    /// Enabled only when the plugin is loaded and registers a main UI.
+    /// </summary>
+    private static void DrawOpenMainUiButton(IExposedPlugin plugin) {
+        var canOpen = plugin.IsLoaded && plugin.HasMainUi;
+        using (ImRaii.Disabled(!canOpen)) {
+            if (ImUi.ButtonStyled("Open##OpenMainUiBtn", ImUiTone.Info)) {
+                try {
+                    plugin.OpenMainUi();
+                } catch (Exception ex) {
+                    DalamudApi.PluginLog.Warning(ex, $"Could not open the main UI of {plugin.InternalName}");
+                    DalamudApi.ShowNotification($"Could not open {plugin.Name}", NotificationType.Error, 5000);
+                }
+            }
+        }
+        if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) {
+            using (ImRaii.PushColor(ImGuiCol.Border, Style.Components.TooltipBorderColor))
+            using (ImRaii.PushStyle(ImGuiStyleVar.PopupBorderSize, 1))
+            using (ImRaii.Tooltip()) {
+                ImGui.Text($"Open {plugin.Name} main window on this client");
+                if (!plugin.IsLoaded)
+                    ImGui.TextColored(Style.Colors.Gray, "Plugin is disabled");
+                else if (!plugin.HasMainUi)
+                    ImGui.TextColored(Style.Colors.Gray, "This plugin has no main window");
+            }
+        }
     }
 
     private void DrawCommandButton(string label, ImUiTone style, string command, Action runLocal, bool localEnabled = true, string? extraTooltip = null) {
@@ -306,7 +337,7 @@ internal sealed class DalamudPluginsWidget : Widget {
         ImGui.TableSetupColumn("#", ImGuiTableColumnFlags.WidthFixed, 28 * ImGuiHelpers.GlobalScale);
         ImGui.TableSetupColumn("Name", ImGuiTableColumnFlags.WidthStretch);
         ImGui.TableSetupColumn("Version", ImGuiTableColumnFlags.WidthFixed, 80 * ImGuiHelpers.GlobalScale);
-        SetupStatusAndActionsColumns(includeUpdate: true);
+        SetupStatusAndActionsColumns(includePluginButtons: true);
         ImGui.TableHeadersRow();
 
         for (int i = 0; i < visiblePlugins.Count; i++) {
@@ -346,6 +377,8 @@ internal sealed class DalamudPluginsWidget : Widget {
 
             // col 4: actions
             ImGui.TableNextColumn();
+            DrawOpenMainUiButton(plugin);
+            ImGui.SameLine();
             DrawUpdateButton(plugin);
             ImGui.SameLine();
             DrawActions(
