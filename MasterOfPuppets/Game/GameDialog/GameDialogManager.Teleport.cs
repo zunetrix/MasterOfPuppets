@@ -1,6 +1,6 @@
-using Lumina.Text.ReadOnly;
-
 using FFXIVClientStructs.FFXIV.Component.GUI;
+
+using Lumina.Text.ReadOnly;
 
 
 namespace MasterOfPuppets;

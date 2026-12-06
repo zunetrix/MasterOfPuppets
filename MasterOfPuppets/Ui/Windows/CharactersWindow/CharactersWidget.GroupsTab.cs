@@ -13,7 +13,7 @@ using MasterOfPuppets.Resources;
 
 namespace MasterOfPuppets;
 
-public partial class CharactersWidget {
+internal partial class CharactersWidget {
     private void DrawCidsGroupsTab() {
         using var tabItem = ImRaii.TabItem($"Groups###CidsGroupsTab");
         if (!tabItem) return;
@@ -21,7 +21,7 @@ public partial class CharactersWidget {
     }
 
     private void DrawCidsGroupsSplitView() {
-        var groups = Plugin.Config.CidsGroups;
+        var groups = _config.CidsGroups;
 
         float splitterW = 6f * ImGuiHelpers.GlobalScale;
         float minLeftW = 250f * ImGuiHelpers.GlobalScale;
@@ -85,8 +85,7 @@ public partial class CharactersWidget {
                             groups.Add(new CidGroup { Name = _newGroupName.Trim(), Cids = new() });
                             _selectedCidGroupIndex = groups.Count - 1;
                             _newGroupName = string.Empty;
-                            Plugin.Config.Save();
-                            Plugin.IpcProvider.SyncConfiguration();
+                            _configSync.Save();
                             ImGui.CloseCurrentPopup();
                         }
                         ImGui.EndPopup();
@@ -185,8 +184,7 @@ public partial class CharactersWidget {
                             if (ImGui.MenuItem("Clone")) {
                                 var clone = new CidGroup { Name = MakeUniqueGroupName(g.Name), Cids = new(g.Cids) };
                                 groups.Insert(i + 1, clone);
-                                Plugin.Config.Save();
-                                Plugin.IpcProvider.SyncConfiguration();
+                                _configSync.Save();
                             }
                             ImGui.EndPopup();
                         }
@@ -221,8 +219,7 @@ public partial class CharactersWidget {
             if (_selectedCidGroupIndex == moveFrom) _selectedCidGroupIndex = moveTo;
             else if (_selectedCidGroupIndex > moveFrom && _selectedCidGroupIndex <= moveTo) _selectedCidGroupIndex--;
             else if (_selectedCidGroupIndex < moveFrom && _selectedCidGroupIndex >= moveTo) _selectedCidGroupIndex++;
-            Plugin.Config.Save();
-            Plugin.IpcProvider.SyncConfiguration();
+            _configSync.Save();
         }
 
         ImGui.EndTable();
@@ -238,7 +235,7 @@ public partial class CharactersWidget {
         ImGui.Spacing();
 
         // add-character combo
-        var availableCharacters = Plugin.Config.Characters
+        var availableCharacters = _config.Characters
             .Where(c => !cidGroup.Cids.Contains(c.Cid))
             .ToList();
 
@@ -250,8 +247,7 @@ public partial class CharactersWidget {
                 var index = charNames.IndexOf(picked);
                 if (index >= 0) {
                     cidGroup.Cids.Add(availableCharacters[index].Cid);
-                    Plugin.Config.Save();
-                    Plugin.IpcProvider.SyncConfiguration();
+                    _configSync.Save();
                 }
             }
         }
@@ -281,7 +277,7 @@ public partial class CharactersWidget {
 
         for (int i = 0; i < cidGroup.Cids.Count; i++) {
             var targetCid = cidGroup.Cids[i];
-            var character = Plugin.Config.Characters.FirstOrDefault(c => c.Cid == targetCid)
+            var character = _config.Characters.FirstOrDefault(c => c.Cid == targetCid)
                 ?? new Character { Cid = targetCid, Name = $"Unknown ({targetCid})" };
 
             ImGui.PushID(i);
@@ -316,8 +312,7 @@ public partial class CharactersWidget {
                                 var cid = cidGroup.Cids[from];
                                 cidGroup.Cids.RemoveAt(from);
                                 cidGroup.Cids.Insert(i, cid);
-                                Plugin.Config.Save();
-                                Plugin.IpcProvider.SyncConfiguration();
+                                _configSync.Save();
                             }
                         }
                     }
@@ -338,14 +333,13 @@ public partial class CharactersWidget {
         // deferred delete to avoid modifying list mid-loop
         if (deleteIndex >= 0) {
             cidGroup.Cids.RemoveAt(deleteIndex);
-            Plugin.Config.Save();
-            Plugin.IpcProvider.SyncConfiguration();
+            _configSync.Save();
         }
     }
 
     private void CommitGroupRename(int i) {
         if (_groupRenamingIdx != i) return;
-        var groups = Plugin.Config.CidsGroups;
+        var groups = _config.CidsGroups;
         var trimmed = _groupRenameBuffer.Trim();
         if (!string.IsNullOrEmpty(trimmed) && trimmed != groups[i].Name)
             ApplyGroupRename(groups[i], trimmed);
@@ -353,23 +347,23 @@ public partial class CharactersWidget {
     }
 
     private void DeleteGroupAt(int i) {
-        var groups = Plugin.Config.CidsGroups;
+        var groups = _config.CidsGroups;
         var deletedName = groups[i].Name;
 
         groups.RemoveAt(i);
 
         // remove references from macros
-        foreach (var macro in Plugin.Config.Macros)
+        foreach (var macro in _config.Macros)
             foreach (var command in macro.Commands)
                 command.GroupIds.RemoveAll(n => n == deletedName);
 
         // remove references from formations
-        foreach (var formation in Plugin.Config.Formations)
+        foreach (var formation in _config.Formations)
             foreach (var point in formation.Points)
                 point.GroupIds.RemoveAll(n => n.Equals(deletedName, StringComparison.OrdinalIgnoreCase));
 
         // remove references from window layouts
-        foreach (var windowLayout in Plugin.Config.WindowLayouts)
+        foreach (var windowLayout in _config.WindowLayouts)
             foreach (var slot in windowLayout.Slots)
                 slot.GroupIds.RemoveAll(n => n.Equals(deletedName, StringComparison.OrdinalIgnoreCase));
 
@@ -383,12 +377,11 @@ public partial class CharactersWidget {
         if (_groupRenamingIdx == i) _groupRenamingIdx = -1;
         else if (_groupRenamingIdx > i) _groupRenamingIdx--;
 
-        Plugin.Config.Save();
-        Plugin.IpcProvider.SyncConfiguration();
+        _configSync.Save();
     }
 
     private string MakeUniqueGroupName(string baseName) {
-        var groups = Plugin.Config.CidsGroups;
+        var groups = _config.CidsGroups;
         if (!groups.Any(g => g.Name == baseName)) return baseName;
         int n = 2;
         while (groups.Any(g => g.Name == $"{baseName} ({n})")) n++;
@@ -403,7 +396,7 @@ public partial class CharactersWidget {
             return;
         }
 
-        var nameExists = Plugin.Config.CidsGroups.Any(g => g != group && g.Name.Equals(newName, StringComparison.OrdinalIgnoreCase));
+        var nameExists = _config.CidsGroups.Any(g => g != group && g.Name.Equals(newName, StringComparison.OrdinalIgnoreCase));
         if (nameExists) {
             DalamudApi.ShowNotification($"A group named \"{newName}\" already exists", NotificationType.Warning, 3000);
             _editGroupName = group.Name;
@@ -414,16 +407,15 @@ public partial class CharactersWidget {
         group.Name = newName;
         _editGroupName = newName;
 
-        Plugin.MacroManager.RenameMacrosGroupIds(oldName, newName);
+        _macroManager.RenameMacrosGroupIds(oldName, newName);
         RenameFromationsGroupIds(oldName, newName);
         RenameWindowsLayoutGroupIds(oldName, newName);
 
-        Plugin.Config.Save();
-        Plugin.IpcProvider.SyncConfiguration();
+        _configSync.Save();
     }
 
     public void RenameFromationsGroupIds(string oldName, string newName) {
-        foreach (var formation in Plugin.Config.Formations) {
+        foreach (var formation in _config.Formations) {
             foreach (var formationPoint in formation.Points) {
                 for (int i = 0; i < formationPoint.GroupIds.Count; i++)
                     if (formationPoint.GroupIds[i].Equals(oldName, StringComparison.OrdinalIgnoreCase))
@@ -433,7 +425,7 @@ public partial class CharactersWidget {
     }
 
     public void RenameWindowsLayoutGroupIds(string oldName, string newName) {
-        foreach (var windowLayout in Plugin.Config.WindowLayouts) {
+        foreach (var windowLayout in _config.WindowLayouts) {
             foreach (var windowLayoutSlotslot in windowLayout.Slots) {
                 for (int i = 0; i < windowLayoutSlotslot.GroupIds.Count; i++)
                     if (windowLayoutSlotslot.GroupIds[i].Equals(oldName, StringComparison.OrdinalIgnoreCase))

@@ -2,19 +2,19 @@ using System.Numerics;
 
 using Dalamud.Bindings.ImGui;
 
+using MasterOfPuppets.Util.ImGuiExt.AutoComplete;
+
 namespace MasterOfPuppets.Util.ImGuiExt;
 
-public class ImGuiInputTextMultiline {
-    private Plugin Plugin { get; }
+internal class ImGuiInputTextMultiline {
     private (int, int)? previousEditWord = null; // The word range we want to edit if we get an auto-complete event
 
     private readonly AutoCompletePopup AutoCompletePopup;
 
     private unsafe ImGuiInputTextStatePtr TextState => new(&ImGui.GetCurrentContext().Handle->InputTextState);
 
-    public ImGuiInputTextMultiline(Plugin plugin) {
-        Plugin = plugin;
-        AutoCompletePopup = new AutoCompletePopup(plugin);
+    public ImGuiInputTextMultiline(CompletionIndex completionIndex) {
+        AutoCompletePopup = new AutoCompletePopup(completionIndex);
     }
 
     public bool Draw(

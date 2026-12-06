@@ -16,7 +16,7 @@ public class CongaConditionTest
     [InlineData("\"test\" == \"wrong\" || \"a\" != \"b\"", true)]
     public void Test_Condition_Evaluation(string cond, bool expected)
     {
-        bool res = MacroConditionEvaluator.Evaluate(cond, null);
+        bool res = MacroConditionEvaluator.Evaluate(cond);
         Assert.Equal(expected, res);
     }
 }

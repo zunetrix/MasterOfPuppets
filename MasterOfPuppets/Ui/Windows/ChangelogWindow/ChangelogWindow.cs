@@ -7,11 +7,13 @@ using Dalamud.Interface.Utility.Raii;
 namespace MasterOfPuppets;
 
 /// <summary>What's new: opens on login after an update (see <see cref="Changelog"/>), and with /mop changelog or from the Help page.</summary>
-public class ChangelogWindow : ThemedWindow {
-    private Plugin Plugin { get; }
+internal class ChangelogWindow : ThemedWindow {
+    private readonly Configuration _config;
+    private readonly ConfigSync _configSync;
 
-    public ChangelogWindow(Plugin plugin) : base($"{Plugin.Name} - What's new###MopChangelogWindow") {
-        Plugin = plugin;
+    public ChangelogWindow(Configuration config, ConfigSync configSync) : base($"{Plugin.Name} - What's new###MopChangelogWindow") {
+        _config = config;
+        _configSync = configSync;
 
         Size = ImGuiHelpers.ScaledVector2(560, 460);
         SizeCondition = ImGuiCond.FirstUseEver;
@@ -38,10 +40,10 @@ public class ChangelogWindow : ThemedWindow {
         ImGui.Separator();
         ImGui.Spacing();
 
-        var dontShow = !Changelog.HasUnseen(Plugin.Config);
+        var dontShow = !Changelog.HasUnseen(_config);
         if (ImGui.Checkbox("Don't show again until the next update", ref dontShow)) {
-            Plugin.Config.LastSeenChangelogVersion = dontShow ? Changelog.Latest.Version : string.Empty;
-            Plugin.IpcProvider.SyncConfiguration();
+            _config.LastSeenChangelogVersion = dontShow ? Changelog.Latest.Version : string.Empty;
+            _configSync.Save();
         }
         ImUi.ToolTip("Open it again at any time with /mop changelog or from the Help page");
 

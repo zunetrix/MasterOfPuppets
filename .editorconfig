@@ -17,6 +17,10 @@ dotnet_separate_import_directive_groups = true
 dotnet_sort_system_directives_first = true
 file_header_template = unset
 
+# Unnecessary usings (IDE0005). Reported outside the IDE only when
+# GenerateDocumentationFile=true; remove-unused-usings.ps1 sets it.
+dotnet_diagnostic.IDE0005.severity = suggestion
+
 # this. and Me. preferences
 dotnet_style_qualification_for_event = true:suggestion
 dotnet_style_qualification_for_field = true:suggestion

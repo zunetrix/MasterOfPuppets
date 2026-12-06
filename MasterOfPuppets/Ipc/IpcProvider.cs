@@ -1,45 +1,53 @@
 using System;
-using System.Reflection;
+using System.Collections.Generic;
 
 namespace MasterOfPuppets.Ipc;
 
 /// <summary>
-/// Coordinates all IPC handler partials. Transport-agnostic - depends only on
-/// <see cref="IpcBus"/> which accepts any <see cref="IIpcTransport"/> implementation.
+/// Sends the IPC messages to the other clients (the partials, one per domain) and keeps what the requests
+/// collect from the peers (characters, instances, unlocked state, window captures). Transport-agnostic -
+/// depends only on <see cref="IpcBus{TMessage, TType}"/> which accepts any <see cref="IIpcTransport"/> implementation.
+/// Receiving is the <see cref="IIpcHandler"/>s' (<c>Ipc/Handlers</c>); they hand what they collect back to the
+/// partials' <c>internal</c> Record/Merge methods.
 /// </summary>
-internal partial class IpcProvider : IDisposable {
-    private readonly IpcBus _bus;
+internal partial class IpcProvider : IDisposable, IFrameworkTickable {
+    private readonly IpcBus<IpcMessage, IpcMessageType> _bus;
 
-    private Plugin Plugin { get; }
+    private readonly Configuration _config;
 
-    public IpcProvider(Plugin plugin, IIpcTransport transport) {
-        Plugin = plugin;
-        _bus = new IpcBus(transport);
-        RegisterHandlersFromType(typeof(IpcProvider), this);
+    public IpcProvider(Configuration config, IIpcTransport transport) {
+        _config = config;
+        _bus = new IpcBus<IpcMessage, IpcMessageType>(transport, DalamudApi.PluginLog);
     }
 
     /// <summary>
-    /// Scans all methods decorated with <see cref="IpcHandleAttribute"/> and registers them in the bus.
+    /// Registers the handlers' <see cref="IpcHandleAttribute"/> methods. Called once, after the services are built:
+    /// a message received before then finds no handler and is dropped (logged).
     /// </summary>
-    private void RegisterHandlersFromType(Type type, object instance) {
-        foreach (var method in type.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)) {
-            var attr = method.GetCustomAttribute<IpcHandleAttribute>();
-            if (attr == null) continue;
-            var del = (Action<IpcMessage>)Delegate.CreateDelegate(typeof(Action<IpcMessage>), instance, method);
-            _bus.RegisterHandler(attr.MessageType, del);
-        }
-    }
+    public void RegisterHandlers(IEnumerable<IIpcHandler> handlers) => _bus.RegisterHandlers(handlers);
 
     /// <summary>
-    /// Enqueues a serialized <see cref="IpcMessage"/> for broadcast.
+    /// Enqueues a serialized <see cref="IpcMessage"/> for broadcast, after a pending configuration (see
+    /// <see cref="BroadcastConfiguration"/>) so the peers apply it first.
     /// No-ops when sync is disabled or the transport is unavailable.
     /// </summary>
     public void BroadCast(byte[] serialized, bool includeSelf = false) {
-        if (!Plugin.Config.SyncClients) return;
+        FlushConfigurationBroadcast();
+        if (!_config.SyncClients) return;
         _bus.Broadcast(serialized, includeSelf);
     }
 
+    private bool _disposed;
+
+    /// <summary>
+    /// Tells the peers this client is leaving, then stops the bus. Safe to call more than once:
+    /// the plugin stops IPC early on unload, before the service container disposes everything.
+    /// </summary>
     public void Dispose() {
+        if (_disposed) return;
+        _disposed = true;
+        // the last change, e.g. a slider released just before the unload
+        FlushConfigurationBroadcast(immediate: true);
         BroadcastPeerDisconnected(immediate: true);
         _bus.Dispose();
     }

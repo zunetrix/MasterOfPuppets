@@ -2,24 +2,23 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text;
 
 using Dalamud.Interface.ImGuiNotification;
-
-using MasterOfPuppets.Extensions;
 
 namespace MasterOfPuppets;
 
 // TODO: move macros from config to individual json file
-public class MacroManager {
-    private Plugin Plugin { get; }
+[AutoConstruct]
+internal partial class MacroManager {
+    private readonly Configuration _config;
+    private readonly ConfigSync _configSync;
     // public List<Macro> Macros { get; set; } = new();
     public HashSet<int> SelectedMacrosIndexes = new();
 
     public void SelectAllMacros() {
         SelectedMacrosIndexes.Clear();
 
-        for (int i = 0; i < Plugin.Config.Macros.Count; i++) {
+        for (int i = 0; i < _config.Macros.Count; i++) {
             SelectedMacrosIndexes.Add(i);
         }
     }
@@ -28,16 +27,13 @@ public class MacroManager {
         SelectedMacrosIndexes.Clear();
     }
 
-    public MacroManager(Plugin plugin) {
-        Plugin = plugin;
-    }
 
     public int GetMacrosCount() {
-        return Plugin.Config.Macros.Count;
+        return _config.Macros.Count;
     }
 
     public List<string> GetAllTags() {
-        return Plugin.Config.Macros
+        return _config.Macros
             .Where(m => m.Tags.Count > 0)
             .SelectMany(m => m.Tags)
             .Select(t => (t ?? string.Empty).Trim())
@@ -48,7 +44,7 @@ public class MacroManager {
     }
 
     public bool ContainsMacroName(string macroName) {
-        int macroIndex = Plugin.Config.Macros.FindIndex(macro => string.Equals(macro.Name, macroName, StringComparison.OrdinalIgnoreCase));
+        int macroIndex = _config.Macros.FindIndex(macro => string.Equals(macro.Name, macroName, StringComparison.OrdinalIgnoreCase));
         return macroIndex != -1;
     }
 
@@ -59,14 +55,13 @@ public class MacroManager {
 
         macro.SanitizeActions();
         macro.SanitizeMacroVariablesText();
-        Plugin.Config.Macros.Add(macro);
+        _config.Macros.Add(macro);
 
-        Plugin.Config.Save();
-        Plugin.IpcProvider.SyncConfiguration();
+        _configSync.Save();
     }
 
     public void UpdateMacro(int macroIdx, Macro macro) {
-        bool hasMacroName = Plugin.Config.Macros
+        bool hasMacroName = _config.Macros
         .Where((m, idx) => idx != macroIdx) // ignore current item name
         .Any(m => string.Equals(m.Name, macro.Name, StringComparison.OrdinalIgnoreCase));
 
@@ -76,9 +71,8 @@ public class MacroManager {
 
         macro.SanitizeActions();
         macro.SanitizeMacroVariablesText();
-        Plugin.Config.Macros[macroIdx] = macro;
-        Plugin.Config.Save();
-        Plugin.IpcProvider.SyncConfiguration();
+        _config.Macros[macroIdx] = macro;
+        _configSync.Save();
     }
 
     public int ReplaceInSelectedMacrosActions(string find, string replace, bool ignoreCase = false) {
@@ -92,10 +86,10 @@ public class MacroManager {
         int affectedMacros = 0;
 
         foreach (var index in SelectedMacrosIndexes) {
-            if (index < 0 || index >= Plugin.Config.Macros.Count)
+            if (index < 0 || index >= _config.Macros.Count)
                 continue;
 
-            var macro = Plugin.Config.Macros[index];
+            var macro = _config.Macros[index];
             bool macroChanged = false;
 
             foreach (var command in macro.Commands) {
@@ -115,7 +109,7 @@ public class MacroManager {
         }
 
         if (affectedMacros > 0) {
-            Plugin.Config.Save();
+            _config.Save();
             DalamudApi.ShowNotification(
                 $"Replaced {find} by {replace} in {affectedMacros} macros actions",
                 NotificationType.Info,
@@ -135,10 +129,10 @@ public class MacroManager {
         int affectedMacros = 0;
 
         foreach (var index in SelectedMacrosIndexes) {
-            if (index < 0 || index >= Plugin.Config.Macros.Count)
+            if (index < 0 || index >= _config.Macros.Count)
                 continue;
 
-            var macro = Plugin.Config.Macros[index];
+            var macro = _config.Macros[index];
             bool macroChanged = false;
 
             for (int i = 0; i < macro.Tags.Count; i++) {
@@ -159,7 +153,7 @@ public class MacroManager {
         }
 
         if (affectedMacros > 0) {
-            Plugin.Config.Save();
+            _config.Save();
             DalamudApi.ShowNotification(
                 $"Replaced \"{find}\" by \"{replace}\" in {affectedMacros} macros tags",
                 NotificationType.Info,
@@ -180,10 +174,10 @@ public class MacroManager {
         int affectedMacros = 0;
 
         foreach (var index in SelectedMacrosIndexes) {
-            if (index < 0 || index >= Plugin.Config.Macros.Count)
+            if (index < 0 || index >= _config.Macros.Count)
                 continue;
 
-            var macro = Plugin.Config.Macros[index];
+            var macro = _config.Macros[index];
             bool macroChanged = false;
 
             for (int i = macro.Tags.Count - 1; i >= 0; i--) {
@@ -205,7 +199,7 @@ public class MacroManager {
         }
 
         if (affectedMacros > 0) {
-            Plugin.Config.Save();
+            _config.Save();
             DalamudApi.ShowNotification(
                 $"Removed tag \"{tagToRemove}\" from {affectedMacros} macros",
                 NotificationType.Info,
@@ -216,14 +210,14 @@ public class MacroManager {
     }
 
     public void DeleteMacro(int itemIndex) {
-        var isEmptyList = Plugin.Config.Macros == null || Plugin.Config.Macros.Count == 0;
-        var isValidIndex = Plugin.Config.Macros.IndexExists(itemIndex);
+        var isEmptyList = _config.Macros == null || _config.Macros.Count == 0;
+        var isValidIndex = _config.Macros.IndexExists(itemIndex);
 
         if (isEmptyList || !isValidIndex)
             return;
 
-        Plugin.Config.Macros.RemoveAt(itemIndex);
-        Plugin.Config.Save();
+        _config.Macros.RemoveAt(itemIndex);
+        _config.Save();
     }
 
     public void DeleteSelectedMacros() {
@@ -234,44 +228,44 @@ public class MacroManager {
         var indexesToRemove = SelectedMacrosIndexes.OrderByDescending(i => i).ToList();
 
         foreach (var index in indexesToRemove) {
-            if (Plugin.Config.Macros.IndexExists(index)) {
-                Plugin.Config.Macros.RemoveAt(index);
+            if (_config.Macros.IndexExists(index)) {
+                _config.Macros.RemoveAt(index);
             }
         }
 
         SelectedMacrosIndexes.Clear();
-        Plugin.Config.Save();
+        _config.Save();
     }
 
     public void CloneMacro(int itemIndex) {
-        var isEmptyList = Plugin.Config.Macros == null || Plugin.Config.Macros.Count == 0;
-        var isValidIndex = Plugin.Config.Macros.IndexExists(itemIndex);
+        var isEmptyList = _config.Macros == null || _config.Macros.Count == 0;
+        var isValidIndex = _config.Macros.IndexExists(itemIndex);
 
         if (isEmptyList || !isValidIndex)
             return;
 
-        var clonedMacro = Plugin.Config.Macros[itemIndex].Clone();
+        var clonedMacro = _config.Macros[itemIndex].Clone();
         clonedMacro.Name += " (copy)";
-        Plugin.Config.Macros.Add(clonedMacro);
+        _config.Macros.Add(clonedMacro);
 
-        Plugin.Config.Save();
+        _config.Save();
     }
 
     public void MoveMacroToIndex(int itemIndex, int targetIndex) {
-        Plugin.Config.Macros.MoveItemToIndex(itemIndex, targetIndex);
-        Plugin.Config.Save();
+        _config.Macros.MoveItemToIndex(itemIndex, targetIndex);
+        _config.Save();
     }
 
     public Macro GetMacroByIndex(int macroIndex) {
-        if (!Plugin.Config.Macros.IndexExists(macroIndex)) {
+        if (!_config.Macros.IndexExists(macroIndex)) {
             throw new ArgumentException("Invalid macro index");
         }
 
-        return Plugin.Config.Macros[macroIndex];
+        return _config.Macros[macroIndex];
     }
 
     public void RenameMacrosGroupIds(string oldName, string newName) {
-        foreach (var macro in Plugin.Config.Macros) {
+        foreach (var macro in _config.Macros) {
             foreach (var command in macro.Commands) {
                 for (int i = 0; i < command.GroupIds.Count; i++)
                     if (command.GroupIds[i].Equals(oldName, StringComparison.OrdinalIgnoreCase))
@@ -281,7 +275,7 @@ public class MacroManager {
     }
 
     public int FindMacroIndex(string macroNameOrNumber) {
-        int macroIndexByName = Plugin.Config.Macros.FindIndex(macro => string.Equals(macro.Name, macroNameOrNumber, StringComparison.OrdinalIgnoreCase));
+        int macroIndexByName = _config.Macros.FindIndex(macro => string.Equals(macro.Name, macroNameOrNumber, StringComparison.OrdinalIgnoreCase));
 
         if (!int.TryParse(macroNameOrNumber, out var macroIndexArg) && macroIndexByName == -1) {
             DalamudApi.PluginLog.Error($"Invalid macro name or number {macroNameOrNumber}");
@@ -291,7 +285,7 @@ public class MacroManager {
 
         // user input 1 index based
         int macroIndex = macroIndexByName != -1 ? macroIndexByName : macroIndexArg - 1;
-        var isValidMacroIndex = Plugin.Config.Macros.IndexExists(macroIndex);
+        var isValidMacroIndex = _config.Macros.IndexExists(macroIndex);
         if (!isValidMacroIndex) {
             throw new ArgumentException($"Invalid macro index");
         }
@@ -300,15 +294,15 @@ public class MacroManager {
     }
 
     public string ExportMacroToString(int itemIndex, bool includeCids = false) {
-        var isEmptyList = Plugin.Config.Macros == null || Plugin.Config.Macros.Count == 0;
-        var isValidIndex = itemIndex >= 0 && itemIndex < Plugin.Config.Macros.Count;
+        var isEmptyList = _config.Macros == null || _config.Macros.Count == 0;
+        var isValidIndex = itemIndex >= 0 && itemIndex < _config.Macros.Count;
 
         if (isEmptyList || !isValidIndex) {
             DalamudApi.PluginLog.Error("Invalid macro index");
             throw new ArgumentException("Invalid macro index");
         }
 
-        var clonedMacro = Plugin.Config.Macros[itemIndex].Clone(includeCids);
+        var clonedMacro = _config.Macros[itemIndex].Clone(includeCids);
         string macroJson = clonedMacro.JsonSerialize();
         return macroJson.Compress();
     }
@@ -333,9 +327,9 @@ public class MacroManager {
             var list = macroInput.JsonDeserialize<List<Macro>>();
             if (list != null && list.Count > 0) {
                 foreach (var m in list) {
-                    Plugin.Config.Macros.Add(m);
+                    _config.Macros.Add(m);
                 }
-                Plugin.Config.Save();
+                _config.Save();
                 return;
             }
             throw new ArgumentException("Invalid macro list");
@@ -349,23 +343,21 @@ public class MacroManager {
             throw new ArgumentException("Invalid macro data");
         }
 
-        Plugin.Config.Macros.Add(newMacro);
-        Plugin.Config.Save();
+        _config.Macros.Add(newMacro);
+        _config.Save();
     }
 
     public void ExportSelectedMacrosToFile(string filePath, bool includeCids = false) {
         try {
             if (SelectedMacrosIndexes == null || SelectedMacrosIndexes.Count == 0) return;
 
-            var selectedMacros = Plugin.Config.Macros
+            var selectedMacros = _config.Macros
             .Select((macro, index) => new { macro, index })
             .Where(x => SelectedMacrosIndexes.Contains(x.index))
             .Select(x => x.macro.Clone(includeCids))
             .ToList();
 
-            string macroJson = selectedMacros.JsonSerialize();
-
-            File.WriteAllText(filePath, macroJson, Encoding.UTF8);
+            JsonFile.Save(filePath, selectedMacros);
 
             DalamudApi.ShowNotification("Macros Exported!", NotificationType.Success, 5000);
         } catch (Exception e) {
@@ -376,14 +368,12 @@ public class MacroManager {
 
     public void ExportMacrosToFile(string filePath, bool includeCids = false) {
         try {
-            var selectedMacros = Plugin.Config.Macros
+            var selectedMacros = _config.Macros
             .Select((macro, index) => new { macro, index })
             .Select(x => x.macro.Clone(includeCids))
             .ToList();
 
-            string macroJson = selectedMacros.JsonSerialize();
-
-            File.WriteAllText(filePath, macroJson, Encoding.UTF8);
+            JsonFile.Save(filePath, selectedMacros);
 
             DalamudApi.ShowNotification("Macros Exported!", NotificationType.Success, 5000);
         } catch (Exception e) {
@@ -394,12 +384,11 @@ public class MacroManager {
 
     public void BackupMacros() {
         try {
-            string macroJson = Plugin.Config.Macros.JsonSerialize();
             var dateNow = DateTime.Now.ToString("yyyy-MM-dd_HHmmss");
             var exportFileName = $"mop-macro-backup-{dateNow}.json";
             string filePath = Path.Combine(DalamudApi.PluginInterface.ConfigDirectory.FullName, exportFileName);
 
-            File.WriteAllText(filePath, macroJson, Encoding.UTF8);
+            JsonFile.Save(filePath, _config.Macros);
             DalamudApi.ShowNotification($"Macro backup success: {exportFileName}", NotificationType.Success, 5000);
         } catch (Exception e) {
             DalamudApi.PluginLog.Warning(e, "Error while backuping macros");
@@ -413,8 +402,7 @@ public class MacroManager {
                 this.BackupMacros();
             }
 
-            var macrosData = File.ReadAllText(filePath, Encoding.UTF8);
-            var macrosImport = macrosData.JsonDeserialize<List<Macro>>() ?? new List<Macro>();
+            var macrosImport = JsonFile.Load<List<Macro>>(filePath) ?? new List<Macro>();
 
             if (!includeCids) {
                 macrosImport = macrosImport
@@ -423,15 +411,15 @@ public class MacroManager {
             }
 
             var macroIndexMap = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-            for (int i = 0; i < Plugin.Config.Macros.Count; i++) {
-                if (!string.IsNullOrEmpty(Plugin.Config.Macros[i].Name)) {
-                    macroIndexMap[Plugin.Config.Macros[i].Name] = i;
+            for (int i = 0; i < _config.Macros.Count; i++) {
+                if (!string.IsNullOrEmpty(_config.Macros[i].Name)) {
+                    macroIndexMap[_config.Macros[i].Name] = i;
                 }
             }
 
             void AddImportedMacro(Macro macro) {
-                int newIndex = Plugin.Config.Macros.Count;
-                Plugin.Config.Macros.Add(macro);
+                int newIndex = _config.Macros.Count;
+                _config.Macros.Add(macro);
                 macroIndexMap[macro.Name] = newIndex;
             }
 
@@ -457,7 +445,7 @@ public class MacroManager {
                 case MacroImportMode.Merge: {
                         foreach (var macroImport in macrosImport) {
                             if (macroIndexMap.TryGetValue(macroImport.Name, out var idx)) {
-                                Plugin.Config.Macros[idx] = macroImport;
+                                _config.Macros[idx] = macroImport;
                             } else {
                                 AddMacro(macroImport);
                             }
@@ -468,18 +456,18 @@ public class MacroManager {
                 case MacroImportMode.ReplaceExisting: {
                         foreach (var macroImport in macrosImport) {
                             if (macroIndexMap.TryGetValue(macroImport.Name, out var idx)) {
-                                Plugin.Config.Macros[idx] = macroImport;
+                                _config.Macros[idx] = macroImport;
                             }
                         }
                     }
                     break;
 
                 case MacroImportMode.OverwriteAll:
-                    Plugin.Config.Macros = macrosImport;
+                    _config.Macros = macrosImport;
                     break;
             }
 
-            Plugin.IpcProvider.SyncConfiguration();
+            _configSync.Save();
             DalamudApi.ShowNotification("Macros imported!", NotificationType.Success, 5000);
         } catch (Exception e) {
             DalamudApi.PluginLog.Error(e, "Error while importing macros");

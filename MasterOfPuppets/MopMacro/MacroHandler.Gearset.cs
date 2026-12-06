@@ -4,7 +4,7 @@ using System.Threading.Tasks;
 
 namespace MasterOfPuppets;
 
-public partial class MacroHandler {
+internal partial class MacroHandler {
     private async Task HandleMopMoveGearsets(string macroId, string args, CancellationToken token) {
         var indices = new List<int>();
         foreach (var part in args.Split(',', System.StringSplitOptions.RemoveEmptyEntries | System.StringSplitOptions.TrimEntries)) {
@@ -17,9 +17,9 @@ public partial class MacroHandler {
         if (indices.Count == 0) return;
 
         await DalamudApi.Framework.RunOnFrameworkThread(() => {
-            GearsetManager.MoveGearsetsToArmoury(Plugin, indices);
+            GearsetManager.MoveGearsetsToArmoury(_itemMover, indices);
         });
 
-        await Plugin.ItemMover.WhenComplete().WaitAsync(token);
+        await _itemMover.WhenComplete().WaitAsync(token);
     }
 }

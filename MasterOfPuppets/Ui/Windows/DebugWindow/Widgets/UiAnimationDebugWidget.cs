@@ -7,7 +7,7 @@ public sealed class UiAnimationDebugWidget : Widget {
     readonly HeartEffect heartEffect = new();
     readonly FireworkEffect fireworkEffect = new();
 
-    internal UiAnimationDebugWidget() {
+    public UiAnimationDebugWidget() {
         snowEffect.Enabled = false;
         heartEffect.Enabled = false;
         fireworkEffect.Enabled = false;

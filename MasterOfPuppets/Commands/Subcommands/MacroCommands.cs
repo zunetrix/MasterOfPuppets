@@ -2,17 +2,27 @@ using System;
 
 using Dalamud.Interface.ImGuiNotification;
 
+using MasterOfPuppets.Ipc;
+using MasterOfPuppets.Movement;
 using MasterOfPuppets.Util;
 
 namespace MasterOfPuppets;
 
 /// <summary>/mop subcommands: Macro execution, variables and timing.</summary>
-internal static class MacroCommands {
-    public static void Register(SubcommandRegistry r, Plugin plugin) {
+[AutoConstruct]
+internal sealed partial class MacroCommands : ISubcommandGroup {
+    private readonly MacroManager _macroManager;
+    private readonly IpcProvider _ipcProvider;
+    private readonly MovementControl _movementControl;
+    private readonly MacroHandler _macroHandler;
+    private readonly Configuration _config;
+    private readonly ConfigSync _configSync;
+
+    public void Register(SubcommandRegistry r) {
         r.Add("run", ctx => {
-            var macroIndex = plugin.MacroManager.FindMacroIndex(ctx[1]);
+            var macroIndex = _macroManager.FindMacroIndex(ctx[1]);
             var inlineVars = ctx.Count > 2 ? ArgumentParser.ParseInlineVars(ctx[2]) : null;
-            plugin.IpcProvider.RunMacro(macroIndex, inlineVars);
+            _ipcProvider.RunMacro(macroIndex, inlineVars);
         })
             .Requires(1)
             .Doc(new MopAction {
@@ -68,8 +78,8 @@ internal static class MacroCommands {
             });
 
         r.Add("stop", _ => {
-            plugin.StopAllMovementLocal();
-            plugin.MacroHandler.StopMacroQueueExecution();
+            _movementControl.StopAllLocal();
+            _macroHandler.StopMacroQueueExecution();
         })
             .Doc(new MopAction {
                 Category = MopActionCategory.PluginCommand,
@@ -84,7 +94,7 @@ internal static class MacroCommands {
                 """
             });
 
-        r.Add("stopmacro", _ => plugin.MacroHandler.StopMacroQueueExecution())
+        r.Add("stopmacro", _ => _macroHandler.StopMacroQueueExecution())
             .Doc(new MopAction {
                 Category = MopActionCategory.PluginCommand,
                 TextCommand = "/mop stopmacro",
@@ -104,7 +114,7 @@ internal static class MacroCommands {
                 ctx.Fail("no valid variables found");
                 return;
             }
-            plugin.IpcProvider.UpdateMacroVariables(variables);
+            _ipcProvider.UpdateMacroVariables(variables);
         })
             .Alias("setvars")
             .Requires(1)
@@ -133,8 +143,8 @@ internal static class MacroCommands {
                 ctx.Error("Invalid delay value.");
                 return;
             }
-            plugin.Config.DelayBetweenActions = Math.Clamp(Math.Round(delay, 2, MidpointRounding.AwayFromZero), 0.0, 60.0);
-            plugin.Config.Save();
+            _config.DelayBetweenActions = Math.Clamp(Math.Round(delay, 2, MidpointRounding.AwayFromZero), 0.0, 60.0);
+            _config.Save();
         })
             .Requires(1)
             .WithUsage("/mop globaldelay <0.00 - 60.00>")
@@ -154,7 +164,7 @@ internal static class MacroCommands {
                 """
             });
 
-        r.Add("reloadconfig", _ => plugin.ReloadConfigFromDisk())
+        r.Add("reloadconfig", _ => _configSync.ReloadFromDisk())
             .WithUsage("/mop reloadconfig")
             .Doc(MopActionSubCategory.Settings, "Reloads the plugin configuration from disk.");
     }

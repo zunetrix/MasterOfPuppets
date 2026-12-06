@@ -6,16 +6,22 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
+using MasterOfPuppets.Ipc;
+
 namespace MasterOfPuppets;
 
-public class CommandsSettingsWidget : Widget {
+internal class CommandsSettingsWidget : Widget {
     // commandKey → { defaultAlias → current input text }
     private readonly Dictionary<string, Dictionary<string, string>> _aliasInputs = new();
 
-    private Plugin Plugin { get; }
+    private readonly Configuration _config;
+    private readonly ConfigSync _configSync;
+    private readonly IpcProvider _ipcProvider;
 
-    internal CommandsSettingsWidget(Plugin plugin) {
-        Plugin = plugin;
+    public CommandsSettingsWidget(Configuration config, ConfigSync configSync, IpcProvider ipcProvider) {
+        _config = config;
+        _configSync = configSync;
+        _ipcProvider = ipcProvider;
     }
 
     public override void OnShow() {
@@ -23,7 +29,7 @@ public class CommandsSettingsWidget : Widget {
             _aliasInputs[def.Key] = new();
             foreach (var alias in def.DefaultAliases) {
                 if (alias.Equals(def.DefaultCommand, StringComparison.OrdinalIgnoreCase)) continue;
-                _aliasInputs[def.Key][alias] = GetEffectiveAliasName(Plugin, def.Key, alias);
+                _aliasInputs[def.Key][alias] = GetEffectiveAliasName(def.Key, alias);
             }
         }
         base.OnShow();
@@ -45,7 +51,7 @@ public class CommandsSettingsWidget : Widget {
 
             ImGui.TextDisabled(def.DefaultCommand);
 
-            Plugin.Config.EnabledCommandAliases.TryGetValue(def.Key, out var enabledAliases);
+            _config.EnabledCommandAliases.TryGetValue(def.Key, out var enabledAliases);
             if (!_aliasInputs.ContainsKey(def.Key)) _aliasInputs[def.Key] = new();
 
             foreach (var alias in visibleAliases) {
@@ -53,21 +59,21 @@ public class CommandsSettingsWidget : Widget {
 
                 bool enabled = enabledAliases != null && enabledAliases.Contains(alias, StringComparer.OrdinalIgnoreCase);
                 if (ImGui.Checkbox($"##chk_{def.Key}_{alias}", ref enabled)) {
-                    if (!Plugin.Config.EnabledCommandAliases.ContainsKey(def.Key))
-                        Plugin.Config.EnabledCommandAliases[def.Key] = new();
+                    if (!_config.EnabledCommandAliases.ContainsKey(def.Key))
+                        _config.EnabledCommandAliases[def.Key] = new();
                     if (enabled)
-                        Plugin.Config.EnabledCommandAliases[def.Key].Add(alias);
+                        _config.EnabledCommandAliases[def.Key].Add(alias);
                     else
-                        Plugin.Config.EnabledCommandAliases[def.Key].Remove(alias);
-                    SaveAndRefreshCommands(Plugin);
+                        _config.EnabledCommandAliases[def.Key].Remove(alias);
+                    SaveAndRefreshCommands();
                 }
 
                 ImGui.SameLine();
 
                 if (!_aliasInputs[def.Key].TryGetValue(alias, out var aliasInput))
-                    aliasInput = _aliasInputs[def.Key][alias] = GetEffectiveAliasName(Plugin, def.Key, alias);
+                    aliasInput = _aliasInputs[def.Key][alias] = GetEffectiveAliasName(def.Key, alias);
 
-                string stored = GetEffectiveAliasName(Plugin, def.Key, alias);
+                string stored = GetEffectiveAliasName(def.Key, alias);
                 bool inputDiffers = !aliasInput.Equals(stored, StringComparison.OrdinalIgnoreCase);
                 bool isValid = aliasInput.StartsWith('/') && aliasInput.Length >= 2 && !aliasInput.Contains(' ');
 
@@ -78,21 +84,21 @@ public class CommandsSettingsWidget : Widget {
                 ImGui.SameLine();
                 using (ImRaii.Disabled(!inputDiffers || !isValid)) {
                     if (ImGui.Button($"Apply##aliasApply_{def.Key}_{alias}")) {
-                        if (!Plugin.Config.CustomAliasNames.ContainsKey(def.Key))
-                            Plugin.Config.CustomAliasNames[def.Key] = new();
-                        Plugin.Config.CustomAliasNames[def.Key][alias] = aliasInput.Trim().ToLowerInvariant();
-                        SaveAndRefreshCommands(Plugin);
+                        if (!_config.CustomAliasNames.ContainsKey(def.Key))
+                            _config.CustomAliasNames[def.Key] = new();
+                        _config.CustomAliasNames[def.Key][alias] = aliasInput.Trim().ToLowerInvariant();
+                        SaveAndRefreshCommands();
                     }
                 }
 
-                bool hasCustom = Plugin.Config.CustomAliasNames.TryGetValue(def.Key, out var cn) && cn.ContainsKey(alias);
+                bool hasCustom = _config.CustomAliasNames.TryGetValue(def.Key, out var cn) && cn.ContainsKey(alias);
                 ImGui.SameLine();
                 using (ImRaii.Disabled(!hasCustom)) {
                     if (ImGui.Button($"Reset##aliasReset_{def.Key}_{alias}")) {
-                        Plugin.Config.CustomAliasNames.TryGetValue(def.Key, out var rn);
+                        _config.CustomAliasNames.TryGetValue(def.Key, out var rn);
                         rn?.Remove(alias);
                         _aliasInputs[def.Key][alias] = alias;
-                        SaveAndRefreshCommands(Plugin);
+                        SaveAndRefreshCommands();
                     }
                 }
 
@@ -103,17 +109,16 @@ public class CommandsSettingsWidget : Widget {
         }
     }
 
-    private string GetEffectiveAliasName(Plugin Plugin, string key, string defaultAlias) {
-        if (Plugin.Config.CustomAliasNames.TryGetValue(key, out var names) &&
+    private string GetEffectiveAliasName(string key, string defaultAlias) {
+        if (_config.CustomAliasNames.TryGetValue(key, out var names) &&
             names.TryGetValue(defaultAlias, out var custom) &&
             !string.IsNullOrWhiteSpace(custom))
             return custom;
         return defaultAlias;
     }
 
-    private void SaveAndRefreshCommands(Plugin Plugin) {
-        Plugin.Config.Save();
-        Plugin.IpcProvider.SyncConfiguration();
-        Plugin.IpcProvider.RefreshCommands();
+    private void SaveAndRefreshCommands() {
+        _configSync.Save();
+        _ipcProvider.RefreshCommands();
     }
 }

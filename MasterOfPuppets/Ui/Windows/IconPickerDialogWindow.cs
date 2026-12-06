@@ -6,7 +6,6 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
-using MasterOfPuppets.Extensions.Dalamud;
 using MasterOfPuppets.Util;
 using MasterOfPuppets.Util.ImGuiIconPicker;
 

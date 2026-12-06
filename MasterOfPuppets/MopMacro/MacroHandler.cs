@@ -6,10 +6,20 @@ using System.Threading;
 using System.Threading.Channels;
 using System.Threading.Tasks;
 
+using MasterOfPuppets.Formations;
+using MasterOfPuppets.Ipc;
+using MasterOfPuppets.Movement;
+
 namespace MasterOfPuppets;
 
-public partial class MacroHandler : IDisposable {
-    private Plugin Plugin { get; }
+internal partial class MacroHandler : IDisposable {
+    private readonly Configuration _config;
+    private readonly MacroManager _macroManager;
+    private readonly ItemMover _itemMover;
+    private readonly MovementManager _movementManager;
+    private readonly MovementControl _movementControl;
+    private readonly IpcProvider _ipcProvider;
+    private readonly FormationLocalMovementExecutor _formationExecutor;
 
     private sealed class MacroQueueState : IDisposable {
         public List<string> PendingMacros { get; } = new();  // macro names waiting in queue
@@ -132,8 +142,21 @@ public partial class MacroHandler : IDisposable {
         return tokenEnd < 0 ? trimmed : trimmed[..tokenEnd];
     }
 
-    public MacroHandler(Plugin plugin) {
-        Plugin = plugin;
+    public MacroHandler(
+        Configuration config,
+        MacroManager macroManager,
+        ItemMover itemMover,
+        MovementManager movementManager,
+        MovementControl movementControl,
+        IpcProvider ipcProvider,
+        FormationLocalMovementExecutor formationExecutor) {
+        _config = config;
+        _macroManager = macroManager;
+        _itemMover = itemMover;
+        _movementManager = movementManager;
+        _movementControl = movementControl;
+        _ipcProvider = ipcProvider;
+        _formationExecutor = formationExecutor;
 
         _commands = new Dictionary<string, MacroCommand>(StringComparer.OrdinalIgnoreCase) {
             ["mopwait"] = new(HandleMopWait, SkipGlobalDelay: CommandSkipsGlobalDelay("mopwait")),
@@ -276,7 +299,7 @@ public partial class MacroHandler : IDisposable {
                 if (command != null && command.Equals("mopif", StringComparison.OrdinalIgnoreCase)) {
                     if (TryParseInlineIf(args, out var inlineCond, out var inlineAction)) {
                         bool parentActive = condStack.Count == 0 || condStack.Peek().IsActive;
-                        if (parentActive && await MacroConditionEvaluator.EvaluateAsync(inlineCond, Plugin)) {
+                        if (parentActive && await MacroConditionEvaluator.EvaluateAsync(inlineCond)) {
                             await ExecuteSingleAction(macroId, inlineAction, delayBetweenActions, token, phaseClock);
                         }
                         continue;
@@ -285,7 +308,7 @@ public partial class MacroHandler : IDisposable {
                     // Block /mopif <condition>
                     bool parentIsActive = condStack.Count == 0 || condStack.Peek().IsActive;
                     if (parentIsActive) {
-                        bool cond = await MacroConditionEvaluator.EvaluateAsync(args ?? string.Empty, Plugin);
+                        bool cond = await MacroConditionEvaluator.EvaluateAsync(args ?? string.Empty);
                         condStack.Push(new ConditionalFrame {
                             ParentActive = true,
                             BranchTaken = cond,
@@ -310,7 +333,7 @@ public partial class MacroHandler : IDisposable {
                         if (!frame.ParentActive || frame.BranchTaken) {
                             frame.IsActive = false;
                         } else {
-                            bool cond = await MacroConditionEvaluator.EvaluateAsync(args ?? string.Empty, Plugin);
+                            bool cond = await MacroConditionEvaluator.EvaluateAsync(args ?? string.Empty);
                             frame.IsActive = cond;
                             if (cond) frame.BranchTaken = true;
                         }
@@ -467,7 +490,7 @@ public partial class MacroHandler : IDisposable {
 
         if (command != null && _commands.TryGetValue(command, out var cmd)) {
             await cmd.Handler(macroId, args!, token);
-            if (!cmd.SkipGlobalDelay && !CommandSkipsGlobalDelay(command, Plugin.Config.GlobalDelayExcludedCommands) && delayBetweenActions > 0.0) {
+            if (!cmd.SkipGlobalDelay && !CommandSkipsGlobalDelay(command, _config.GlobalDelayExcludedCommands) && delayBetweenActions > 0.0) {
                 var delayMs = TimeSpan.FromSeconds(Math.Round(delayBetweenActions, 2, MidpointRounding.AwayFromZero));
                 DalamudApi.PluginLog.Debug($"[Global Delay] {delayMs.TotalMinutes:00}:{delayMs.Seconds:00}.{delayMs.Milliseconds:00}");
                 await Task.Delay(delayMs, token);
@@ -476,7 +499,7 @@ public partial class MacroHandler : IDisposable {
             // No regex match OR unrecognised command - forward raw to chat
             DalamudApi.PluginLog.Debug($"[Execute Action] {action}");
             _ = DalamudApi.Framework.RunOnFrameworkThread(() => { Chat.SendMessage(action); });
-            if (!CommandSkipsGlobalDelay(command ?? string.Empty, Plugin.Config.GlobalDelayExcludedCommands) && delayBetweenActions > 0.0) {
+            if (!CommandSkipsGlobalDelay(command ?? string.Empty, _config.GlobalDelayExcludedCommands) && delayBetweenActions > 0.0) {
                 var delayMs = TimeSpan.FromSeconds(Math.Round(delayBetweenActions, 2, MidpointRounding.AwayFromZero));
                 await Task.Delay(delayMs, token);
             }
@@ -484,18 +507,18 @@ public partial class MacroHandler : IDisposable {
     }
 
     private ResolvedMacroActions ResolveLocalPlayerMacroActions(int macroIndex, Dictionary<string, string>? inlineVars = null) {
-        var macro = Plugin.MacroManager.GetMacroByIndex(macroIndex);
+        var macro = _macroManager.GetMacroByIndex(macroIndex);
         var playerCid = DalamudApi.PlayerState.ContentId;
         var plan = macro.CreateCidExecutionPlan(
             playerCid,
-            Plugin.Config.CidsGroups,
+            _config.CidsGroups,
             inlineVars,
-            MacroRuntimeVariables.FromCurrentGameState(Plugin.Config.DelayBetweenActions));
+            MacroRuntimeVariables.FromCurrentGameState(_config.DelayBetweenActions));
         return new ResolvedMacroActions(macro.Name, plan);
     }
 
     private ResolvedMacroActions ResolveLocalPlayerMacroActions(string macroNameOrNumber, Dictionary<string, string>? inlineVars = null) {
-        int macroIndex = Plugin.MacroManager.FindMacroIndex(macroNameOrNumber);
+        int macroIndex = _macroManager.FindMacroIndex(macroNameOrNumber);
         return ResolveLocalPlayerMacroActions(macroIndex, inlineVars);
     }
 
@@ -527,7 +550,7 @@ public partial class MacroHandler : IDisposable {
             var resolved = await ResolveLocalPlayerMacroActionsOnFrameworkThread(macroIndex, inlineVars);
             if (token.IsCancellationRequested)
                 return;
-            EnqueueMacroPlan(resolved.MacroName, resolved.Plan, Plugin.Config.DelayBetweenActions);
+            EnqueueMacroPlan(resolved.MacroName, resolved.Plan, _config.DelayBetweenActions);
         } catch (Exception ex) {
             DalamudApi.PluginLog.Error(ex, $"[MacroHandler] Failed to resolve macro {macroIndex + 1}");
         }
@@ -541,7 +564,7 @@ public partial class MacroHandler : IDisposable {
             var resolved = await ResolveLocalPlayerMacroActionsOnFrameworkThread(macroNameOrNumber, inlineVars);
             if (token.IsCancellationRequested)
                 return;
-            EnqueueMacroPlan(resolved.MacroName, resolved.Plan, Plugin.Config.DelayBetweenActions);
+            EnqueueMacroPlan(resolved.MacroName, resolved.Plan, _config.DelayBetweenActions);
         } catch (Exception ex) {
             DalamudApi.PluginLog.Error(ex, $"[MacroHandler] Failed to resolve macro {macroNameOrNumber}");
         }
@@ -558,13 +581,13 @@ public partial class MacroHandler : IDisposable {
     public bool ExecuteMacro(Macro macro) {
         var plan = macro.CreateCidExecutionPlan(
             DalamudApi.PlayerState.ContentId,
-            Plugin.Config.CidsGroups,
+            _config.CidsGroups,
             null,
-            MacroRuntimeVariables.FromCurrentGameState(Plugin.Config.DelayBetweenActions));
+            MacroRuntimeVariables.FromCurrentGameState(_config.DelayBetweenActions));
         if (plan.ActionTemplates.Length == 0)
             return false;
 
-        EnqueueMacroPlan(macro.Name, plan, Plugin.Config.DelayBetweenActions);
+        EnqueueMacroPlan(macro.Name, plan, _config.DelayBetweenActions);
         return true;
     }
 
@@ -589,7 +612,12 @@ public partial class MacroHandler : IDisposable {
         StopLoopQueue();
     }
 
+    private bool _disposed;
+
+    /// <summary>Stops the running macros. Safe to call more than once (the plugin stops macros early on unload).</summary>
     public void Dispose() {
+        if (_disposed) return;
+        _disposed = true;
         _macroState.RequestStop();
         _loopState.RequestStop();
         _cts.Cancel();

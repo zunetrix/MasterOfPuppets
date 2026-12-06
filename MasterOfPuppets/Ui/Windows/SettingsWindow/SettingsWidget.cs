@@ -1,11 +1,15 @@
+using System;
+
 using Dalamud.Interface;
 using Dalamud.Interface.Utility.Raii;
 
 using MasterOfPuppets.Resources;
 
+using Microsoft.Extensions.DependencyInjection;
+
 namespace MasterOfPuppets;
 
-public class SettingsWidget : Widget {
+internal class SettingsWidget : Widget {
     private readonly WidgetManager _widgetManager;
     // tab to select on the next draw (see Open)
     private static string? _pendingTab;
@@ -18,19 +22,19 @@ public class SettingsWidget : Widget {
 
     private readonly SidebarNav _nav = new("Settings", 150f) { MinWidth = 80f, MaxWidth = 250f, Searchable = false };
 
-    internal SettingsWidget(Plugin plugin) {
+    public SettingsWidget(IServiceProvider services) {
 
         // no WindowManager: the tabs are not detachable (the whole Settings page is, from the main window)
         _widgetManager = new WidgetManager(nameof(SettingsWidget));
-        _widgetManager.Add("General", () => Language.SettingsGeneralTab, FontAwesomeIcon.Cog, () => new GeneralSettingsWidget(plugin));
-        _widgetManager.Add("Interface", "Interface", FontAwesomeIcon.Desktop, () => new InterfaceSettingsWidget(plugin));
-        _widgetManager.Add(OverlaySettingsWidget.TabId, "Overlays", FontAwesomeIcon.LayerGroup, () => new OverlaySettingsWidget(plugin));
-        _widgetManager.Add("Appearance", "Appearance", FontAwesomeIcon.PaintBrush, () => new AppearanceSettingsWidget(plugin));
-        _widgetManager.Add("Multibox", "Multibox", FontAwesomeIcon.Clone, () => new MultiboxSettingsWidget(plugin));
-        _widgetManager.Add("Broadcast", "Broadcast", FontAwesomeIcon.BroadcastTower, () => new BroadcastSettingsWidget(plugin));
-        _widgetManager.Add("Macros", "Macros", FontAwesomeIcon.Scroll, () => new MacrosSettingsWidget(plugin));
-        _widgetManager.Add("Commands", "Commands", FontAwesomeIcon.Terminal, () => new CommandsSettingsWidget(plugin));
-        _widgetManager.Add("RemoteControl", "Remote Control", FontAwesomeIcon.Wifi, () => new RemoteControlSettingsWidget(plugin));
+        _widgetManager.Add("General", () => Language.SettingsGeneralTab, FontAwesomeIcon.Cog, () => ActivatorUtilities.CreateInstance<GeneralSettingsWidget>(services));
+        _widgetManager.Add("Interface", "Interface", FontAwesomeIcon.Desktop, () => ActivatorUtilities.CreateInstance<InterfaceSettingsWidget>(services));
+        _widgetManager.Add(OverlaySettingsWidget.TabId, "Overlays", FontAwesomeIcon.LayerGroup, () => ActivatorUtilities.CreateInstance<OverlaySettingsWidget>(services));
+        _widgetManager.Add("Appearance", "Appearance", FontAwesomeIcon.PaintBrush, () => ActivatorUtilities.CreateInstance<AppearanceSettingsWidget>(services));
+        _widgetManager.Add("Multibox", "Multibox", FontAwesomeIcon.Clone, () => ActivatorUtilities.CreateInstance<MultiboxSettingsWidget>(services));
+        _widgetManager.Add("Broadcast", "Broadcast", FontAwesomeIcon.BroadcastTower, () => ActivatorUtilities.CreateInstance<BroadcastSettingsWidget>(services));
+        _widgetManager.Add("Macros", "Macros", FontAwesomeIcon.Scroll, () => ActivatorUtilities.CreateInstance<MacrosSettingsWidget>(services));
+        _widgetManager.Add("Commands", "Commands", FontAwesomeIcon.Terminal, () => ActivatorUtilities.CreateInstance<CommandsSettingsWidget>(services));
+        _widgetManager.Add("RemoteControl", "Remote Control", FontAwesomeIcon.Wifi, () => ActivatorUtilities.CreateInstance<RemoteControlSettingsWidget>(services));
     }
 
     public override void OnHide() {

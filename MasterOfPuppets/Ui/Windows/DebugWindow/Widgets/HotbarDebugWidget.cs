@@ -7,14 +7,13 @@ using FFXIVClientStructs.FFXIV.Client.UI.Misc;
 
 using Lumina.Excel.Sheets;
 
-using MasterOfPuppets.Extensions.Dalamud;
 using MasterOfPuppets.Resources;
 using MasterOfPuppets.Util;
 
 namespace MasterOfPuppets.Debug;
 
 public sealed class HotbarDebugWidget : Widget {
-    internal HotbarDebugWidget() { }
+    public HotbarDebugWidget() { }
 
     public override unsafe void Draw() {
         var raptureHotbarModule = RaptureHotbarModule.Instance();

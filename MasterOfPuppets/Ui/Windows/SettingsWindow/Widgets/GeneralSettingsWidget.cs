@@ -3,32 +3,31 @@ using Dalamud.Interface;
 using Dalamud.Interface.Utility;
 
 using MasterOfPuppets.Resources;
-using MasterOfPuppets.Util;
 
 namespace MasterOfPuppets;
 
-public class GeneralSettingsWidget : Widget {
-    private Plugin Plugin { get; }
+internal class GeneralSettingsWidget : Widget {
+    private readonly Configuration _config;
+    private readonly ConfigSync _configSync;
 
-    internal GeneralSettingsWidget(Plugin plugin) {
-        Plugin = plugin;
+    public GeneralSettingsWidget(Configuration config, ConfigSync configSync) {
+        _config = config;
+        _configSync = configSync;
     }
 
     public override void Draw() {
         using (ImUi.Card(Language.SettingsGeneralTab, FontAwesomeIcon.Cog)) {
-            var syncClients = Plugin.Config.SyncClients;
+            var syncClients = _config.SyncClients;
             if (ImGui.Checkbox(Language.SettingsWindowSyncClients, ref syncClients)) {
-                Plugin.Config.SyncClients = syncClients;
-                Plugin.Config.Save();
-                Plugin.IpcProvider.SyncConfiguration();
+                _config.SyncClients = syncClients;
+                _configSync.Save();
             }
             ImUi.HelpMarker("Allow actions to be executed in broadcast to all clients");
 
-            var saveConfigAfterSync = Plugin.Config.SaveConfigAfterSync;
+            var saveConfigAfterSync = _config.SaveConfigAfterSync;
             if (ImGui.Checkbox(Language.SettingsWindowSaveConfigAfterSync, ref saveConfigAfterSync)) {
-                Plugin.Config.SaveConfigAfterSync = saveConfigAfterSync;
-                Plugin.Config.Save();
-                Plugin.IpcProvider.SyncConfiguration();
+                _config.SaveConfigAfterSync = saveConfigAfterSync;
+                _configSync.Save();
             }
             ImUi.HelpMarker("Enable for accounts with individual config file");
         }
@@ -37,16 +36,16 @@ public class GeneralSettingsWidget : Widget {
         ImGui.Spacing();
 
         using (ImUi.Card("Plugin Window", FontAwesomeIcon.WindowMaximize)) {
-            var openOnStartup = Plugin.Config.OpenOnStartup;
+            var openOnStartup = _config.OpenOnStartup;
             if (ImGui.Checkbox(Language.SettingsWindowOpenOnStartup, ref openOnStartup)) {
-                Plugin.Config.OpenOnStartup = openOnStartup;
-                Plugin.IpcProvider.SyncConfiguration();
+                _config.OpenOnStartup = openOnStartup;
+                _configSync.Save();
             }
 
-            var openOnLogin = Plugin.Config.OpenOnLogin;
+            var openOnLogin = _config.OpenOnLogin;
             if (ImGui.Checkbox(Language.SettingsWindowOpenLogin, ref openOnLogin)) {
-                Plugin.Config.OpenOnLogin = openOnLogin;
-                Plugin.IpcProvider.SyncConfiguration();
+                _config.OpenOnLogin = openOnLogin;
+                _configSync.Save();
             }
         }
 

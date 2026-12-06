@@ -1,8 +1,6 @@
 using FFXIVClientStructs.FFXIV.Client.UI.Agent;
 using FFXIVClientStructs.FFXIV.Client.UI.Info;
 
-using MasterOfPuppets.Extensions;
-
 namespace MasterOfPuppets;
 
 // https://github.com/Infiziert90/ChatTwo/blob/main/ChatTwo/GameFunctions/Party.cs

@@ -2,8 +2,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 
-using MasterOfPuppets.Extensions;
-
 namespace MasterOfPuppets.Formations;
 
 public static class FormationPointMovement {

@@ -7,15 +7,20 @@ using Dalamud.Game.Text;
 using Dalamud.Game.Text.SeStringHandling;
 using Dalamud.Game.Text.SeStringHandling.Payloads;
 
-using MasterOfPuppets.Formations;
-using MasterOfPuppets.Util;
-
 using Lumina.Text.ReadOnly;
+
+using MasterOfPuppets.Formations;
+using MasterOfPuppets.Ipc;
+using MasterOfPuppets.Util;
 
 namespace MasterOfPuppets;
 
 internal class ChatWatcher : IDisposable {
-    private Plugin Plugin { get; }
+    private readonly Configuration _config;
+    private readonly MacroManager _macroManager;
+    private readonly MacroHandler _macroHandler;
+    private readonly IpcProvider _ipcProvider;
+    private readonly FormationLocalMovementExecutor _formationExecutor;
     // private bool _isRegistered;
 
     public readonly HashSet<XivChatType> AllowedChatTypes = new()
@@ -43,76 +48,46 @@ internal class ChatWatcher : IDisposable {
         XivChatType.CrossLinkShell8,
     };
 
-    private readonly Dictionary<string, Action<string[], string>> CommandHandlers;
+    private readonly ChatCommandRouter _router;
 
-    public ChatWatcher(Plugin plugin) {
-        Plugin = plugin;
-        CommandHandlers = new(StringComparer.OrdinalIgnoreCase) {
-            ["moprun"] = HandleRunMacro,
-            ["mopstop"] = HandleStopMacroExecution,
-            ["mopbr"] = HandleBroadcastCommandExecution,
-            ["mopbrn"] = HandleBroadcastNotMeCommandExecution,
-            ["mopbrc"] = HandleBroadcastCharacterCommandExecution,
-            ["mopbrg"] = HandleBroadcastGroupCommandExecution,
-            ["mopformation"] = HandleFormationCommand,
+    public ChatWatcher(
+        Configuration config,
+        MacroManager macroManager,
+        MacroHandler macroHandler,
+        IpcProvider ipcProvider,
+        FormationLocalMovementExecutor formationExecutor) {
+        _config = config;
+        _macroManager = macroManager;
+        _macroHandler = macroHandler;
+        _ipcProvider = ipcProvider;
+        _formationExecutor = formationExecutor;
+        _router = new ChatCommandRouter(DalamudApi.ChatGui, DalamudApi.PluginLog) {
+            Enabled = () => _config.UseChatSync,
+            ChannelFilter = type => AllowedChatTypes.Contains(type) && _config.ListenedChatTypes.Contains(type),
+            SenderResolver = GetSenderName,
+            SenderFilter = IsAllowedSender,
+            Tokenizer = ArgumentParser.ParseChatArgs,
         };
 
-        DalamudApi.ChatGui.ChatMessage += OnChatMessage;
-        // UpdateRegistration();
+        Register("moprun", HandleRunMacro);
+        Register("mopstop", HandleStopMacroExecution);
+        Register("mopbr", HandleBroadcastCommandExecution);
+        Register("mopbrn", HandleBroadcastNotMeCommandExecution);
+        Register("mopbrc", HandleBroadcastCharacterCommandExecution);
+        Register("mopbrg", HandleBroadcastGroupCommandExecution);
+        Register("mopformation", HandleFormationCommand);
     }
+
+    private void Register(string command, Action<string[], string> handler) =>
+        _router.Register(command, ctx => handler(ctx.Args, ctx.Sender));
 
     public void Dispose() {
-        DalamudApi.ChatGui.ChatMessage -= OnChatMessage;
-    }
-
-    // public void UpdateRegistration() {
-    //     if (Plugin.Config.UseChatSync && !_isRegistered) {
-    //         DalamudApi.ChatGui.ChatMessage += OnChatMessage;
-    //         _isRegistered = true;
-    //     } else if (!Plugin.Config.UseChatSync && _isRegistered) {
-    //         DalamudApi.ChatGui.ChatMessage -= OnChatMessage;
-    //         _isRegistered = false;
-    //     }
-    // }
-
-    // public void Dispose() {
-    //     if (_isRegistered) {
-    //         DalamudApi.ChatGui.ChatMessage -= OnChatMessage;
-    //         _isRegistered = false;
-    //     }
-    // }
-
-    private void OnChatMessage(IChatMessage message) {
-        if (!Plugin.Config.UseChatSync) return;
-        if (message.IsHandled)
-            return;
-
-        var senderName = GetSenderName(message);
-
-        if (!AllowedChatTypes.Contains(message.LogKind)
-            || !Plugin.Config.ListenedChatTypes.Contains(message.LogKind)
-            || !IsAllowedSender(senderName)
-        ) {
-            return;
-        }
-
-        var parsedArgs = ArgumentParser.ParseChatArgs(ResolveTextWithIcons(message.Message));
-        if (!parsedArgs.Any()) return;
-
-#if DEBUG
-        DalamudApi.PluginLog.Debug($"OnChatMessage ({senderName} - {message.LogKind}): [{parsedArgs[0]}]: {string.Join("|", parsedArgs.Skip(1))}");
-#endif
-
-        if (CommandHandlers.TryGetValue(parsedArgs[0], out var action)) {
-            action.Invoke(parsedArgs.Skip(1).ToArray(), senderName);
-            // prevent show chat text
-            // isHandled = true;
-        }
+        _router.Dispose();
     }
 
     private void HandleRunMacro(string[] args, string senderName) {
         if (args.Length < 1) {
-            DalamudApi.ChatGui.PrintError($"Invalid command arguments expected 1 <macro name>");
+            Chat.PrintError($"Invalid command arguments expected 1 <macro name>");
             return;
         }
 
@@ -127,10 +102,10 @@ internal class ChatWatcher : IDisposable {
         }
 
         string macroNameOrIndex = args[0];
-        int macroIndex = Plugin.MacroManager.FindMacroIndex(macroNameOrIndex);
+        int macroIndex = _macroManager.FindMacroIndex(macroNameOrIndex);
         // Keep action templates and their variable context intact. Resolving to strings here
         // would freeze every variable and prevent later ChatSync updates from taking effect.
-        Plugin.MacroHandler.ExecuteMacro(macroIndex, inlineVars);
+        _macroHandler.ExecuteMacro(macroIndex, inlineVars);
     }
 
     public void SendChatStopMacroExecution() {
@@ -139,24 +114,24 @@ internal class ChatWatcher : IDisposable {
     }
 
     private void HandleStopMacroExecution(string[] args, string senderName) {
-        Plugin.IpcProvider.StopMacroExecution();
+        _ipcProvider.StopMacroExecution();
     }
 
     private void HandleBroadcastCommandExecution(string[] args, string senderName) {
         if (args.Length < 1) {
-            DalamudApi.ChatGui.PrintError($"Invalid command arguments expected 1 <command>");
+            Chat.PrintError($"Invalid command arguments expected 1 <command>");
             return;
         }
 
         var textCommand = string.Join(" ", args);
         if (TryHandleImmediateMacroVariableUpdate(textCommand))
             return;
-        Plugin.MacroHandler.EnqueueMacroActions("#mopbr-inline-macro", actions: [textCommand], delayBetweenActions: 0);
+        _macroHandler.EnqueueMacroActions("#mopbr-inline-macro", actions: [textCommand], delayBetweenActions: 0);
     }
 
     private void HandleBroadcastNotMeCommandExecution(string[] args, string senderName) {
         if (args.Length < 1) {
-            DalamudApi.ChatGui.PrintError($"Invalid command arguments expected 1 <command>");
+            Chat.PrintError($"Invalid command arguments expected 1 <command>");
             return;
         }
 
@@ -166,12 +141,12 @@ internal class ChatWatcher : IDisposable {
         var textCommand = string.Join(" ", args);
         if (TryHandleImmediateMacroVariableUpdate(textCommand))
             return;
-        Plugin.MacroHandler.EnqueueMacroActions("#mopbrn-inline-macro", actions: [textCommand], delayBetweenActions: 0);
+        _macroHandler.EnqueueMacroActions("#mopbrn-inline-macro", actions: [textCommand], delayBetweenActions: 0);
     }
 
     private void HandleBroadcastCharacterCommandExecution(string[] args, string senderName) {
         if (args.Length < 2) {
-            DalamudApi.ChatGui.PrintError($"Invalid command arguments expected 2 \"Character Name\" <command>");
+            Chat.PrintError($"Invalid command arguments expected 2 \"Character Name\" <command>");
             return;
         }
 
@@ -182,25 +157,25 @@ internal class ChatWatcher : IDisposable {
 
         if (TryHandleImmediateMacroVariableUpdate(textCommand))
             return;
-        Plugin.MacroHandler.EnqueueMacroActions("#mopbrc-inline-macro", actions: [textCommand], delayBetweenActions: 0);
+        _macroHandler.EnqueueMacroActions("#mopbrc-inline-macro", actions: [textCommand], delayBetweenActions: 0);
     }
 
     private void HandleBroadcastGroupCommandExecution(string[] args, string senderName) {
         if (args.Length < 2) {
-            DalamudApi.ChatGui.PrintError($"Invalid command arguments expected 2 \"Group Name\" <command>");
+            Chat.PrintError($"Invalid command arguments expected 2 \"Group Name\" <command>");
             return;
         }
 
         var groupName = args[0];
         var textCommand = string.Join(" ", args.Skip(1));
-        bool groupHasCid = Plugin.Config.CidsGroups.Any(group =>
+        bool groupHasCid = _config.CidsGroups.Any(group =>
             group.Name.Equals(groupName, StringComparison.InvariantCultureIgnoreCase) &&
             group.Cids.Contains(DalamudApi.PlayerState.ContentId)
         );
         if (!groupHasCid) return;
         if (TryHandleImmediateMacroVariableUpdate(textCommand))
             return;
-        Plugin.MacroHandler.EnqueueMacroActions("#mop-inline-macro-group", actions: [textCommand], delayBetweenActions: 0);
+        _macroHandler.EnqueueMacroActions("#mop-inline-macro-group", actions: [textCommand], delayBetweenActions: 0);
     }
 
     /// <summary>
@@ -220,24 +195,24 @@ internal class ChatWatcher : IDisposable {
             return false;
 
         if (parsedArgs.Count < 2) {
-            DalamudApi.ChatGui.PrintError("Invalid ChatSync variable update. Usage: mopbr /mop setvar -var=$name=value[;$other=value]");
+            Chat.PrintError("Invalid ChatSync variable update. Usage: mopbr /mop setvar -var=$name=value[;$other=value]");
             return true;
         }
 
         var variables = ArgumentParser.ParseInlineVars(parsedArgs[1]);
         if (variables.Count == 0) {
-            DalamudApi.ChatGui.PrintError("ChatSync variable update contained no valid variables.");
+            Chat.PrintError("ChatSync variable update contained no valid variables.");
             return true;
         }
 
-        int updated = Plugin.MacroHandler.UpdateActiveMacroVariables(variables);
+        int updated = _macroHandler.UpdateActiveMacroVariables(variables);
         DalamudApi.PluginLog.Debug($"[ChatSync] Updated {variables.Count} variable(s) on {updated} active macro queue(s)");
         return true;
     }
 
     private void HandleFormationCommand(string[] args, string senderName) {
         if (args.Length < 1) {
-            DalamudApi.ChatGui.PrintError("Invalid command arguments expected 1 <formation name>");
+            Chat.PrintError("Invalid command arguments expected 1 <formation name>");
             return;
         }
 
@@ -245,7 +220,7 @@ internal class ChatWatcher : IDisposable {
             args.Skip(1),
             FormationAnchorReference.Sender);
         if (anchor.InvalidArgument != null) {
-            DalamudApi.ChatGui.PrintError($"Invalid command argument: {anchor.InvalidArgument}");
+            Chat.PrintError($"Invalid command argument: {anchor.InvalidArgument}");
             return;
         }
 
@@ -254,7 +229,7 @@ internal class ChatWatcher : IDisposable {
         }
 
         if (anchor.Anchor.Kind == FormationAnchorKind.FocusTarget) {
-            DalamudApi.ChatGui.PrintError(
+            Chat.PrintError(
                 "Focus target anchor is not supported for chat-sync formation commands. Use /mopformationmove or /mop formation instead.");
             return;
         }
@@ -264,8 +239,7 @@ internal class ChatWatcher : IDisposable {
             : FormationAnchorReference.Named(senderName);
 
         _ = DalamudApi.Framework.RunOnFrameworkThread(() =>
-            FormationLocalMovementExecutor.ExecuteChatSyncedFormation(
-                Plugin,
+            _formationExecutor.ExecuteChatSyncedFormation(
                 args[0],
                 anchor.Anchor,
                 anchor.MovementMode,
@@ -279,10 +253,10 @@ internal class ChatWatcher : IDisposable {
     }
 
     private bool IsAllowedSender(string senderName) {
-        if (!Plugin.Config.UseChatCommandSenderWhitelist)
+        if (!_config.UseChatCommandSenderWhitelist)
             return true;
 
-        return Plugin.Config.ChatCommandSenderWhitelist.Any(allowed =>
+        return _config.ChatCommandSenderWhitelist.Any(allowed =>
             string.Equals(
                 FormationCharacterName.NormalizeWorldSeparator(allowed),
                 senderName,
@@ -319,37 +293,9 @@ internal class ChatWatcher : IDisposable {
         FormationCharacterName.NormalizeWorldSeparator(SanitizeSenderName(sender.ExtractText()));
 
     private static string GetSenderTextName(SeString sender) {
-        var senderName = FormationCharacterName.NormalizeWorldSeparator(SanitizeSenderName(ResolveTextWithIcons(sender)));
+        var senderName = FormationCharacterName.NormalizeWorldSeparator(SanitizeSenderName(sender.ToTextWithWorldSeparator()));
         return !string.IsNullOrWhiteSpace(senderName)
             ? senderName
-            : FormationCharacterName.NormalizeWorldSeparator(SanitizeSenderName(ResolveTextWithIcons(sender)));
-    }
-
-    private static string ResolveTextWithIcons(SeString seString) {
-        var sb = new System.Text.StringBuilder();
-        foreach (var payload in seString.Payloads) {
-            if (payload is TextPayload textPayload) {
-                sb.Append(textPayload.Text);
-            } else if (payload is IconPayload iconPayload) {
-                if (iconPayload.Icon == BitmapFontIcon.CrossWorld) {
-                    sb.Append('@');
-                }
-            }
-        }
-        return sb.ToString();
-    }
-
-    private static string ExtractTextWithIcons(SeString seString) {
-        var sb = new System.Text.StringBuilder();
-        foreach (var payload in seString.Payloads) {
-            if (payload is TextPayload textPayload) {
-                sb.Append(textPayload.Text);
-            } else if (payload is IconPayload iconPayload) {
-                if (Enum.TryParse<SeIconChar>(iconPayload.Icon.ToString(), out var seIconChar)) {
-                    sb.Append((char)seIconChar);
-                }
-            }
-        }
-        return sb.ToString();
+            : FormationCharacterName.NormalizeWorldSeparator(SanitizeSenderName(sender.ToTextWithWorldSeparator()));
     }
 }

@@ -6,17 +6,20 @@ using Dalamud.Game.Gui.Dtr;
 
 namespace MasterOfPuppets;
 
-internal sealed class ServerBarProvider : IDisposable {
-    private Plugin Plugin { get; }
+[AutoConstruct]
+internal sealed partial class ServerBarProvider : IDisposable {
+    private readonly Configuration _config;
+    private readonly KeyboardBroadcastManager _keyboardBroadcast;
+    private readonly IUiNavigator _ui;
 
     public readonly IDtrBarEntry _keyBroadcastDtrBarEntry = DalamudApi.DtrBar.Get("mop-keybroadcast");
 
-    public ServerBarProvider(Plugin plugin) {
-        Plugin = plugin;
-
+    [AutoPostConstruct]
+    private void Initialize() {
         _keyBroadcastDtrBarEntry.OnClick += OnKeyBroadcastBarClick;
-        _keyBroadcastDtrBarEntry.Shown = Plugin.Config.ShowKeyBroadcastBarInfo;
-        _keyBroadcastDtrBarEntry.Text = Plugin.KeyboardBroadcastManager.IsCapturing ? "KB: On" : "KB: Off";
+        _keyboardBroadcast.CaptureChanged += Update;
+        _keyBroadcastDtrBarEntry.Shown = _config.ShowKeyBroadcastBarInfo;
+        _keyBroadcastDtrBarEntry.Text = _keyboardBroadcast.IsCapturing ? "KB: On" : "KB: Off";
         // _keyBroadcastDtrBarEntry.Text = $"{SeIconChar.BoxedLetterM.ToIconString()}{SeIconChar.BoxedLetterO.ToIconString()}{SeIconChar.BoxedLetterP.ToIconString()}";
         _keyBroadcastDtrBarEntry.Tooltip = "Mop Key Broadcast: left click to toggle, right click to open window";
 
@@ -30,21 +33,22 @@ internal sealed class ServerBarProvider : IDisposable {
 
     private void OnKeyBroadcastBarClick(DtrInteractionEvent ev) {
         if (ev.ClickType == MouseClickType.Left) {
-            Plugin.IpcProvider.ToggleKeyboardBroadcast();
+            _keyboardBroadcast.ToggleBroadcast();
 
         } else if (ev.ClickType == MouseClickType.Right) {
-            Plugin.Windows.Toggle<MainWindow>();
+            _ui.ToggleMainWindow();
         }
         // if (ev.ModifierKeys.HasFlag(ClickModifierKeys.Ctrl))
     }
 
     public void Dispose() {
+        _keyboardBroadcast.CaptureChanged -= Update;
         _keyBroadcastDtrBarEntry.OnClick -= OnKeyBroadcastBarClick;
         _keyBroadcastDtrBarEntry.Remove();
     }
 
     public void Update() {
-        _keyBroadcastDtrBarEntry.Shown = Plugin.Config.ShowKeyBroadcastBarInfo;
-        _keyBroadcastDtrBarEntry.Text = Plugin.KeyboardBroadcastManager.IsCapturing ? "KB: On" : "KB: Off";
+        _keyBroadcastDtrBarEntry.Shown = _config.ShowKeyBroadcastBarInfo;
+        _keyBroadcastDtrBarEntry.Text = _keyboardBroadcast.IsCapturing ? "KB: On" : "KB: Off";
     }
 }

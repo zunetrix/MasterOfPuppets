@@ -9,14 +9,12 @@ using Dalamud.Interface.ImGuiNotification;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
-using MasterOfPuppets.Extensions.Dalamud;
-using MasterOfPuppets.Resources;
-
 using MasterOfPuppets.Ipc;
+using MasterOfPuppets.Resources;
 
 namespace MasterOfPuppets.Actions;
 
-public sealed class EmotesWidget : Widget {
+internal sealed class EmotesWidget : Widget {
     public override string? Subtitle => "Click an icon to broadcast it, right-click to copy the command";
 
     private readonly List<ExecutableAction> UnlockedActions = new();
@@ -29,10 +27,12 @@ public sealed class EmotesWidget : Widget {
 
     private IpcProvider IpcProvider { get; }
     private Configuration Config { get; }
+    private ConfigSync ConfigSync { get; }
 
-    internal EmotesWidget(IpcProvider ipcProvider, Configuration config) {
+    public EmotesWidget(IpcProvider ipcProvider, Configuration config, ConfigSync configSync) {
         IpcProvider = ipcProvider;
         Config = config;
+        ConfigSync = configSync;
     }
 
     public override void OnShow() {
@@ -130,11 +130,11 @@ public sealed class EmotesWidget : Widget {
         ImGui.SetNextItemWidth(70 * ImGuiHelpers.GlobalScale);
         if (ImGui.DragInt("##EmoteIconSize", ref emoteIconSize, 1, 20, 150)) {
             Config.ActionIconSize = Math.Clamp(emoteIconSize, 20, 150);
-            IpcProvider.SyncConfiguration();
+            ConfigSync.Save();
         }
         if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) {
             Config.ActionIconSize = 48;
-            IpcProvider.SyncConfiguration();
+            ConfigSync.Save();
         }
         ImUi.ToolTip("Icon size (drag or double-click to type)");
 

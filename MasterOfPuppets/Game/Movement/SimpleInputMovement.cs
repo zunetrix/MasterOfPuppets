@@ -4,8 +4,6 @@ using System.Threading;
 
 using Dalamud.Game.ClientState.Conditions;
 
-using MasterOfPuppets.Util;
-
 namespace MasterOfPuppets.Movement;
 
 public sealed class SimpleInputMovement : IDisposable {

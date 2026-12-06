@@ -2,12 +2,9 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 
-using MasterOfPuppets.Extensions;
-
 namespace MasterOfPuppets.Ipc;
 
 internal partial class IpcProvider {
-
     // Global sets of IDs in common with all peers for each type
     public HashSet<uint> CommonEmotes { get; private set; } = [];
     public HashSet<uint> CommonFaceWear { get; private set; } = [];
@@ -33,20 +30,7 @@ internal partial class IpcProvider {
         BroadCast(IpcMessage.Create(IpcMessageType.RequestEmoteList).Serialize(), includeSelf: false);
     }
 
-    [IpcHandle(IpcMessageType.RequestEmoteList)]
-    private void HandleRequestEmoteList(IpcMessage message) {
-        // Must access game data on the framework thread
-        DalamudApi.Framework.RunOnFrameworkThread(BroadcastMyEmoteList);
-    }
-
-    [IpcHandle(IpcMessageType.EmoteList)]
-    private void HandleEmoteList(IpcMessage message) {
-        var ids = new uint[message.Data.Length / sizeof(uint)];
-        Buffer.BlockCopy(message.Data, 0, ids, 0, message.Data.Length);
-        PeerEmoteLists[message.BroadcasterId] = [.. ids];
-    }
-
-    private void BroadcastMyEmoteList() {
+    internal void BroadcastMyEmoteList() {
         var ids = EmoteHelper.GetUnlockedItemsIds();
 
         var bytes = new byte[ids.Length * sizeof(uint)];
@@ -54,7 +38,7 @@ internal partial class IpcProvider {
         BroadCast(IpcMessage.Create(IpcMessageType.EmoteList, bytes).Serialize(), includeSelf: false);
     }
 
-    private class UnlockedStatePayload {
+    internal sealed class UnlockedStatePayload {
         public HashSet<uint> Emotes { get; set; } = [];
         public HashSet<uint> FaceWear { get; set; } = [];
         public HashSet<uint> FashionAccessories { get; set; } = [];
@@ -63,7 +47,7 @@ internal partial class IpcProvider {
         public HashSet<uint> Mounts { get; set; } = [];
     }
 
-    private void BroadcastMyUnlockedState() {
+    internal void BroadcastMyUnlockedState() {
         var payload = new UnlockedStatePayload {
             Emotes = [.. EmoteHelper.GetUnlockedItemsIds()],
             FaceWear = [.. FacewearHelper.GetUnlockedItemsIds()],
@@ -93,20 +77,11 @@ internal partial class IpcProvider {
         BroadCast(IpcMessage.Create(IpcMessageType.RequestUnlockedState).Serialize(), includeSelf: false);
     }
 
-    [IpcHandle(IpcMessageType.RequestUnlockedState)]
-    private void HandleRequestUnlockedState(IpcMessage message) {
-        DalamudApi.Framework.RunOnFrameworkThread(BroadcastMyUnlockedState);
-    }
-
-    [IpcHandle(IpcMessageType.UnlockedState)]
-    private void HandleUnlockedState(IpcMessage message) {
-        if (message.StringData == null || message.StringData.Length == 0 || string.IsNullOrWhiteSpace(message.StringData[0]))
-            return;
-
-        var incoming = message.StringData[0].JsonDeserialize<UnlockedStatePayload>();
-        if (incoming == null)
-            return;
-
+    /// <summary>
+    /// Merges a peer's answer to <see cref="RequestUnlockedState"/>: the first answer sets the common sets,
+    /// the next ones intersect them.
+    /// </summary>
+    internal void MergeUnlockedState(UnlockedStatePayload incoming) {
         lock (_unlockedStateLock) {
             if (!_hasAnyUnlockedStateResponse) {
                 CommonEmotes = incoming.Emotes ?? [];

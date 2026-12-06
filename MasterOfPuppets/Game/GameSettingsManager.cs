@@ -7,7 +7,6 @@ using Dalamud.Memory;
 
 using FFXIVClientStructs.FFXIV.Client.Graphics.Kernel;
 using FFXIVClientStructs.FFXIV.Client.System.Framework;
-using FFXIVClientStructs.FFXIV.Client.UI.Misc;
 using FFXIVClientStructs.FFXIV.Common.Configuration;
 
 // using CSConfigType = FFXIVClientStructs.FFXIV.Common.Configuration.ConfigType;
@@ -19,20 +18,6 @@ public sealed record GameSettingsChangeEntry(int Number, string Source, string K
 
 public static class GameSettingsManager {
     private static List<string>? _allSettingsKeys;
-
-    // Debug log
-    private static int _debugEntryCounter = 0;
-    public static bool IsDebugEnabled { get; private set; }
-    public static readonly List<GameSettingsChangeEntry> DebugLog = new();
-
-    public static void ClearDebugLog() {
-        DebugLog.Clear();
-        _debugEntryCounter = 0;
-    }
-
-    public static void Dispose() {
-        DisableDebug();
-    }
 
     // public static unsafe void GetSettings() {
     //     var gameConfig = Framework.Instance()->SystemConfig.SystemConfigBase.ConfigBase.ConfigEntry;
@@ -224,94 +209,6 @@ public static class GameSettingsManager {
     //     DalamudApi.GameConfig.UiConfig.Set("PadMode", 0);
     //     DalamudApi.GameConfig.UiConfig.Set("PadMode", PadMode);
     //     DalamudApi.GameConfig.UiControl.Set("MoveMode", MoveMode);
-
-    public static void EnableDebug() {
-        if (IsDebugEnabled) return;
-        IsDebugEnabled = true;
-        DalamudApi.GameConfig.UiConfigChanged += OnUiConfigChanged;
-        DalamudApi.GameConfig.UiControlChanged += OnUiControlChanged;
-        DalamudApi.GameConfig.SystemChanged += OnSystemConfigChange;
-    }
-
-    public static void DisableDebug() {
-        if (!IsDebugEnabled) return;
-        IsDebugEnabled = false;
-        DalamudApi.GameConfig.UiConfigChanged -= OnUiConfigChanged;
-        DalamudApi.GameConfig.UiControlChanged -= OnUiControlChanged;
-        DalamudApi.GameConfig.SystemChanged -= OnSystemConfigChange;
-    }
-
-    private static void OnUiConfigChanged(object? sender, ConfigChangeEvent e) {
-        var optionName = e.Option.ToString();
-        DalamudApi.PluginLog.Warning($"UiConfigChanged: {optionName}");
-
-        string newValue = "?";
-
-        try {
-            newValue = DalamudApi.GameConfig.UiConfig.GetUInt(optionName).ToString();
-            DalamudApi.PluginLog.Warning($"(UiConfig UInt) {optionName} = {newValue}");
-        } catch {
-            try {
-                newValue = DalamudApi.GameConfig.UiConfig.GetFloat(optionName).ToString("F4");
-                DalamudApi.PluginLog.Warning($"(UiConfig Float) {optionName} = {newValue}");
-            } catch {
-                try {
-                    newValue = DalamudApi.GameConfig.UiConfig.GetString(optionName);
-                    DalamudApi.PluginLog.Warning($"(UiConfig String) {optionName} = {newValue}");
-                } catch { }
-            }
-        }
-
-        DebugLog.Add(new GameSettingsChangeEntry(++_debugEntryCounter, "UiConfig", optionName, newValue));
-    }
-
-    private static void OnUiControlChanged(object? sender, ConfigChangeEvent e) {
-        var optionName = e.Option.ToString();
-        DalamudApi.PluginLog.Warning($"UiControlChanged: {optionName}");
-
-        string newValue = "?";
-
-        try {
-            newValue = DalamudApi.GameConfig.UiControl.GetUInt(optionName).ToString();
-            DalamudApi.PluginLog.Warning($"(UiControl UInt) {optionName} = {newValue}");
-        } catch {
-            try {
-                newValue = newValue = DalamudApi.GameConfig.UiControl.GetFloat(optionName).ToString("F4");
-                DalamudApi.PluginLog.Warning($"(UiControl Float) {optionName} = {newValue}");
-            } catch {
-                try {
-                    newValue = newValue = DalamudApi.GameConfig.UiControl.GetString(optionName);
-                    DalamudApi.PluginLog.Warning($"(UiControl String) {optionName} = {newValue}");
-                } catch { }
-            }
-        }
-
-        DebugLog.Add(new GameSettingsChangeEntry(++_debugEntryCounter, "UiControl", optionName, newValue));
-    }
-
-    private static void OnSystemConfigChange(object? sender, ConfigChangeEvent e) {
-        var optionName = e.Option.ToString();
-        DalamudApi.PluginLog.Warning($"SystemChanged: {optionName}");
-
-        string newValue = "?";
-
-        try {
-            newValue = DalamudApi.GameConfig.System.GetUInt(optionName).ToString();
-            DalamudApi.PluginLog.Warning($"(System UInt) {optionName} = {newValue}");
-        } catch {
-            try {
-                newValue = newValue = DalamudApi.GameConfig.System.GetFloat(optionName).ToString("F4");
-                DalamudApi.PluginLog.Warning($"(System Float) {optionName} = {newValue}");
-            } catch {
-                try {
-                    newValue = newValue = DalamudApi.GameConfig.System.GetString(optionName);
-                    DalamudApi.PluginLog.Warning($"(System String) {optionName} = {newValue}");
-                } catch { }
-            }
-        }
-
-        DebugLog.Add(new GameSettingsChangeEntry(++_debugEntryCounter, "System", optionName, newValue));
-    }
 
     public static readonly HashSet<string> DefaultGameSettingsProfileKeys = new(StringComparer.OrdinalIgnoreCase) {
         "Refreshrate",

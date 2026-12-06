@@ -7,7 +7,6 @@ using System.Runtime.InteropServices;
 using FFXIVClientStructs.FFXIV.Client.System.Framework;
 
 using MasterOfPuppets.Ipc;
-using MasterOfPuppets.Util;
 using MasterOfPuppets.WindowLayouts;
 
 namespace MasterOfPuppets;
@@ -22,12 +21,12 @@ public enum AutoTileMode {
 }
 
 internal unsafe class GameWindowManager : IDisposable {
-    private readonly Plugin _plugin;
+    private readonly Configuration _config;
     private readonly int _originalMinWidth; // 0x400
     private readonly int _originalMinHeight; // 0x2D0
 
-    internal GameWindowManager(Plugin plugin) {
-        _plugin = plugin;
+    public GameWindowManager(Configuration config) {
+        _config = config;
 
         var gameWindow = Framework.Instance()->GameWindow;
         if (gameWindow == null) return;
@@ -35,7 +34,7 @@ internal unsafe class GameWindowManager : IDisposable {
         _originalMinWidth = gameWindow->MinWidth;
         _originalMinHeight = gameWindow->MinHeight;
 
-        if (_plugin.Config.AllowFreeGameWindowResize)
+        if (_config.AllowFreeGameWindowResize)
             RemoveSizeRestrictions();
 
         DalamudApi.ClientState.Login += OnLogin;
@@ -47,7 +46,7 @@ internal unsafe class GameWindowManager : IDisposable {
     }
 
     private void OnLogin() {
-        if (_plugin.Config.ShowCharacterNameInWindowTitle)
+        if (_config.ShowCharacterNameInWindowTitle)
             SetCharacterNameWindowsTitle(true);
     }
 
@@ -93,7 +92,7 @@ internal unsafe class GameWindowManager : IDisposable {
     }
 
     public void ApplyWindowLayout(string layoutName) {
-        var layout = _plugin.Config.WindowLayouts
+        var layout = _config.WindowLayouts
             .FirstOrDefault(l => string.Equals(l.Name, layoutName, StringComparison.OrdinalIgnoreCase));
         if (layout == null) {
             DalamudApi.PluginLog.Warning($"[WindowLayout] Layout '{layoutName}' not found.");
@@ -101,7 +100,7 @@ internal unsafe class GameWindowManager : IDisposable {
         }
 
         var myCid = DalamudApi.PlayerState.ContentId;
-        var slot = layout.Slots.FirstOrDefault(s => s.GetEffectiveCids(_plugin.Config.CidsGroups).Contains(myCid));
+        var slot = layout.Slots.FirstOrDefault(s => s.GetEffectiveCids(_config.CidsGroups).Contains(myCid));
         if (slot == null) return;
 
         MoveAndResizeWindow(slot.X, slot.Y, slot.Width, slot.Height);
@@ -215,7 +214,7 @@ internal unsafe class GameWindowManager : IDisposable {
 
         // restore windows from maximize status before move resize / operations
         if (WindowsApi.IsZoomed(hwnd)) {
-            WindowsApi.ShowWindow(hwnd, WindowsApi.SW_RESTORE);
+            WindowsApi.ShowWindow(hwnd, WindowsApi.ShowWindowCommand.SW_RESTORE);
         }
 
         if (WindowsApi.GetWindowRect(hwnd, out var windowRect) &&

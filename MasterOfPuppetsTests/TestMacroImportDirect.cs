@@ -2,6 +2,7 @@ using Xunit;
 using MasterOfPuppets;
 using MasterOfPuppets.Extensions;
 using System.Collections.Generic;
+using ZuneCommon.Extensions;
 
 namespace MasterOfPuppetsTests;
 

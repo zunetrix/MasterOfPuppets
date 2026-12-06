@@ -10,13 +10,13 @@ using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 using Dalamud.Plugin;
 
+using MasterOfPuppets.Ipc;
 using MasterOfPuppets.Resources;
 using MasterOfPuppets.Util;
-using MasterOfPuppets.Ipc;
 
 namespace MasterOfPuppets;
 
-public sealed class DalamudPluginsWidget : Widget {
+internal sealed class DalamudPluginsWidget : Widget {
 
     // plugin state changes asynchronously after enable/disable, so refresh the list periodically
     private const long RefreshIntervalMs = 1000;
@@ -31,7 +31,7 @@ public sealed class DalamudPluginsWidget : Widget {
 
     private IpcProvider IpcProvider { get; }
 
-    internal DalamudPluginsWidget(IpcProvider ipcProvider) {
+    public DalamudPluginsWidget(IpcProvider ipcProvider) {
         IpcProvider = ipcProvider;
     }
 

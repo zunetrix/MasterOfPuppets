@@ -18,6 +18,7 @@ using Lumina.Excel.Sheets;
 using Lumina.Text.ReadOnly;
 
 using MasterOfPuppets.Extensions.Dalamud;
+using MasterOfPuppets.Ipc;
 using MasterOfPuppets.Util;
 
 using GearsetEntry = FFXIVClientStructs.FFXIV.Client.UI.Misc.RaptureGearsetModule.GearsetEntry;
@@ -29,7 +30,7 @@ namespace MasterOfPuppets.Actions;
 
 // https://github.com/Haselnussbomber/HaselTweaks/blob/main/HaselTweaks/Windows/GearSetGridWindow.cs
 // https://github.com/Critical-Impact/InventoryTools
-public unsafe partial class GearSetWidget : Widget {
+internal unsafe partial class GearSetWidget : Widget {
     // Layout constants
     private static readonly Vector2 IconSize = new(34);
     private static readonly Vector2 IconInset = IconSize * 0.08333f;
@@ -100,10 +101,16 @@ public unsafe partial class GearSetWidget : Widget {
     private bool _moveIgnoreAccessories = true;
     private readonly bool _moveIgnoreSoulCrystal = true;
 
-    private Plugin Plugin { get; }
+    private readonly Configuration _config;
+    private readonly ConfigSync _configSync;
+    private readonly IpcProvider _ipcProvider;
+    private readonly ItemMover _itemMover;
 
-    internal GearSetWidget(Plugin plugin) {
-        Plugin = plugin;
+    public GearSetWidget(Configuration config, ConfigSync configSync, IpcProvider ipcProvider, ItemMover itemMover) {
+        _config = config;
+        _configSync = configSync;
+        _ipcProvider = ipcProvider;
+        _itemMover = itemMover;
     }
 
     public override void OnShow() {
@@ -142,7 +149,7 @@ public unsafe partial class GearSetWidget : Widget {
         if (enterPressed || ImUi.ButtonStyled("Save##SaveGearsetName", ImUiTone.Success)) {
             if (_selectedGearsetId >= 0) {
                 if (_renameIsBroadcast) {
-                    Plugin.IpcProvider.RenameGearset(_selectedGearsetId, _gearsetName);
+                    _ipcProvider.RenameGearset(_selectedGearsetId, _gearsetName);
                 } else {
                     GearsetManager.RenameGearset(_selectedGearsetId, _gearsetName);
                 }
@@ -157,15 +164,15 @@ public unsafe partial class GearSetWidget : Widget {
 
     // Header
     private void DrawHeader() {
-        ImGui.SetNextItemWidth((Plugin.Config.ShowGearsetItemColumns ? 300 : 200) * ImGuiHelpers.GlobalScale);
+        ImGui.SetNextItemWidth((_config.ShowGearsetItemColumns ? 300 : 200) * ImGuiHelpers.GlobalScale);
         ImGui.InputTextWithHint("##GearGridSearch", "Search...", ref _searchText, 128, ImGuiInputTextFlags.AutoSelectAll);
 
         // Show item columns toggle (persisted in config)
         ImGui.SameLine();
-        var showItemColumns = Plugin.Config.ShowGearsetItemColumns;
+        var showItemColumns = _config.ShowGearsetItemColumns;
         if (ImGui.Checkbox("Show Gearset Items", ref showItemColumns)) {
-            Plugin.Config.ShowGearsetItemColumns = showItemColumns;
-            Plugin.IpcProvider.SyncConfiguration();
+            _config.ShowGearsetItemColumns = showItemColumns;
+            _configSync.Save();
         }
         ImUi.ToolTip("Toggle display of equipment item columns.\nDisable to compact the table, showing only gearset name and action buttons.");
 
@@ -224,9 +231,9 @@ public unsafe partial class GearSetWidget : Widget {
             if (ImUi.IconButton(FontAwesomeIcon.UserSlash, "##UnequipAllBtn", unequipTooltip)) {
                 _pendingAction = () => {
                     if (unequipBc) {
-                        Plugin.IpcProvider.ExecuteTextCommand("/mop unequipall");
+                        _ipcProvider.ExecuteTextCommand("/mop unequipall");
                     } else {
-                        GearsetManager.UnequipAll(Plugin);
+                        GearsetManager.UnequipAll(_itemMover);
                     }
                 };
             }
@@ -346,7 +353,7 @@ public unsafe partial class GearSetWidget : Widget {
     }
 
     private float GetRowHeight() {
-        return Plugin.Config.ShowGearsetItemColumns
+        return _config.ShowGearsetItemColumns
             ? IconSize.Y * ImGuiHelpers.GlobalScale + ImGui.GetFrameHeight()
             : 36f * ImGuiHelpers.GlobalScale;
     }
@@ -354,7 +361,7 @@ public unsafe partial class GearSetWidget : Widget {
     // Table
     private void DrawTable() {
         var slotIndices = Enum.GetValues<GearsetItemIndex>();
-        bool showItemColumns = Plugin.Config.ShowGearsetItemColumns;
+        bool showItemColumns = _config.ShowGearsetItemColumns;
 
         using var padding = ImRaii.PushStyle(ImGuiStyleVar.CellPadding, Vector2.Zero)
                                   .Push(ImGuiStyleVar.FramePadding, Vector2.Zero);
@@ -617,7 +624,7 @@ public unsafe partial class GearSetWidget : Widget {
                         if (offset != 0 && originalIndex + offset >= 0) {
                             if (originalIndex >= 0 && gsIdx >= 0) {
                                 if (IsBroadcastActive) {
-                                    Plugin.IpcProvider.ReorderGearset(originalIndex, gsIdx);
+                                    _ipcProvider.ReorderGearset(originalIndex, gsIdx);
                                 } else {
                                     GearsetManager.ReorderGearset(originalIndex, gsIdx);
                                 }
@@ -681,7 +688,7 @@ public unsafe partial class GearSetWidget : Widget {
             if (ImUi.IconButton(equipIcon, $"##BtnEquip_{gsIdx}", equipTooltip)) {
                 _pendingAction = () => {
                     if (isBroadcast) {
-                        Plugin.IpcProvider.ExecuteTextCommand($"/mopbr /gs change {gsId + 1}");
+                        _ipcProvider.ExecuteTextCommand($"/mopbr /gs change {gsId + 1}");
                     } else {
                         RaptureGearsetModule.Instance()->EquipGearset(gsIdx);
                     }
@@ -699,9 +706,9 @@ public unsafe partial class GearSetWidget : Widget {
             if (ImUi.IconButton(FontAwesomeIcon.Briefcase, $"##BtnEquipFromInv_{gsIdx}", invEquipTooltip)) {
                 _pendingAction = () => {
                     if (isBroadcast) {
-                        Plugin.IpcProvider.ChangeGearset(gsIdx);
+                        _ipcProvider.ChangeGearset(gsIdx);
                     } else {
-                        GearsetManager.ChangeGearset(Plugin, gsIdx);
+                        GearsetManager.ChangeGearset(_itemMover, gsIdx);
                     }
                 };
             }
@@ -717,9 +724,9 @@ public unsafe partial class GearSetWidget : Widget {
             if (ImUi.IconButton(FontAwesomeIcon.BoxOpen, $"##BtnInv2Arm_{gsIdx}", inv2ArmTooltip)) {
                 _pendingAction = () => {
                     if (isBroadcast) {
-                        Plugin.IpcProvider.MoveGearsetToArmoury(gsIdx, _moveIgnoreWeapons, _moveIgnoreAccessories, _moveIgnoreSoulCrystal);
+                        _ipcProvider.MoveGearsetToArmoury(gsIdx, _moveIgnoreWeapons, _moveIgnoreAccessories, _moveIgnoreSoulCrystal);
                     } else {
-                        GearsetManager.MoveGearsetItemsToArmoury(Plugin, gsIdx, _moveIgnoreWeapons, _moveIgnoreAccessories, _moveIgnoreSoulCrystal);
+                        GearsetManager.MoveGearsetItemsToArmoury(_itemMover, gsIdx, _moveIgnoreWeapons, _moveIgnoreAccessories, _moveIgnoreSoulCrystal);
                     }
                 };
             }
@@ -735,9 +742,9 @@ public unsafe partial class GearSetWidget : Widget {
             if (ImUi.IconButton(FontAwesomeIcon.ShoppingBag, $"##BtnArm2Inv_{gsIdx}", arm2InvTooltip)) {
                 _pendingAction = () => {
                     if (isBroadcast) {
-                        Plugin.IpcProvider.MoveGearsetToInventory(gsIdx, _moveIgnoreWeapons, _moveIgnoreAccessories, _moveIgnoreSoulCrystal);
+                        _ipcProvider.MoveGearsetToInventory(gsIdx, _moveIgnoreWeapons, _moveIgnoreAccessories, _moveIgnoreSoulCrystal);
                     } else {
-                        GearsetManager.MoveGearsetItemsToInventory(Plugin, gsIdx, _moveIgnoreWeapons, _moveIgnoreAccessories, _moveIgnoreSoulCrystal);
+                        GearsetManager.MoveGearsetItemsToInventory(_itemMover, gsIdx, _moveIgnoreWeapons, _moveIgnoreAccessories, _moveIgnoreSoulCrystal);
                     }
                 };
             }
@@ -904,9 +911,9 @@ public unsafe partial class GearSetWidget : Widget {
                 var capturedSlot = slotIndex;
                 _pendingAction = () => {
                     if (isBc) {
-                        Plugin.IpcProvider.ExecuteTextCommand($"/mop equip {rawItemId}");
+                        _ipcProvider.ExecuteTextCommand($"/mop equip {rawItemId}");
                     } else {
-                        GearsetManager.EquipGearsetItem(Plugin, capturedSlotItem, capturedSlot);
+                        GearsetManager.EquipGearsetItem(_itemMover, capturedSlotItem, capturedSlot);
                     }
                 };
             }
@@ -1187,7 +1194,7 @@ public unsafe partial class GearSetWidget : Widget {
         var armouryType = slotItem.GetInventoryType();
         if (armouryType == default) return;
 
-        Plugin.ItemMover.Enqueue(invSrc.Value, armouryType);
+        _itemMover.Enqueue(invSrc.Value, armouryType);
     }
 
     // Move: Armoury → Inventory
@@ -1204,15 +1211,15 @@ public unsafe partial class GearSetWidget : Widget {
             return;
         }
 
-        Plugin.ItemMover.Enqueue(armourySrc.Value, InventoryType.Inventory1);
+        _itemMover.Enqueue(armourySrc.Value, InventoryType.Inventory1);
     }
 
     private void MoveGearsetInventoryItemsToArmoury(int gearsetIndex) {
-        GearsetManager.MoveGearsetItemsToArmoury(Plugin, gearsetIndex, _moveIgnoreWeapons, _moveIgnoreAccessories, _moveIgnoreSoulCrystal);
+        GearsetManager.MoveGearsetItemsToArmoury(_itemMover, gearsetIndex, _moveIgnoreWeapons, _moveIgnoreAccessories, _moveIgnoreSoulCrystal);
     }
 
     private void MoveGearsetArmouryItemsToInventory(int gearsetIndex) {
-        GearsetManager.MoveGearsetItemsToInventory(Plugin, gearsetIndex, _moveIgnoreWeapons, _moveIgnoreAccessories, _moveIgnoreSoulCrystal);
+        GearsetManager.MoveGearsetItemsToInventory(_itemMover, gearsetIndex, _moveIgnoreWeapons, _moveIgnoreAccessories, _moveIgnoreSoulCrystal);
     }
 
     // Empty Slot Placeholder

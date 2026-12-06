@@ -8,14 +8,16 @@ using Dalamud.Game.ClientState.Objects.Enums;
 using Dalamud.Game.ClientState.Objects.Types;
 
 using MasterOfPuppets.Extensions.Dalamud;
-using MasterOfPuppets.Util;
+using MasterOfPuppets.Movement;
 
 namespace MasterOfPuppets;
 
 /// <summary>
 /// Handles world travel via the aetheryte menu <c>WorldTravelSelect</c> flow.
 /// </summary>
-internal static class WorldTravelManager {
+[AutoConstruct]
+internal sealed partial class WorldTravelManager {
+    private readonly MovementManager _movementManager;
 
     //flow:
     //Interact with aetheryte > SelectString > "Visit Another World Server." > WorldTravelSelect > Select World > Yes
@@ -23,7 +25,7 @@ internal static class WorldTravelManager {
     /// Initiates the aetheryte-menu flow to travel to the given world.
     /// Requires the player to be near a main-city aetheryte.
     /// </summary>
-    public static void TravelToWorld(string world, Plugin plugin) {
+    public void TravelToWorld(string world) {
         // normalize to the sheet name when it resolves (case / prefix tolerant: "tonb" -> "Tonberry")
         if (WorldCatalog.TryResolve(world, out var resolved)) world = resolved.Name.ExtractText();
 
@@ -44,8 +46,8 @@ internal static class WorldTravelManager {
                 .FirstOrDefault();
 
             if (aetheryte != null && !AethernetCatalog.IsInInteractRange(player.Position, aetheryte)) {
-                plugin.MovementManager.MoveTo(aetheryte.GameObjectId);
-                Step_WaitUntilCloseAndTargetAetheryte(world, aetheryte, plugin);
+                _movementManager.MoveTo(aetheryte.GameObjectId);
+                Step_WaitUntilCloseAndTargetAetheryte(world, aetheryte);
             } else {
                 GameTargetManager.TargetNearestAetheryte();
                 Step_WaitForAetheryteTarget(world);
@@ -53,7 +55,7 @@ internal static class WorldTravelManager {
         });
     }
 
-    private static void Step_WaitUntilCloseAndTargetAetheryte(string world, IGameObject aetheryte, Plugin plugin) {
+    private void Step_WaitUntilCloseAndTargetAetheryte(string world, IGameObject aetheryte) {
         var ok = false;
         Coroutine.StartRunOnFramework(
             runFunction: () => { },
@@ -66,10 +68,10 @@ internal static class WorldTravelManager {
             callback: () => {
                 if (!ok) {
                     DalamudApi.PluginLog.Warning("[TravelToWorld] move timeout: aetheryte still out of interact range");
-                    plugin.MovementManager.StopMove();
+                    _movementManager.StopMove();
                     return;
                 }
-                plugin.MovementManager.StopMove();
+                _movementManager.StopMove();
                 GameTargetManager.TargetNearestAetheryte();
                 Step_WaitForAetheryteTarget(world);
             },

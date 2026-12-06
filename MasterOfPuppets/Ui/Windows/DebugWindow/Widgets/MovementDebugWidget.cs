@@ -10,7 +10,7 @@ using MasterOfPuppets.Resources;
 
 namespace MasterOfPuppets.Debug;
 
-public sealed class MovementDebugWidget : Widget {
+internal sealed class MovementDebugWidget : Widget {
     private float _xInput = 0;
     private float _yInput = 0;
     private float _zInput = 0;
@@ -22,7 +22,7 @@ public sealed class MovementDebugWidget : Widget {
 
     private MovementManager MovementManager { get; }
 
-    internal MovementDebugWidget(MovementManager movementManager) {
+    public MovementDebugWidget(MovementManager movementManager) {
         MovementManager = movementManager;
     }
 

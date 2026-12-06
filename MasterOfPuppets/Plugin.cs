@@ -1,305 +1,200 @@
 using System;
 using System.Globalization;
-using System.Linq;
-using System.Runtime.InteropServices;
-using System.Security.Cryptography;
+using System.Threading;
+using System.Threading.Tasks;
 
+using Dalamud.Interface.Windowing;
 using Dalamud.Plugin;
-using Dalamud.Plugin.Services;
 
 using MasterOfPuppets.Camera;
+using MasterOfPuppets.Debug;
 using MasterOfPuppets.Formations;
+using MasterOfPuppets.Hosting;
 using MasterOfPuppets.Ipc;
 using MasterOfPuppets.Movement;
 using MasterOfPuppets.RemoteControl;
 using MasterOfPuppets.Resources;
 using MasterOfPuppets.Util.ImGuiExt.AutoComplete;
 
+using Microsoft.Extensions.DependencyInjection;
+
 namespace MasterOfPuppets;
 
-public class Plugin : IDalamudPlugin {
+public sealed class Plugin : IAsyncDalamudPlugin {
     internal static string Name => "Master Of Puppets";
 
-    internal Configuration Config { get; }
-    internal WindowManager Windows { get; }
-    internal PluginCommandManager PluginCommandManager { get; }
-    internal IpcProvider IpcProvider { get; }
-    internal ChatWatcher ChatWatcher { get; }
-    // internal ChatLogMessageWatcher ChatLogMessageWatcher { get; }
-    internal ItemMover ItemMover { get; }
-    internal MacroHandler MacroHandler { get; }
-    internal MacroManager MacroManager { get; }
-    internal FormationManager FormationManager { get; }
-    internal CompletionIndex CompletionIndex { get; }
-    internal MovementManager MovementManager { get; }
-    internal FollowPath FollowPath { get; }
-    internal SimpleInputMovement SimpleInputMovement { get; }
-    internal FormationTrackingSession FormationTrackingSession { get; }
-    internal MultiboxManager MultiboxManager { get; }
-    internal GameRenderManager GameRenderManager { get; }
-    internal GameVfxManager GameVfxManager { get; }
-    internal GameWindowManager GameWindowManager { get; }
-    internal KeyboardBroadcastManager KeyboardBroadcastManager { get; }
-    internal AutoLoginManager AutoLoginManager { get; }
-    internal DisconnectRecoveryManager DisconnectRecoveryManager { get; }
-    internal ServerBarProvider ServerBarProvider { get; }
+    private readonly Configuration _config;
+    private readonly IDalamudPluginInterface _pluginInterface;
+    private readonly ServiceProvider _services;
+    private readonly PluginHost _host;
+    private WindowManager? _windows;
+    private FileDialogService? _fileDialogService;
+    private IpcProvider? _ipcProvider;
+    private MacroHandler? _macroHandler;
+    private FormationTrackingSession? _formationTrackingSession;
 
-    // Remote Control
-    internal RemoteControlServer? RemoteControlServer { get; private set; }
-    internal TunnelService? TunnelService { get; private set; }
-    internal RemoteControlClient? RemoteControlClient { get; private set; }
-    public string RemoteControlStatus => RemoteControlServer?.StatusMessage ?? "Stopped";
-    public string TunnelStatus => TunnelService == null ? "Stopped"
-        : TunnelService.Status switch {
-            RemoteControl.TunnelStatus.Starting => "Starting...",
-            RemoteControl.TunnelStatus.Running => $"Running: {TunnelService.PublicUrl}",
-            RemoteControl.TunnelStatus.Error => $"Error: {TunnelService.LastError}",
-            _ => "Stopped",
-        };
-    public string RemoteControlClientStatus => RemoteControlClient?.StatusMessage ?? "Stopped";
-
+    /// <summary>
+    /// Light setup only: loads the config and builds the service container without creating any service.
+    /// The services are created in <see cref="LoadAsync"/>.
+    /// </summary>
     public Plugin(IDalamudPluginInterface pluginInterface) {
+        _pluginInterface = pluginInterface;
         pluginInterface.Create<DalamudApi>();
-        Config = pluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
-        Config.Initialize(DalamudApi.PluginInterface);
-        ThemeManager.Initialize(Config);
-        Config.Migrate();
-        GameCameraManager.Initialize();
+        ZuneCommonServices.Initialize(pluginInterface);
+        Chat.PrintPrefix = "[MoP]";
+        _config = pluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
+        _config.Initialize(pluginInterface);
+        ThemeManager.Initialize(_config);
+        _config.Migrate();
 
-        Windows = new WindowManager(this);
-        // Dalamud.Utility.Util.IsWine()
-        var platform = Dalamud.Utility.Util.GetHostPlatform();
-        IIpcTransport ipcTransport =
-            platform == OSPlatform.Linux || platform == OSPlatform.FreeBSD
-                ? new LinuxIpcTransport()
-                : new TinyIpcTransport();
+        _services = new ServiceCollection()
+            .AddDalamudServices(pluginInterface)
+            .AddMasterOfPuppets(_config)
+            .BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
+        _host = new PluginHost(_services);
+    }
 
-        IpcProvider = new IpcProvider(this, ipcTransport);
-        ChatWatcher = new ChatWatcher(this);
-        // ChatLogMessageWatcher = new ChatLogMessageWatcher(this);
-        ItemMover = new ItemMover(this);
-        MacroManager = new MacroManager(this);
-        FormationManager = new FormationManager(this);
-        MacroHandler = new MacroHandler(this);
-        PluginCommandManager = new PluginCommandManager(this);
-        CompletionIndex = new CompletionIndex();
+    public async Task LoadAsync(CancellationToken cancellationToken) {
+        try {
+            await LoadCoreAsync(cancellationToken);
+        } catch {
+            // Dalamud does not dispose a plugin whose load failed: release what was already created
+            // (hooks, the IPC transport), or it keeps running in the unloaded assembly context.
+            try {
+                await DisposeAsync();
+            } catch (Exception ex) {
+                DalamudApi.PluginLog.Error(ex, "Error when cleaning up after a failed load");
+            }
 
-        FollowPath = new FollowPath(this);
-        MovementManager = new MovementManager(FollowPath);
-        SimpleInputMovement = new SimpleInputMovement();
-        FormationTrackingSession = new FormationTrackingSession(this);
-        MultiboxManager = new MultiboxManager(this);
-        GameRenderManager = new GameRenderManager(this);
-        GameVfxManager = new GameVfxManager(this);
-        GameWindowManager = new GameWindowManager(this);
-        KeyboardBroadcastManager = new KeyboardBroadcastManager(this);
-        AutoLoginManager = new AutoLoginManager(this);
-        DisconnectRecoveryManager = new DisconnectRecoveryManager(this);
+            throw;
+        }
+    }
+
+    private async Task LoadCoreAsync(CancellationToken cancellationToken) {
+        cancellationToken.ThrowIfCancellationRequested();
+        CreateServices();
+
+        await _host.StartAsync(cancellationToken);
+
+        OnLanguageChange(_pluginInterface.UiLanguage);
+        _pluginInterface.LanguageChanged += OnLanguageChange;
+
+        _pluginInterface.UiBuilder.Draw += DrawUi;
+        _pluginInterface.UiBuilder.OpenConfigUi += ToggleSettingsUi;
+        _pluginInterface.UiBuilder.OpenMainUi += ToggleMainUi;
+    }
+
+    /// <summary>
+    /// Creates the services in a fixed order: some install hooks or subscribe to game events in their constructors.
+    /// </summary>
+    private void CreateServices() {
+        // hooks the world camera first, as the old static setup did
+        Resolve<GameCameraManager>();
+        Resolve<GameSettingsDebugLog>();
+        Resolve<XivLauncherManager>();
+        Resolve<AethernetMapPreview>();
+        _fileDialogService = Resolve<FileDialogService>();
+        _windows = Resolve<WindowManager>();
+
+        _ipcProvider = Resolve<IpcProvider>();
+        Resolve<ConfigSync>();
+        Resolve<ChatWatcher>();
+        Resolve<ItemMover>();
+        Resolve<MacroManager>();
+        Resolve<FormationManager>();
+        _macroHandler = Resolve<MacroHandler>();
+        Resolve<PluginCommandManager>();
+        Resolve<CompletionIndex>();
+
+        Resolve<FollowPath>();
+        Resolve<MovementManager>();
+        Resolve<SimpleInputMovement>();
+        _formationTrackingSession = Resolve<FormationTrackingSession>();
+        Resolve<MovementControl>();
+        Resolve<MultiboxManager>();
+        Resolve<GameRenderManager>();
+        Resolve<GameVfxManager>();
+        Resolve<GameWindowManager>();
+        Resolve<KeyboardBroadcastManager>();
+        Resolve<AutoLoginManager>();
+        Resolve<DisconnectRecoveryManager>();
         // load last
-        ServerBarProvider = new ServerBarProvider(this);
+        Resolve<ServerBarProvider>();
+        Resolve<RemoteControlHost>();
+        Resolve<GameDialogAutoAcceptTicker>();
+        // After every service: the handlers apply messages to them
+        _ipcProvider.RegisterHandlers(_services.GetServices<IIpcHandler>());
 
-        OnLanguageChange(DalamudApi.PluginInterface.UiLanguage);
-        DalamudApi.PluginInterface.LanguageChanged += OnLanguageChange;
-
-        DalamudApi.ClientState.Login += OnLogin;
-        DalamudApi.ClientState.Logout += OnLogout;
-        DalamudApi.PluginInterface.UiBuilder.Draw += Windows.Draw;
-        DalamudApi.PluginInterface.UiBuilder.OpenConfigUi += ToggleSettingsUi;
-        DalamudApi.PluginInterface.UiBuilder.OpenMainUi += ToggleMainUi;
-        DalamudApi.Framework.Update += OnFrameworkUpdate;
-
-        if (Config.OpenOnStartup) {
-            Windows.Open<MainWindow>(focus: false);
-        }
-
-        // plugin updated while logged in: OnLogin will not run before the next login
-        if (DalamudApi.ClientState.IsLoggedIn && Changelog.HasUnseen(Config)) {
-            Windows.Open<ChangelogWindow>(focus: false);
-        }
-
-        if (AutoLoginPlanner.HasEnabledCandidates(Config.Characters) && !DalamudApi.ClientState.IsLoggedIn) {
-            AutoLoginManager.Start();
-        }
-
-        if (Config.RemoteControlEnabled) {
-            RefreshRemoteControlServer();
-        }
-
-        if (Config.RemoteControlClientEnabled) {
-            RefreshRemoteControlClient();
-        }
+        // Last: windows take services by constructor, and the eager ones are created here
+        RegisterWindows();
     }
 
-    private void OnFrameworkUpdate(IFramework framework) {
-        if (!DalamudApi.ClientState.IsLoggedIn) { return; }
+    private T Resolve<T>() where T : notnull => _services.GetRequiredService<T>();
 
-        FollowPath.Update(framework);
-        MovementManager.Update();
-        FormationTrackingSession.Update();
-        KeyboardBroadcastManager.Update();
-        IpcProvider.UpdateCharacterDataHeartbeat();
+    /// <summary>
+    /// Windows are created on first use, with their services from the container; the window manager owns them.
+    /// MopServiceCollectionTests checks that every constructor parameter is a registered service.
+    /// </summary>
+    private void RegisterWindows() {
+        RegisterWindow<MacroEditorWindow>();
+        RegisterWindow<MacroBatchEditorWindow>();
+        RegisterWindow<MacroQueueWindow>();
+        RegisterWindow<ChangelogWindow>();
+        RegisterWindow<MacroImportExportWindow>();
+        RegisterWindow<IconPickerDialogWindow>();
+        RegisterWindow<DebugWindow>();
 
-        if (Config.AutoAcceptPartyInvite || Config.AutoAcceptTeleport) {
-            var charConfig = Config.Characters.FirstOrDefault(c => c.Cid == DalamudApi.PlayerState.ContentId);
-            GameDialogManager.AutoAcceptUpdate(
-                Config.AutoAcceptPartyInvite && (charConfig?.AutoAcceptPartyInvite ?? true),
-                Config.AutoAcceptTeleport && (charConfig?.AutoAcceptTeleport ?? true),
-                Config.AutoAcceptPartyInviteOnlyFromCharacters,
-                Config.Characters);
-        }
+        // eager windows are created on registration, so they come after the windows they may open
+        // hub: always created, it hosts the pages
+        RegisterWindow<MainWindow>(eager: true);
+        // overlays decide visibility in DrawConditions, so they must exist from the start
+        RegisterWindow<AetheryteOverlayWindow>(eager: true);
+        RegisterWindow<HousingOverlayWindow>(eager: true);
     }
+
+    private void RegisterWindow<T>(bool eager = false) where T : Window =>
+        _windows!.Register(() => ActivatorUtilities.CreateInstance<T>(_services), eager);
 
     private static void OnLanguageChange(string langCode) {
         Language.Culture = new CultureInfo(langCode);
     }
 
-    internal void StopAllMovementLocal() {
-        FormationTrackingSession.Stop();
-        SimpleInputMovement.StopMove();
-        MovementManager.StopMove();
+    private void DrawUi() {
+        // drawn outside the windows so a dialog survives its window or page being closed
+        _fileDialogService?.Draw();
+        _windows?.Draw();
     }
 
-    private void ToggleMainUi() => Windows.Toggle<MainWindow>();
-    private void ToggleSettingsUi() => Windows.TogglePage(Pages.Settings);
+    private void ToggleMainUi() => _windows?.Toggle<MainWindow>();
+    private void ToggleSettingsUi() => _windows?.TogglePage(Pages.Settings);
 
-    private void OnLogin() {
-        AutoLoginManager.Stop();
-        IpcProvider.SendCharacterDataNow();
+    private int _disposed;
 
-        if (Config.OpenOnLogin) {
-            Windows.Open<MainWindow>(focus: false);
-        }
+    public async ValueTask DisposeAsync() {
+        if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
 
-        // if (Config.ApplyGameSettingsProfileOnLogin && !string.IsNullOrWhiteSpace(Config.LoginGameSettingsProfile)) {
-        //     var profile = Config.GameSettingsProfiles.FirstOrDefault(p =>
-        //         p.Name.Equals(Config.LoginGameSettingsProfile, StringComparison.OrdinalIgnoreCase));
-        //     if (profile != null) {
-        //         GameSettingsManager.ApplyProfile(profile, Config.GameSettingsProfileKeys);
-        //     } else {
-        //         DalamudApi.PluginLog.Warning($"Could not find Game Settings Profile to apply on login: {Config.LoginGameSettingsProfile}");
-        //     }
-        // }
+        // Stop drawing, game events and ticking first, then the inbound sources (remote control, IPC)
+        // and running macros, so nothing calls into a service while the container disposes it.
+        _pluginInterface.UiBuilder.OpenConfigUi -= ToggleSettingsUi;
+        _pluginInterface.UiBuilder.OpenMainUi -= ToggleMainUi;
+        _pluginInterface.UiBuilder.Draw -= DrawUi;
+        _pluginInterface.LanguageChanged -= OnLanguageChange;
+        await _host.StopAsync();
+        ChatLinks.RemoveAll();
 
-        if (Config.RunLoginMacro)
-            MacroHandler.ExecuteMacro(Config.OnLoginMacro);
-    }
+        // the remote control host stopped with the other hosted services
+        _ipcProvider?.Dispose();
+        _macroHandler?.Dispose();
+        _formationTrackingSession?.Stop();
 
-
-    private void OnLogout(int type, int code) {
-        IpcProvider.BroadcastPeerDisconnected();
-        Windows.Close<MainWindow>();
-
-        // block-all also redirects the title/lobby VFX and slows down the next login; the login macro can turn it back on
-        if (GameVfxManager.Enabled) {
-            GameVfxManager.SetBlocking(false);
-        }
-
-        if (GameRenderManager.Enabled) {
-            GameRenderManager.SetDisableRendering(false);
-        }
-    }
-
-    internal void ReloadConfigFromDisk() {
+        // Disposes every service it created, in reverse order of creation
         try {
-            var configFile = DalamudApi.PluginInterface.ConfigFile;
-            if (configFile.Exists) {
-                var json = System.IO.File.ReadAllText(configFile.FullName);
-                Config.UpdateFromJson(json);
-                IpcProvider.SyncConfiguration();
-                DalamudApi.ShowNotification("Configuration reloaded from disk and synced", Dalamud.Interface.ImGuiNotification.NotificationType.Success, 5000);
-            }
+            await _services.DisposeAsync();
         } catch (Exception ex) {
-            DalamudApi.PluginLog.Error(ex, "Failed to reload configuration from disk");
-            DalamudApi.ShowNotification($"Failed to reload configuration: {ex.Message}", Dalamud.Interface.ImGuiNotification.NotificationType.Error, 5000);
-        }
-    }
-
-    public void RefreshRemoteControlServer() {
-        RemoteControlServer?.Dispose();
-        RemoteControlServer = null;
-
-        if (!Config.RemoteControlEnabled) {
-            if (TunnelService != null) RefreshTunnelService();
-            return;
+            DalamudApi.PluginLog.Error(ex, "Error when disposing services");
         }
 
-        if (string.IsNullOrWhiteSpace(Config.RemoteControlToken))
-            RegenerateRemoteControlToken();
-
-        var server = new RemoteControlServer(this);
-        server.Start(Config.RemoteControlPort, Config.RemoteControlToken);
-        RemoteControlServer = server;
-
-        if (!server.IsListening)
-            DalamudApi.ShowNotification(server.StatusMessage, Dalamud.Interface.ImGuiNotification.NotificationType.Error, 5000);
-
-        RefreshTunnelService();
-    }
-
-    public void RefreshTunnelService() {
-        TunnelService?.Dispose();
-        TunnelService = null;
-
-        if (!Config.TunnelEnabled || !Config.RemoteControlEnabled || string.IsNullOrWhiteSpace(Config.TunnelCommand))
-            return;
-
-        try {
-            TunnelService = TunnelService.TryStart(Config.TunnelCommand, Config.RemoteControlPort);
-        } catch (Exception ex) {
-            DalamudApi.PluginLog.Warning(ex, "[Tunnel] Failed to start.");
-            DalamudApi.ShowNotification($"Tunnel failed to start: {ex.Message}", Dalamud.Interface.ImGuiNotification.NotificationType.Error, 5000);
-        }
-    }
-
-    public void RegenerateRemoteControlToken() {
-        Config.RemoteControlToken = Convert.ToHexString(RandomNumberGenerator.GetBytes(16)).ToLowerInvariant();
-        Config.Save();
-    }
-
-    public void RefreshRemoteControlClient() {
-        RemoteControlClient?.Dispose();
-        RemoteControlClient = null;
-
-        if (!Config.RemoteControlClientEnabled
-            || string.IsNullOrWhiteSpace(Config.RemoteControlClientUrl))
-            return;
-
-        var client = new RemoteControlClient(this);
-        client.Start(Config.RemoteControlClientUrl, Config.RemoteControlClientToken);
-        RemoteControlClient = client;
-    }
-
-    public void Dispose() {
-        DalamudApi.PluginInterface.UiBuilder.OpenConfigUi -= ToggleSettingsUi;
-        DalamudApi.PluginInterface.UiBuilder.OpenMainUi -= ToggleMainUi;
-        DalamudApi.PluginInterface.UiBuilder.Draw -= Windows.Draw;
-        DalamudApi.ClientState.Logout -= OnLogout;
-        DalamudApi.ClientState.Login -= OnLogin;
-        DalamudApi.PluginInterface.LanguageChanged -= OnLanguageChange;
-        DalamudApi.Framework.Update -= OnFrameworkUpdate;
-        GameCameraManager.Dispose();
-        IpcProvider.Dispose();
-        ChatWatcher.Dispose();
-        // ChatLogMessageWatcher.Dispose();
-        ItemMover.Dispose();
-        MacroHandler.Dispose();
-        PluginCommandManager.Dispose();
-        MovementManager.Dispose();
-        FollowPath.Dispose();
-        FormationTrackingSession.Stop();
-        SimpleInputMovement.Dispose();
-        KeyboardBroadcastManager.Dispose();
-        DisconnectRecoveryManager.Dispose();
-        AutoLoginManager.Dispose();
-        XivLauncherManager.Cancel();
-        GameWindowManager.Dispose();
-        GameRenderManager.Dispose();
-        GameVfxManager.Dispose();
-        ServerBarProvider.Dispose();
-        GameSettingsManager.Dispose();
-        TunnelService?.Dispose();
-        RemoteControlServer?.Dispose();
-        RemoteControlClient?.Dispose();
-        Windows.Dispose();
+        // a save still running after the unload would write through a disposed plugin interface
+        _config.FlushSave();
     }
 }

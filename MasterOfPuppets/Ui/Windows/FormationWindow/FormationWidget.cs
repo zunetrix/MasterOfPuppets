@@ -3,19 +3,23 @@ using System.Linq;
 using System.Numerics;
 
 using Dalamud.Bindings.ImGui;
-using Dalamud.Interface.ImGuiFileDialog;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
 using MasterOfPuppets.Formations;
+using MasterOfPuppets.Ipc;
 
 namespace MasterOfPuppets;
 
-public partial class FormationWidget : Widget {
-    private Plugin Plugin { get; }
+internal partial class FormationWidget : Widget {
+    private readonly Configuration _config;
+    private readonly ConfigSync _configSync;
+    private readonly FileDialogService _fileDialogService;
+    private readonly FormationManager _formationManager;
+    private readonly IpcProvider _ipcProvider;
+    private readonly WindowManager _windows;
 
     // Left panel
-    private readonly FileDialogManager _fileDialogManager = new();
     private string _searchFilter = string.Empty;
     private int _selFormation = -1;
     private string _newFmName = string.Empty;
@@ -62,15 +66,19 @@ public partial class FormationWidget : Widget {
     public static readonly Vector3[] ArrowVertices3D = [new(0, 0, 1), new(1, 0, -1), new(0, 0, -0.5f), new(-1, 0, -1)];
 
     private Formation? SelectedFormation =>
-        _selFormation >= 0 && _selFormation < Plugin.Config.Formations.Count
-            ? Plugin.Config.Formations[_selFormation] : null;
+        _selFormation >= 0 && _selFormation < _config.Formations.Count
+            ? _config.Formations[_selFormation] : null;
 
-    internal FormationWidget(Plugin plugin) {
-        Plugin = plugin;
+    public FormationWidget(Configuration config, ConfigSync configSync, FileDialogService fileDialogService, FormationManager formationManager, IpcProvider ipcProvider, WindowManager windows) {
+        _config = config;
+        _configSync = configSync;
+        _fileDialogService = fileDialogService;
+        _formationManager = formationManager;
+        _ipcProvider = ipcProvider;
+        _windows = windows;
     }
 
     public override void Draw() {
-        _fileDialogManager.Draw();
         float splitterW = 6f * ImGuiHelpers.GlobalScale;
         float minLeftW = 150f * ImGuiHelpers.GlobalScale;
         float minRightW = 300f * ImGuiHelpers.GlobalScale;
@@ -136,13 +144,12 @@ public partial class FormationWidget : Widget {
     private void AddFormation() {
         if (string.IsNullOrWhiteSpace(_newFmName)) return;
         var trimmed = _newFmName.Trim();
-        if (Plugin.Config.Formations.Any(f => f.Name.Equals(trimmed, StringComparison.OrdinalIgnoreCase))) return;
-        Plugin.Config.Formations.Add(new Formation { Name = trimmed });
-        _selFormation = Plugin.Config.Formations.Count - 1;
+        if (_config.Formations.Any(f => f.Name.Equals(trimmed, StringComparison.OrdinalIgnoreCase))) return;
+        _config.Formations.Add(new Formation { Name = trimmed });
+        _selFormation = _config.Formations.Count - 1;
         _selPoint = -1;
         _newFmName = string.Empty;
 
-        Plugin.Config.Save();
-        Plugin.IpcProvider.SyncConfiguration();
+        _configSync.Save();
     }
 }

@@ -7,6 +7,8 @@ using Dalamud.Game.ClientState.Conditions;
 using Dalamud.Interface;
 using Dalamud.Interface.Utility;
 
+using MasterOfPuppets.Ipc;
+
 
 namespace MasterOfPuppets;
 
@@ -22,7 +24,7 @@ public enum AetheryteOverlayDock {
 /// Hovering a category opens a submenu next to the bar (towards the screen center) with its destinations.
 /// Categories: Aethernet / Residential (main cities) / World Visit (Gridania, Limsa, Ul'dah).
 /// </summary>
-public class AetheryteOverlayWindow : ThemedWindow {
+internal class AetheryteOverlayWindow : ThemedWindow {
     private enum Category {
         None,
         Aethernet,
@@ -46,7 +48,9 @@ public class AetheryteOverlayWindow : ThemedWindow {
         ImGuiWindowFlags.NoFocusOnAppearing | ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoMove |
         ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.NoResize;
 
-    private Plugin Plugin { get; }
+    private readonly AethernetMapPreview _aethernetMapPreview;
+    private readonly Configuration _config;
+    private readonly IpcProvider _ipcProvider;
 
     private AethernetCatalog.AetheryteContext? _context;
 
@@ -61,8 +65,10 @@ public class AetheryteOverlayWindow : ThemedWindow {
     private float WorldButtonWidth => 110f * Scale;
     private float SubmenuGap => 4f * Scale;
 
-    public AetheryteOverlayWindow(Plugin plugin) : base("Aetheryte Travel###MopAetheryteOverlay", OverlayBar.BaseFlags) {
-        Plugin = plugin;
+    public AetheryteOverlayWindow(AethernetMapPreview aethernetMapPreview, Configuration config, IpcProvider ipcProvider) : base("Aetheryte Travel###MopAetheryteOverlay", OverlayBar.BaseFlags) {
+        _aethernetMapPreview = aethernetMapPreview;
+        _config = config;
+        _ipcProvider = ipcProvider;
         IsOpen = true;
         RespectCloseHotkey = false;
         ShowCloseButton = false;
@@ -76,7 +82,7 @@ public class AetheryteOverlayWindow : ThemedWindow {
 
     public override bool DrawConditions() {
         _context = null;
-        var config = Plugin.Config;
+        var config = _config;
         if (PreviewMode) return DrawPreviewConditions();
         if (!config.ShowAetheryteOverlay) return CloseSubmenu();
         if (!DalamudApi.PlayerState.IsLoaded) return CloseSubmenu();
@@ -114,18 +120,18 @@ public class AetheryteOverlayWindow : ThemedWindow {
 
     // native TelepotTown window follows the Aethernet submenu (local only)
     private void UpdateNativeMapPreview() {
-        var active = _openCategory == Category.Aethernet && Plugin.Config.AetheryteOverlayNativeMapPreview;
+        var active = _openCategory == Category.Aethernet && _config.AetheryteOverlayNativeMapPreview;
         if (!active) {
-            if (AethernetMapPreview.IsActive) AethernetMapPreview.Close();
+            if (_aethernetMapPreview.IsActive) _aethernetMapPreview.Close();
             return;
         }
 
-        AethernetMapPreview.Open();
-        AethernetMapPreview.Update(AetheryteTravelPanel.HoveredAethernet?.Name);
+        _aethernetMapPreview.Open();
+        _aethernetMapPreview.Update(AetheryteTravelPanel.HoveredAethernet?.Name);
     }
 
     public override void PreDraw() {
-        Flags = OverlayBar.ApplyDock(Plugin.Config.AetheryteOverlayDock, Plugin.Config.AetheryteOverlayOffsetY);
+        Flags = OverlayBar.ApplyDock(_config.AetheryteOverlayDock, _config.AetheryteOverlayOffsetY);
         base.PreDraw();
     }
 
@@ -134,7 +140,7 @@ public class AetheryteOverlayWindow : ThemedWindow {
         var now = Environment.TickCount64;
 
         // category bar
-        var iconsOnly = Plugin.Config.AetheryteOverlayIconsOnly;
+        var iconsOnly = _config.AetheryteOverlayIconsOnly;
         foreach (var def in GetVisibleCategories(ctx)) {
             if (OverlayBar.DrawButton($"category_{def.Id}", def.Icon, def.Label, def.IconColor, iconsOnly))
                 OpenSubmenu(def.Id, now);
@@ -183,13 +189,13 @@ public class AetheryteOverlayWindow : ThemedWindow {
             try {
                 switch (_openCategory) {
                     case Category.Aethernet:
-                        AetheryteTravelPanel.DrawAethernet(Plugin, ctx, AethernetButtonWidth);
+                        AetheryteTravelPanel.DrawAethernet(_ipcProvider, ctx, AethernetButtonWidth);
                         break;
                     case Category.Residential:
-                        AetheryteTravelPanel.DrawResidential(Plugin, 5, WardButtonWidth);
+                        AetheryteTravelPanel.DrawResidential(_ipcProvider, 5, WardButtonWidth);
                         break;
                     case Category.WorldVisit:
-                        AetheryteTravelPanel.DrawWorldVisit(Plugin, WorldButtonWidth);
+                        AetheryteTravelPanel.DrawWorldVisit(_ipcProvider, WorldButtonWidth);
                         break;
                 }
             } catch (Exception ex) {
@@ -205,7 +211,7 @@ public class AetheryteOverlayWindow : ThemedWindow {
 
         // a destination was clicked: the travel flow reuses the open native window
         if (AetheryteTravelPanel.ActionTriggeredThisFrame && _openCategory == Category.Aethernet)
-            AethernetMapPreview.HandOff();
+            _aethernetMapPreview.HandOff();
 
         if (AetheryteTravelPanel.ActionTriggeredThisFrame || now - _lastHoverMs > SubmenuCloseDelayMs)
             _openCategory = Category.None;
@@ -215,7 +221,7 @@ public class AetheryteOverlayWindow : ThemedWindow {
 
     // helpers
     private List<CategoryDef> GetVisibleCategories(AethernetCatalog.AetheryteContext ctx) {
-        var config = Plugin.Config;
+        var config = _config;
         var list = new List<CategoryDef>(Categories.Length);
         foreach (var def in Categories) {
             var visible = def.Id switch {

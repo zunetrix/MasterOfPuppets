@@ -45,14 +45,21 @@ Use it to trigger custom actions like emotes, minions, mounts, glamour changes, 
   <PropertyGroup Condition="'$(IsCI)' == 'true'">
     <DalamudLibPath>$(HOME)/dalamud</DalamudLibPath>
   </PropertyGroup>
+  <!-- AutoCtor is build-time only: its generator embeds the attributes in this assembly.
+       After the configuration groups, which set DefineConstants without appending. -->
+  <PropertyGroup>
+    <DefineConstants>$(DefineConstants);AUTOCTOR_EMBED_ATTRIBUTES</DefineConstants>
+  </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="MasterOfPuppetsTests" />
     <PackageReference Include="Fody" Version="6.9.3" PrivateAssets="all" />
     <PackageReference Include="Resourcer.Fody" Version="1.8.1" PrivateAssets="all" />
-    <!-- IPC -->
-    <PackageReference Include="TinyIpc" Version="5.3.0" />
+    <!-- IPC (transports TinyIpc/XivIpc come from ZuneCommon) -->
     <PackageReference Include="protobuf-net" Version="3.4.51" />
-    <!-- linux wrapper for TinyIpc -->
-    <PackageReference Include="XivIpc " Version="0.0.8" />
+    <!-- DI: service container (composition root in Plugin) -->
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.0" />
+    <!-- Source generator: [AutoConstruct] builds constructors from readonly fields (build-time only) -->
+    <PackageReference Include="AutoCtor" Version="4.0.2" PrivateAssets="all" ExcludeAssets="compile;runtime" />
     <!-- Parser combinators for condition expressions -->
     <PackageReference Include="Sprache" Version="2.3.1" />
     <!-- Efficient text searching -->
@@ -65,6 +72,20 @@ Use it to trigger custom actions like emotes, minions, mounts, glamour changes, 
     <!-- access private methods -->
     <!-- <PackageReference Include="ExposedObject" Version="2.2.0" /> -->
   </ItemGroup>
+  <!-- Shared library: git submodule at <repo>/ZuneCommon. Initialize it with: git submodule update, init option.
+       Without the submodule, falls back to a sibling checkout (<workspace>/ZuneCommon) with a build warning.
+       Override ZuneCommonDir to build against another checkout: -p:ZuneCommonDir=D:/workspace/ZuneCommon/ -->
+  <PropertyGroup>
+    <ZuneCommonDir Condition="'$(ZuneCommonDir)' == '' and Exists('$(MSBuildThisFileDirectory)..\ZuneCommon\ZuneCommon\ZuneCommon.csproj')">$(MSBuildThisFileDirectory)..\ZuneCommon\</ZuneCommonDir>
+    <ZuneCommonFallback Condition="'$(ZuneCommonDir)' == ''">true</ZuneCommonFallback>
+    <ZuneCommonDir Condition="'$(ZuneCommonDir)' == ''">$(MSBuildThisFileDirectory)..\..\ZuneCommon\</ZuneCommonDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(ZuneCommonDir)ZuneCommon\ZuneCommon.csproj" />
+  </ItemGroup>
+  <Target Name="WarnZuneCommonFallback" BeforeTargets="Build" Condition="'$(ZuneCommonFallback)' == 'true'">
+    <Warning Text="ZuneCommon submodule not found; building against the sibling checkout $(ZuneCommonDir). Run 'git submodule update --init' to use the pinned version." />
+  </Target>
   <ItemGroup>
     <EmbeddedResource Update="Resources\Language.resx">
       <Generator>ResXFileCodeGenerator</Generator>

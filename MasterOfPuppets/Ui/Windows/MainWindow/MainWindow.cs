@@ -9,12 +9,11 @@ using Dalamud.Interface.Utility.Raii;
 using Dalamud.Interface.Windowing;
 
 using MasterOfPuppets.Debug;
-using MasterOfPuppets.Util;
 
 namespace MasterOfPuppets;
 
-public partial class MainWindow : ThemedWindow {
-    private Plugin Plugin { get; }
+internal partial class MainWindow : ThemedWindow {
+    private readonly Configuration _config;
     private WindowManager Windows { get; }
 
     private static readonly Version Version = typeof(MainWindow).Assembly.GetName().Version;
@@ -26,8 +25,8 @@ public partial class MainWindow : ThemedWindow {
     // one page per MainMenuRegistry entry (same ids)
     private readonly WidgetManager _widgetManager;
 
-    internal MainWindow(Plugin plugin, WindowManager windows) : base($"{Plugin.Name} {Version}###MopMainWindow") {
-        Plugin = plugin;
+    public MainWindow(Configuration config, WindowManager windows, IServiceProvider services) : base($"{Plugin.Name} {Version}###MopMainWindow") {
+        _config = config;
         Windows = windows;
 
         Size = ImGuiHelpers.ScaledVector2(750, 500);
@@ -36,7 +35,7 @@ public partial class MainWindow : ThemedWindow {
         _widgetManager = new WidgetManager(nameof(MainWindow), windows);
         foreach (var def in MainMenuRegistry.AllItems) {
             var create = def.Create;
-            _widgetManager.Add(def.Id, def.Label, def.Icon, () => create(plugin, windows), def.WindowSize);
+            _widgetManager.Add(def.Id, def.Label, def.Icon, () => create(services), def.WindowSize);
         }
         windows.SetPageHandler(ShowPage);
         windows.SetPageWindowHandler(TogglePageWindow);
@@ -46,8 +45,8 @@ public partial class MainWindow : ThemedWindow {
 
     public override void PreDraw() {
         Flags = ImGuiWindowFlags.None;
-        if (!Plugin.Config.AllowMovement) Flags |= ImGuiWindowFlags.NoMove;
-        if (!Plugin.Config.AllowResize) Flags |= ImGuiWindowFlags.NoResize;
+        if (!_config.AllowMovement) Flags |= ImGuiWindowFlags.NoMove;
+        if (!_config.AllowResize) Flags |= ImGuiWindowFlags.NoResize;
         EnsureValidSelectedSection();
         base.PreDraw();
     }
@@ -79,7 +78,7 @@ public partial class MainWindow : ThemedWindow {
         if (entry == null)
             return false;
 
-        var inMenu = Plugin.Config.MainMenuItems.Exists(i => i.Enabled && i.Id.Equals(pageId, StringComparison.OrdinalIgnoreCase));
+        var inMenu = _config.MainMenuItems.Exists(i => i.Enabled && i.Id.Equals(pageId, StringComparison.OrdinalIgnoreCase));
         if (_widgetManager.IsDetached(entry) || !inMenu) {
             if (toggle && _widgetManager.IsWindowOpen(entry))
                 _widgetManager.CloseWindow(entry);
@@ -115,7 +114,7 @@ public partial class MainWindow : ThemedWindow {
     }
 
     private void EnsureValidSelectedSection() {
-        var items = Plugin.Config.MainMenuItems;
+        var items = _config.MainMenuItems;
         var currentItem = items.Find(i => i.Id.Equals(_selectedSection, StringComparison.OrdinalIgnoreCase));
         if (currentItem == null || !currentItem.Enabled) {
             var firstEnabled = items.Find(i => i.Enabled && MainMenuRegistry.TryGetDef(i.Id, out _));
@@ -126,10 +125,10 @@ public partial class MainWindow : ThemedWindow {
     }
 
     internal void UpdateWindowConfig() {
-        RespectCloseHotkey = Plugin.Config.AllowCloseWithEscape;
+        RespectCloseHotkey = _config.AllowCloseWithEscape;
 
         TitleBarButtons.Clear();
-        if (Plugin.Config.ShowSettingsButton) {
+        if (_config.ShowSettingsButton) {
             TitleBarButtons.Add(new TitleBarButton() {
                 AvailableClickthrough = false,
                 Icon = FontAwesomeIcon.Cog,

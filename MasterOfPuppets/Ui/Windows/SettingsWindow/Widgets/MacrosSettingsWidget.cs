@@ -11,22 +11,26 @@ using MasterOfPuppets.Resources;
 
 namespace MasterOfPuppets;
 
-public class MacrosSettingsWidget : Widget {
+internal class MacrosSettingsWidget : Widget {
     private string _globalDelayExclusionInput = string.Empty;
     private readonly ImUi.Dialog _dialog = new("##MacrosSettingsDialog");
 
-    private Plugin Plugin { get; }
+    private readonly Configuration _config;
+    private readonly ConfigSync _configSync;
+    private readonly WindowManager _windows;
 
-    internal MacrosSettingsWidget(Plugin plugin) {
-        Plugin = plugin;
+    public MacrosSettingsWidget(Configuration config, ConfigSync configSync, WindowManager windows) {
+        _config = config;
+        _configSync = configSync;
+        _windows = windows;
     }
 
     public override void Draw() {
         using (ImUi.Card("General Macro Settings", FontAwesomeIcon.Scroll)) {
-            var autoSaveMacro = Plugin.Config.AutoSaveMacro;
+            var autoSaveMacro = _config.AutoSaveMacro;
             if (ImGui.Checkbox(Language.SettingsWindowAutoSaveMacro, ref autoSaveMacro)) {
-                Plugin.Config.AutoSaveMacro = autoSaveMacro;
-                Plugin.IpcProvider.SyncConfiguration();
+                _config.AutoSaveMacro = autoSaveMacro;
+                _configSync.Save();
             }
             ImUi.HelpMarker("Auto save macro on close editor");
 
@@ -34,11 +38,11 @@ public class MacrosSettingsWidget : Widget {
 
             ImGui.Text("Global delay between actions");
             ImGui.SetNextItemWidth(150);
-            var delayBetweenActions = Plugin.Config.DelayBetweenActions;
+            var delayBetweenActions = _config.DelayBetweenActions;
             if (ImGui.InputDouble("##DelayBetrweenActions", ref delayBetweenActions, 0.1, 1, "%.2f", ImGuiInputTextFlags.AutoSelectAll)) {
                 delayBetweenActions = Math.Clamp(Math.Round(delayBetweenActions, 2, MidpointRounding.AwayFromZero), 0, 60);
-                Plugin.Config.DelayBetweenActions = delayBetweenActions;
-                Plugin.IpcProvider.SyncConfiguration();
+                _config.DelayBetweenActions = delayBetweenActions;
+                _configSync.Save();
             }
             ImUi.HelpMarker("""
             Set 0 to disable
@@ -46,22 +50,22 @@ public class MacrosSettingsWidget : Widget {
             """);
 
             if (ImUi.Section("Global delay exclusions", defaultOpen: false)) {
-                DrawGlobalDelayExclusions(Plugin);
+                DrawGlobalDelayExclusions();
             }
         }
 
         ImGui.Spacing();
         ImGui.Spacing();
 
-        DrawLoginMacroGroup(Plugin);
+        DrawLoginMacroGroup();
     }
 
-    private void DrawLoginMacroGroup(Plugin Plugin) {
+    private void DrawLoginMacroGroup() {
         using (ImUi.Card("Login Macro", FontAwesomeIcon.SignInAlt)) {
-            var run = Plugin.Config.RunLoginMacro;
+            var run = _config.RunLoginMacro;
             if (ImGui.Checkbox("Run macro on login", ref run)) {
-                Plugin.Config.RunLoginMacro = run;
-                Plugin.IpcProvider.SyncConfiguration();
+                _config.RunLoginMacro = run;
+                _configSync.Save();
             }
             ImUi.HelpMarker("""
             Runs on every client when its character logs in. Use it to set each client up: game settings profile, sound,
@@ -74,7 +78,7 @@ public class MacrosSettingsWidget : Widget {
             """);
 
             using var indent = ImRaii.PushIndent();
-            var macro = Plugin.Config.OnLoginMacro;
+            var macro = _config.OnLoginMacro;
 
             if (ImUi.IconButton(FontAwesomeIcon.Edit, "##EditLoginMacro", "Edit login macro"))
                 EditLoginMacro();
@@ -92,8 +96,8 @@ public class MacrosSettingsWidget : Widget {
             ImGui.SameLine();
             using (ImRaii.Disabled(macro.Commands.Count == 0)) {
                 if (ImUi.IconButton(FontAwesomeIcon.Trash, "##ClearLoginMacro", $"Clear login macro. {Language.CtrlGuardProceedInstructionTooltip}") && ImGui.GetIO().KeyCtrl) {
-                    Plugin.Config.OnLoginMacro = new Macro { Name = Configuration.OnLoginMacroName };
-                    Plugin.IpcProvider.SyncConfiguration();
+                    _config.OnLoginMacro = new Macro { Name = Configuration.OnLoginMacroName };
+                    _configSync.Save();
                 }
             }
         }
@@ -102,9 +106,9 @@ public class MacrosSettingsWidget : Widget {
     }
 
     private void EditLoginMacro() {
-        Plugin.Windows.Get<MacroEditorWindow>().EditStandaloneMacro(Plugin.Config.OnLoginMacro, saved => {
-            Plugin.Config.OnLoginMacro = saved;
-            Plugin.IpcProvider.SyncConfiguration();
+        _windows.Get<MacroEditorWindow>().EditStandaloneMacro(_config.OnLoginMacro, saved => {
+            _config.OnLoginMacro = saved;
+            _configSync.Save();
         });
     }
 
@@ -115,15 +119,15 @@ public class MacrosSettingsWidget : Widget {
             return;
         }
 
-        Plugin.Config.OnLoginMacro = LoginMacroTemplate.Create(Plugin.Config, mainCid);
-        Plugin.Config.RunLoginMacro = true;
-        Plugin.IpcProvider.SyncConfiguration();
+        _config.OnLoginMacro = LoginMacroTemplate.Create(_config, mainCid);
+        _config.RunLoginMacro = true;
+        _configSync.Save();
 
         // review it right away: some lines are commented out until the profiles / layout exist
         EditLoginMacro();
     }
 
-    private void DrawGlobalDelayExclusions(Plugin Plugin) {
+    private void DrawGlobalDelayExclusions() {
         ImGui.SetNextItemWidth(180 * ImGuiHelpers.GlobalScale);
         ImGui.InputTextWithHint("##GlobalDelayExclusionInput", "Command name", ref _globalDelayExclusionInput, 64);
         ImUi.HelpMarker("Commands in this list skip the global delay");
@@ -131,14 +135,14 @@ public class MacrosSettingsWidget : Widget {
         ImGui.SameLine();
         if (ImGui.Button("Add##GlobalDelayExclusion")) {
             var command = MacroHandler.NormalizeGlobalDelayCommand(_globalDelayExclusionInput);
-            if (command.Length > 0 && !Plugin.Config.GlobalDelayExcludedCommands.Contains(command, StringComparer.OrdinalIgnoreCase)) {
-                Plugin.Config.GlobalDelayExcludedCommands.Add(command.ToLowerInvariant());
+            if (command.Length > 0 && !_config.GlobalDelayExcludedCommands.Contains(command, StringComparer.OrdinalIgnoreCase)) {
+                _config.GlobalDelayExcludedCommands.Add(command.ToLowerInvariant());
                 _globalDelayExclusionInput = string.Empty;
-                Plugin.IpcProvider.SyncConfiguration();
+                _configSync.Save();
             }
         }
 
-        var excludedCommands = Plugin.Config.GlobalDelayExcludedCommands.ToList();
+        var excludedCommands = _config.GlobalDelayExcludedCommands.ToList();
         if (excludedCommands.Count > 0) {
             ImGui.Spacing();
 
@@ -166,8 +170,8 @@ public class MacrosSettingsWidget : Widget {
                     ImGui.TableNextColumn();
                     if (ImUi.IconButton(FontAwesomeIcon.Trash, $"##RemoveExclusion_{i}", Language.CtrlGuardProceedInstructionTooltip)) {
                         if (ImGui.GetIO().KeyCtrl) {
-                            Plugin.Config.GlobalDelayExcludedCommands.Remove(command);
-                            Plugin.IpcProvider.SyncConfiguration();
+                            _config.GlobalDelayExcludedCommands.Remove(command);
+                            _configSync.Save();
                         }
                     }
 

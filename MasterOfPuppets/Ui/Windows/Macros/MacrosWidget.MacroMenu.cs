@@ -6,7 +6,7 @@ using MasterOfPuppets.Resources;
 
 namespace MasterOfPuppets;
 
-public partial class MacrosWidget : Widget {
+internal partial class MacrosWidget : Widget {
     private void DrawMacroToolbar() {
         using var color = ImRaii.PushColor(ImGuiCol.Border, Style.Components.TooltipBorderColor);
         using var style = ImRaii.PushStyle(ImGuiStyleVar.PopupBorderSize, 1);
@@ -21,8 +21,8 @@ public partial class MacrosWidget : Widget {
             .Push(ImGuiCol.ButtonActive, Style.Components.ButtonDangerActive)) {
             if (ImUi.IconButton(FontAwesomeIcon.Trash, "##MacroToolbarDeleteSelected", Language.DeleteSelectedMacrosBtn)) {
                 if (ImGui.GetIO().KeyCtrl) {
-                    Plugin.MacroManager.DeleteSelectedMacros();
-                    Plugin.IpcProvider.SyncConfiguration();
+                    _macroManager.DeleteSelectedMacros();
+                    _configSync.Save();
                 }
             }
         }
@@ -45,7 +45,7 @@ public partial class MacrosWidget : Widget {
 
         ImGui.SameLine();
         if (ImUi.IconButton(FontAwesomeIcon.FileArchive, "##MacroToolbarBackup", Language.MacroBackup)) {
-            Plugin.MacroManager.BackupMacros();
+            _macroManager.BackupMacros();
         }
 
         ImGui.Spacing();

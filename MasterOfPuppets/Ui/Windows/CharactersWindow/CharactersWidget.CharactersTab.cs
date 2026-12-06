@@ -13,7 +13,7 @@ using MasterOfPuppets.Extensions.Dalamud;
 using MasterOfPuppets.Resources;
 namespace MasterOfPuppets;
 
-public partial class CharactersWidget {
+internal partial class CharactersWidget {
     private void DrawCharactersTab() {
         using var tabItem = ImRaii.TabItem($"Characters###CharactersTab");
         if (!tabItem) return;
@@ -45,8 +45,8 @@ public partial class CharactersWidget {
             if (ImUi.SearchCombo("##PartyMemberSelectList", partyNames, ref _addCharSelected, "Select a party member...")) {
                 var found = availablePartyMembers.FirstOrDefault(pm => pm.Name == _addCharSelected);
                 if (found != null) {
-                    Plugin.Config.AddCharacter(found);
-                    Plugin.IpcProvider.SyncConfiguration();
+                    _config.AddCharacter(found);
+                    _configSync.Save();
                     _addCharSelected = string.Empty;
                 }
             }
@@ -55,8 +55,8 @@ public partial class CharactersWidget {
         // ImGui.SameLine();
         // if (ImUi.IconButton(FontAwesomeIcon.Crosshairs, $"##AddFromTargetBtn", "Add From Target")) {
         //     if (GameTargetManager.GetTargetPlayerInfo() is { } target) {
-        //         Plugin.Config.AddCharacter(new Character { Cid = target.Cid, Name = target.FullName });
-        //         Plugin.IpcProvider.SyncConfiguration();
+        //         _config.AddCharacter(new Character { Cid = target.Cid, Name = target.FullName });
+        //         _configSync.Save();
         //     }
         // }
 
@@ -72,7 +72,7 @@ public partial class CharactersWidget {
     }
 
     private List<Character> GetAvailablePartyMembers() {
-        var usedCids = Plugin.Config.Characters
+        var usedCids = _config.Characters
             .Select(c => c.Cid)
             .ToHashSet();
 
@@ -84,7 +84,7 @@ public partial class CharactersWidget {
     }
 
     private void DrawCharactersTable() {
-        var allCharacters = Plugin.Config.Characters.ToList();
+        var allCharacters = _config.Characters.ToList();
         var filteredIndices = Enumerable.Range(0, allCharacters.Count)
             .Where(i => string.IsNullOrEmpty(_charSearchFilter) ||
                         allCharacters[i].Name.Contains(_charSearchFilter, StringComparison.OrdinalIgnoreCase))
@@ -141,8 +141,8 @@ public partial class CharactersWidget {
                             int originalIndex = *(int*)dragDropPayload.Data;
                             int offset = i - originalIndex;
                             if (offset != 0 && originalIndex + offset >= 0) {
-                                Plugin.Config.MoveCharacterToIndex(originalIndex, originalIndex + offset);
-                                Plugin.IpcProvider.SyncConfiguration();
+                                _config.MoveCharacterToIndex(originalIndex, originalIndex + offset);
+                                _configSync.Save();
                             }
                         }
                     }
@@ -156,12 +156,11 @@ public partial class CharactersWidget {
             CenterCheckboxInCell();
             if (ImGui.Checkbox($"##Login_{allCharacters[i].Cid}", ref loginEnabled)) {
                 allCharacters[i].AutoLoginEnabled = loginEnabled;
-                Plugin.Config.Save();
-                Plugin.IpcProvider.SyncConfiguration();
+                _configSync.Save();
                 if (loginEnabled && !DalamudApi.ClientState.IsLoggedIn)
-                    Plugin.AutoLoginManager.Start();
-                else if (!AutoLoginPlanner.HasEnabledCandidates(Plugin.Config.Characters))
-                    Plugin.AutoLoginManager.Stop();
+                    _autoLoginManager.Start();
+                else if (!AutoLoginPlanner.HasEnabledCandidates(_config.Characters))
+                    _autoLoginManager.Stop();
             }
             ImUi.ToolTip("Use this character for title-screen auto-login.");
 
@@ -171,8 +170,7 @@ public partial class CharactersWidget {
             CenterCheckboxInCell();
             if (ImGui.Checkbox($"##KB_{allCharacters[i].Cid}", ref kbEnabled)) {
                 allCharacters[i].KeyboardBroadcastEnabled = kbEnabled;
-                Plugin.Config.Save();
-                Plugin.IpcProvider.SyncConfiguration();
+                _configSync.Save();
             }
             ImUi.ToolTip("Allow this character to receive keyboard broadcast from the master client");
 
@@ -182,8 +180,7 @@ public partial class CharactersWidget {
             CenterCheckboxInCell();
             if (ImGui.Checkbox($"##Party_{allCharacters[i].Cid}", ref partyEnabled)) {
                 allCharacters[i].AutoAcceptPartyInvite = partyEnabled;
-                Plugin.Config.Save();
-                Plugin.IpcProvider.SyncConfiguration();
+                _configSync.Save();
             }
             ImUi.ToolTip("Allow this character to auto-accept party invites (requires global toggle in Settings)");
 
@@ -193,8 +190,7 @@ public partial class CharactersWidget {
             CenterCheckboxInCell();
             if (ImGui.Checkbox($"##TP_{allCharacters[i].Cid}", ref tpEnabled)) {
                 allCharacters[i].AutoAcceptTeleport = tpEnabled;
-                Plugin.Config.Save();
-                Plugin.IpcProvider.SyncConfiguration();
+                _configSync.Save();
             }
             ImUi.ToolTip("Allow this character to auto-accept teleport requests (requires global toggle in Settings)");
 
@@ -204,8 +200,7 @@ public partial class CharactersWidget {
             CenterCheckboxInCell();
             if (ImGui.Checkbox($"##Overlay_{allCharacters[i].Cid}", ref overlayEnabled)) {
                 allCharacters[i].ShowTeleportOverlay = overlayEnabled;
-                Plugin.Config.Save();
-                Plugin.IpcProvider.SyncConfiguration();
+                _configSync.Save();
             }
             ImUi.ToolTip("Show the aetheryte travel and housing overlays on this character (requires global toggles in Settings > Interface)");
 
@@ -221,8 +216,8 @@ public partial class CharactersWidget {
             ImGui.SameLine();
             if (ImUi.IconButton(FontAwesomeIcon.Trash, $"##RemoveCharacter_{allCharacters[i].Cid}", Language.CtrlGuardProceedInstructionTooltip)) {
                 if (ImGui.GetIO().KeyCtrl) {
-                    Plugin.Config.RemoveCharacter(allCharacters[i].Cid);
-                    Plugin.IpcProvider.SyncConfiguration();
+                    _config.RemoveCharacter(allCharacters[i].Cid);
+                    _configSync.Save();
                 }
             }
 

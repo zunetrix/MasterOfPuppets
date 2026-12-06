@@ -11,28 +11,28 @@ using MasterOfPuppets.Resources;
 
 namespace MasterOfPuppets;
 
-public partial class WindowLayoutWidget {
+internal partial class WindowLayoutWidget {
     private void DrawLeftPanel() {
         // Header row: [+] button + search
         using (ImRaii.Group()) {
 
-            bool discovering = Plugin.IpcProvider.IsDiscoveringInstances;
+            bool discovering = _ipcProvider.IsDiscoveringInstances;
             using (ImRaii.Disabled(discovering)) {
                 ImGui.SameLine();
                 if (ImGui.Button("Auto-Tiled##wlautoall")) {
-                    Plugin.IpcProvider.ApplyAutoTiledLayout(AutoTileMode.Grid);
+                    _ipcProvider.ApplyAutoTiledLayout(AutoTileMode.Grid);
                 }
                 ImUi.ToolTip("Automatically apply tiled layout to all running clients");
 
                 ImGui.SameLine();
                 if (ImGui.Button("Auto-Tiled 16:9##wlautoall169")) {
-                    Plugin.IpcProvider.ApplyAutoTiledLayout(AutoTileMode.Grid16x9);
+                    _ipcProvider.ApplyAutoTiledLayout(AutoTileMode.Grid16x9);
                 }
                 ImUi.ToolTip("Automatically apply tiled layout (maintaining 16:9 aspect ratio) to all running clients.");
 
                 ImGui.SameLine();
                 if (ImGui.Button("Auto-Tiled 4 Cols##wlautoall4c")) {
-                    Plugin.IpcProvider.ApplyAutoTiledLayout(AutoTileMode.FourColumns);
+                    _ipcProvider.ApplyAutoTiledLayout(AutoTileMode.FourColumns);
                 }
                 ImUi.ToolTip("Automatically apply a 4-column tiled layout filling the whole screen.");
             }
@@ -49,7 +49,7 @@ public partial class WindowLayoutWidget {
                         ImGui.SetNextItemWidth(180);
                         bool enter = ImGui.InputText("##wlnewname", ref _newLayoutName, 64, ImGuiInputTextFlags.EnterReturnsTrue);
                         bool dupName = !string.IsNullOrWhiteSpace(_newLayoutName) &&
-                            Plugin.Config.WindowLayouts.Any(l =>
+                            _config.WindowLayouts.Any(l =>
                                 l.Name.Equals(_newLayoutName.Trim(), StringComparison.OrdinalIgnoreCase));
                         if (dupName) {
                             ImGui.SameLine();
@@ -71,7 +71,7 @@ public partial class WindowLayoutWidget {
         }
 
         // Layout list
-        var layouts = Plugin.Config.WindowLayouts;
+        var layouts = _config.WindowLayouts;
         float btnW = ImGui.GetFrameHeight();
         float spc = ImGui.GetStyle().ItemSpacing.X + 3 * ImGuiHelpers.GlobalScale;
         float actColW = btnW * 3 + spc * 2;
@@ -158,9 +158,8 @@ public partial class WindowLayoutWidget {
                             if (ImGui.MenuItem("Clone")) {
                                 var clone = layout.Clone();
                                 clone.Name = MakeUniqueName(clone.Name);
-                                Plugin.Config.WindowLayouts.Insert(i + 1, clone);
-                                Plugin.Config.Save();
-                                Plugin.IpcProvider.SyncConfiguration();
+                                _config.WindowLayouts.Insert(i + 1, clone);
+                                _configSync.Save();
                             }
                             ImGui.EndPopup();
                         }
@@ -172,7 +171,7 @@ public partial class WindowLayoutWidget {
             ImGui.TableNextColumn();
             if (ImUi.IconButtonStyled(FontAwesomeIcon.Trash, ImUiTone.Danger, $"##wldel{i}", Language.CtrlGuardProceedInstructionTooltip)
                 && ImGui.GetIO().KeyCtrl) {
-                Plugin.Config.WindowLayouts.RemoveAt(i);
+                _config.WindowLayouts.RemoveAt(i);
                 if (_selLayout == i)
                     _selLayout = layouts.Count > 0 ? Math.Min(i, layouts.Count - 1) : -1;
                 else if (_selLayout > i)
@@ -180,8 +179,7 @@ public partial class WindowLayoutWidget {
                 if (_renamingIdx == i) _renamingIdx = -1;
                 else if (_renamingIdx > i) _renamingIdx--;
                 _selSlot = -1;
-                Plugin.Config.Save();
-                Plugin.IpcProvider.SyncConfiguration();
+                _configSync.Save();
                 ImGui.PopID();
                 break;
             }
@@ -194,10 +192,10 @@ public partial class WindowLayoutWidget {
             }
 
             ImGui.SameLine();
-            using (ImRaii.Disabled(Plugin.IpcProvider.IsDiscoveringInstances)) {
+            using (ImRaii.Disabled(_ipcProvider.IsDiscoveringInstances)) {
                 if (ImUi.IconButtonStyled(FontAwesomeIcon.Play, ImUiTone.Success, $"##wlexec{i}",
                         "Apply layout to all clients.\nClients not logged in fill the slots whose characters aren't online, in launch order."))
-                    Plugin.IpcProvider.ApplyWindowLayout(layout.Name);
+                    _ipcProvider.ApplyWindowLayout(layout.Name);
             }
 
             ImGui.PopID();
@@ -211,8 +209,7 @@ public partial class WindowLayoutWidget {
             if (_selLayout == moveFrom) _selLayout = moveTo;
             else if (_selLayout > moveFrom && _selLayout <= moveTo) _selLayout--;
             else if (_selLayout < moveFrom && _selLayout >= moveTo) _selLayout++;
-            Plugin.Config.Save();
-            Plugin.IpcProvider.SyncConfiguration();
+            _configSync.Save();
         }
 
         ImGui.EndTable();
@@ -222,16 +219,15 @@ public partial class WindowLayoutWidget {
         if (_renamingIdx != i) return;
         var trimmed = _renameBuffer.Trim();
         if (!string.IsNullOrEmpty(trimmed))
-            Plugin.Config.WindowLayouts[i].Name = trimmed;
+            _config.WindowLayouts[i].Name = trimmed;
         _renamingIdx = -1;
-        Plugin.Config.Save();
-        Plugin.IpcProvider.SyncConfiguration();
+        _configSync.Save();
     }
 
     private string MakeUniqueName(string baseName) {
-        if (!Plugin.Config.WindowLayouts.Any(l => l.Name == baseName)) return baseName;
+        if (!_config.WindowLayouts.Any(l => l.Name == baseName)) return baseName;
         int n = 2;
-        while (Plugin.Config.WindowLayouts.Any(l => l.Name == $"{baseName} ({n})")) n++;
+        while (_config.WindowLayouts.Any(l => l.Name == $"{baseName} ({n})")) n++;
         return $"{baseName} ({n})";
     }
 }

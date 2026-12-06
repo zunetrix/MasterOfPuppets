@@ -9,36 +9,39 @@ using Dalamud.Interface.ImGuiNotification;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
+using MasterOfPuppets.Ipc;
 using MasterOfPuppets.Resources;
 
 namespace MasterOfPuppets;
 
-public class MacroQueueWindow : ThemedWindow {
-    private Plugin Plugin { get; }
+internal class MacroQueueWindow : ThemedWindow {
+    private readonly IpcProvider _ipcProvider;
+    private readonly MacroHandler _macroHandler;
 
     private readonly record struct QueueControls(bool IsPaused, Action OnPause, Action OnResume, Action OnStop);
 
-    public MacroQueueWindow(Plugin plugin) : base($"{Language.MacroQueueTitle}###MacroQueueWindow") {
-        Plugin = plugin;
+    public MacroQueueWindow(IpcProvider ipcProvider, MacroHandler macroHandler) : base($"{Language.MacroQueueTitle}###MacroQueueWindow") {
+        _ipcProvider = ipcProvider;
+        _macroHandler = macroHandler;
 
         Size = ImGuiHelpers.ScaledVector2(660, 360);
         SizeCondition = ImGuiCond.FirstUseEver;
     }
 
     public override void Draw() {
-        bool isPaused = Plugin.MacroHandler.IsPaused;
+        bool isPaused = _macroHandler.IsPaused;
 
         if (isPaused) {
             if (ImUi.IconButton(FontAwesomeIcon.Play, "##ResumeMacroExecutionQueueBtn", "Resume"))
-                Plugin.IpcProvider.ResumeMacroExecution();
+                _ipcProvider.ResumeMacroExecution();
         } else {
             if (ImUi.IconButton(FontAwesomeIcon.Pause, "##PauseMacroExecutionQueueBtn", "Pause"))
-                Plugin.IpcProvider.PauseMacroExecution();
+                _ipcProvider.PauseMacroExecution();
         }
 
         ImGui.SameLine();
         if (ImUi.IconButtonStyled(FontAwesomeIcon.Stop, ImUiTone.Danger, "##StopMacroExecutionQueueBtn", Language.StopMacroExecutionBtn)) {
-            Plugin.IpcProvider.StopMacroExecution();
+            _ipcProvider.StopMacroExecution();
             DalamudApi.ShowNotification("Macro execution queue stopped", NotificationType.Info, 3000);
         }
 
@@ -47,25 +50,25 @@ public class MacroQueueWindow : ThemedWindow {
         ImGui.Spacing();
 
         // Snapshot for thread safety
-        var macroPending = Plugin.MacroHandler.MacroPendingQueue.ToList();
-        var macroCurrentId = Plugin.MacroHandler.MacroCurrentId;
-        var macroActions = Plugin.MacroHandler.MacroCurrentActions.ToList();
-        var macroIndex = Plugin.MacroHandler.MacroCurrentIndex;
+        var macroPending = _macroHandler.MacroPendingQueue.ToList();
+        var macroCurrentId = _macroHandler.MacroCurrentId;
+        var macroActions = _macroHandler.MacroCurrentActions.ToList();
+        var macroIndex = _macroHandler.MacroCurrentIndex;
 
-        var loopPending = Plugin.MacroHandler.LoopPendingQueue.ToList();
-        var loopCurrentId = Plugin.MacroHandler.LoopCurrentId;
-        var loopActions = Plugin.MacroHandler.LoopCurrentActions.ToList();
-        var loopIndex = Plugin.MacroHandler.LoopCurrentIndex;
+        var loopPending = _macroHandler.LoopPendingQueue.ToList();
+        var loopCurrentId = _macroHandler.LoopCurrentId;
+        var loopActions = _macroHandler.LoopCurrentActions.ToList();
+        var loopIndex = _macroHandler.LoopCurrentIndex;
 
         DrawQueuePanel(
             label: "Macro Queue",
             pendingMacros: macroPending, currentMacroId: macroCurrentId,
             currentActions: macroActions, currentIndex: macroIndex,
             controls: new QueueControls(
-                Plugin.MacroHandler.IsMacroQueuePaused,
-                Plugin.MacroHandler.PauseMacroQueue,
-                Plugin.MacroHandler.ResumeMacroQueue,
-                Plugin.MacroHandler.StopMacroQueue),
+                _macroHandler.IsMacroQueuePaused,
+                _macroHandler.PauseMacroQueue,
+                _macroHandler.ResumeMacroQueue,
+                _macroHandler.StopMacroQueue),
             childId: "##MacroQueuePane");
 
         ImGui.SameLine();
@@ -75,10 +78,10 @@ public class MacroQueueWindow : ThemedWindow {
             pendingMacros: loopPending, currentMacroId: loopCurrentId,
             currentActions: loopActions, currentIndex: loopIndex,
             controls: new QueueControls(
-                Plugin.MacroHandler.IsLoopQueuePaused,
-                Plugin.MacroHandler.PauseLoopQueue,
-                Plugin.MacroHandler.ResumeLoopQueue,
-                Plugin.MacroHandler.StopLoopQueue),
+                _macroHandler.IsLoopQueuePaused,
+                _macroHandler.PauseLoopQueue,
+                _macroHandler.ResumeLoopQueue,
+                _macroHandler.StopLoopQueue),
             childId: "##LoopQueuePane");
     }
 

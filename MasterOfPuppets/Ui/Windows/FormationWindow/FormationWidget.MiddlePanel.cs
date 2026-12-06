@@ -14,7 +14,7 @@ using MasterOfPuppets.Movement;
 
 namespace MasterOfPuppets;
 
-public partial class FormationWidget {
+internal partial class FormationWidget {
     private void DrawMiddlePanel() {
         var formation = SelectedFormation;
 
@@ -117,8 +117,7 @@ public partial class FormationWidget {
                     y = origY;
                     pt.Angle = FormationMath.NormalizeDegrees(pt.Angle + ImGui.GetIO().MouseDelta.X);
                     if (ImGui.IsMouseReleased(ImGuiMouseButton.Left)) {
-                        Plugin.Config.Save();
-                        Plugin.IpcProvider.SyncConfiguration();
+                        _configSync.Save();
                     }
                 } else {
                     if (keyCtrl) {
@@ -133,8 +132,7 @@ public partial class FormationWidget {
                     pt.Offset = new Vector2((float)x, (float)y).PlotToOffset();
 
                     if (ImGui.IsMouseReleased(ImGuiMouseButton.Left)) {
-                        Plugin.Config.Save();
-                        Plugin.IpcProvider.SyncConfiguration();
+                        _configSync.Save();
                     }
                 }
             }
@@ -148,8 +146,7 @@ public partial class FormationWidget {
                 Offset = new Vector2((float)mp.X, (float)mp.Y).PlotToOffset(),
             });
             _selPoint = formation.Points.Count - 1;
-            Plugin.Config.Save();
-            Plugin.IpcProvider.SyncConfiguration();
+            _configSync.Save();
         }
 
         if (!anyDragged && ImPlot.IsPlotHovered() &&
@@ -269,9 +266,9 @@ public partial class FormationWidget {
     }
 
     private void DrawShapeAssignmentControls() {
-        var groupNames = Plugin.Config.CidsGroups.Select(g => g.Name).ToList();
+        var groupNames = _config.CidsGroups.Select(g => g.Name).ToList();
         if (!string.IsNullOrWhiteSpace(_shapeAssignGroupSelected)
-            && Plugin.Config.CidsGroups.All(g => !g.Name.Equals(_shapeAssignGroupSelected, StringComparison.OrdinalIgnoreCase)))
+            && _config.CidsGroups.All(g => !g.Name.Equals(_shapeAssignGroupSelected, StringComparison.OrdinalIgnoreCase)))
             _shapeAssignGroupSelected = string.Empty;
 
         ImGui.Text("Assign from group");
@@ -432,7 +429,6 @@ public partial class FormationWidget {
         }
 
         _selPoint = -1;
-        Plugin.Config.Save();
-        Plugin.IpcProvider.SyncConfiguration();
+        _configSync.Save();
     }
 }

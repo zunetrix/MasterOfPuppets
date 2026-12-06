@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 
 using Dalamud.Game.ClientState.Objects.Enums;
 using Dalamud.Game.ClientState.Objects.SubKinds;
+using Dalamud.Plugin.Services;
 
 using FFXIVClientStructs.FFXIV.Client.Game.Control;
 
@@ -14,7 +15,8 @@ using FFXIVClientStructs.FFXIV.Client.Game.Control;
 
 namespace MasterOfPuppets.Movement;
 
-public class MovementManager : IDisposable {
+[AutoConstruct]
+internal partial class MovementManager : IDisposable, IFrameworkTickable {
     private readonly FollowPath _follow;
     private Task<List<Vector3>>? _pendingTask;
     private bool _pendingFly;
@@ -27,9 +29,8 @@ public class MovementManager : IDisposable {
 
     public bool TaskInProgress => _pendingTask != null;
 
-    public MovementManager(FollowPath follow) {
-        _follow = follow;
-
+    [AutoPostConstruct]
+    private void Initialize() {
         _follow.OnStuck += (dest, fly, range) => {
             if (_stuckRetryCount >= MaxStuckRetries) {
                 DalamudApi.PluginLog.Warning($"[MovementManager] Stuck after {MaxStuckRetries} retries, giving up.");
@@ -52,6 +53,11 @@ public class MovementManager : IDisposable {
     }
 
     // Frame update
+
+    public void Tick(IFramework framework) {
+        if (!DalamudApi.ClientState.IsLoggedIn) return;
+        Update();
+    }
 
     /// <summary>Called every frame. Applies a completed path query to FollowPath.</summary>
     public void Update() {

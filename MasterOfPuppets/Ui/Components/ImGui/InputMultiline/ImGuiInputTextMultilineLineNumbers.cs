@@ -5,8 +5,6 @@ using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Utility.Raii;
 
-using MasterOfPuppets.Extensions.Dalamud;
-
 namespace MasterOfPuppets.Util.ImGuiExt;
 
 // Original: https://github.com/grittyfrog/MacroMate/blob/master/MacroMate/Extensions/Imgui/InputTextMultilineLineNumbers.cs

@@ -1,14 +1,19 @@
+using MasterOfPuppets.Ipc;
+
 namespace MasterOfPuppets;
 
 /// <summary>/mop subcommands: Targeting and interaction.</summary>
-internal static class TargetCommands {
-    public static void Register(SubcommandRegistry r, Plugin plugin) {
+[AutoConstruct]
+internal sealed partial class TargetCommands : ISubcommandGroup {
+    private readonly IpcProvider _ipcProvider;
+
+    public void Register(SubcommandRegistry r) {
         r.Add("target", ctx => GameTargetManager.TargetObject(ctx[1]))
             .Requires(1)
             .WithUsage("/mop target \"Name\"")
             .Doc(MopActionSubCategory.Target, "Targets the nearest object with that name.");
 
-        r.Add("targetmytarget", _ => plugin.IpcProvider.ExecuteTargetMyTarget())
+        r.Add("targetmytarget", _ => _ipcProvider.ExecuteTargetMyTarget())
             .Alias("tmt")
             .Doc(new MopAction {
                 Category = MopActionCategory.PluginCommand,
@@ -28,7 +33,7 @@ internal static class TargetCommands {
                 """
             });
 
-        r.Add("interactwithmytarget", _ => plugin.IpcProvider.ExecuteInteractWithMyTarget())
+        r.Add("interactwithmytarget", _ => _ipcProvider.ExecuteInteractWithMyTarget())
             .Alias("iwmt")
             .Doc(new MopAction {
                 Category = MopActionCategory.PluginCommand,
@@ -48,7 +53,7 @@ internal static class TargetCommands {
                 """
             });
 
-        r.Add("interactwithtarget", _ => plugin.IpcProvider.ExecuteInteractWithTarget())
+        r.Add("interactwithtarget", _ => _ipcProvider.ExecuteInteractWithTarget())
             .Alias("iwt")
             .Doc(new MopAction {
                 Category = MopActionCategory.PluginCommand,
@@ -68,7 +73,7 @@ internal static class TargetCommands {
                 """
             });
 
-        r.Add("targetclear", _ => plugin.IpcProvider.ExecuteTargetClear())
+        r.Add("targetclear", _ => _ipcProvider.ExecuteTargetClear())
             .Alias("tc")
             .Doc(new MopAction {
                 Category = MopActionCategory.PluginCommand,

@@ -2,13 +2,15 @@ using System.Collections.Generic;
 
 using Dalamud.Interface.Utility.Raii;
 
-using MasterOfPuppets.Extensions;
 using MasterOfPuppets.Resources;
 
 namespace MasterOfPuppets;
 
-public partial class CharactersWidget : Widget {
-    private Plugin Plugin { get; }
+internal partial class CharactersWidget : Widget {
+    private readonly AutoLoginManager _autoLoginManager;
+    private readonly Configuration _config;
+    private readonly ConfigSync _configSync;
+    private readonly MacroManager _macroManager;
 
     // Characters tab state
     private string _charSearchFilter = string.Empty;
@@ -26,12 +28,15 @@ public partial class CharactersWidget : Widget {
     private bool _groupRenamingFocusPending;
     private float _groupLeftPanelWidth;
 
-    internal CharactersWidget(Plugin plugin) {
-        Plugin = plugin;
+    public CharactersWidget(AutoLoginManager autoLoginManager, Configuration config, ConfigSync configSync, MacroManager macroManager) {
+        _autoLoginManager = autoLoginManager;
+        _config = config;
+        _configSync = configSync;
+        _macroManager = macroManager;
     }
 
     private bool IsValidGroup() {
-        return Plugin.Config.CidsGroups.IndexExists(_selectedCidGroupIndex) && Plugin.Config.CidsGroups.Count > 0;
+        return _config.CidsGroups.IndexExists(_selectedCidGroupIndex) && _config.CidsGroups.Count > 0;
     }
 
     public override void Draw() {

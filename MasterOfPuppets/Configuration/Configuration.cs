@@ -1,20 +1,22 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Reflection;
+using System.Threading;
+using System.Threading.Tasks;
 
 using Dalamud.Configuration;
 using Dalamud.Game.Text;
 using Dalamud.Plugin;
 
-using MasterOfPuppets.Extensions;
 using MasterOfPuppets.Formations;
 using MasterOfPuppets.WindowLayouts;
 
 namespace MasterOfPuppets;
 
-internal class Configuration : IPluginConfiguration {
+internal class Configuration : IPluginConfiguration, IDetachedPageStore, IEditableThemeStore {
     public int Version { get; set; } = 1;
     public event Action? OnConfigurationChanged;
 
@@ -263,6 +265,7 @@ internal class Configuration : IPluginConfiguration {
     public bool ShowSettingsButton { get; set; } = true;
     public bool AllowCloseWithEscape { get; set; } = false;
     public List<string> DetachedPages { get; set; } = new();
+    ICollection<string> IDetachedPageStore.DetachedPages => DetachedPages;
     public bool ShowPanelMacroTags { get; set; } = true;
     public float ActionIconSize { get; set; } = 48;
     public uint PreferredMultiRiderMountId { get; set; } = 0;
@@ -295,6 +298,8 @@ internal class Configuration : IPluginConfiguration {
     // Theme
     public string SelectedThemeId { get; set; } = ThemeManager.DefaultThemeId;
     public List<UiTheme> CustomThemes { get; set; } = new();
+    IReadOnlyList<UiTheme> IThemeStore.CustomThemes => CustomThemes;
+    IList<UiTheme> IEditableThemeStore.CustomThemes => CustomThemes;
 
     // Client Launcher
     public string XivLauncherPath { get; set; } = XivLauncherManager.GetDefaultLauncherPath();
@@ -321,9 +326,52 @@ internal class Configuration : IPluginConfiguration {
         PluginInterface = pluginInterface;
     }
 
+    private readonly object _saveLock = new();
+    private Task _saveChain = Task.CompletedTask;
+    private bool _saveQueued;
+
+    /// <summary>
+    /// Saves on the thread pool, so a UI or IPC handler does not wait for the disk. Saves run one at a time;
+    /// calls made while one is still queued are folded into it. Failures are logged.
+    /// <see cref="FlushSave"/> waits for the pending save.
+    /// </summary>
     public void Save() {
-        PluginInterface.SavePluginConfig(this);
         OnConfigurationChanged?.Invoke();
+
+        lock (_saveLock) {
+            // the queued save has not serialized yet: it will include this change
+            if (_saveQueued) return;
+            _saveQueued = true;
+            _saveChain = _saveChain.ContinueWith(_ => WriteQueuedSave(), TaskScheduler.Default);
+        }
+    }
+
+    /// <summary>Waits for the pending background save, if any. Call before the plugin unloads.</summary>
+    public void FlushSave() {
+        Task pending;
+        lock (_saveLock) pending = _saveChain;
+
+        if (!pending.Wait(TimeSpan.FromSeconds(5)))
+            DalamudApi.PluginLog.Warning("[Config] The pending save did not finish in time");
+    }
+
+    private void WriteQueuedSave() {
+        lock (_saveLock) _saveQueued = false;
+
+        var stopwatch = Stopwatch.StartNew();
+        // serialized off the framework thread: a list the UI edits at the same time throws; the next try reads it again
+        for (var attempt = 1; ; attempt++) {
+            try {
+                PluginInterface.SavePluginConfig(this);
+                DalamudApi.PluginLog.Verbose($"[Config] Saved in {stopwatch.Elapsed.TotalMilliseconds:F1}ms");
+                return;
+            } catch (InvalidOperationException) when (attempt < 3) {
+                Thread.Sleep(20);
+            } catch (Exception ex) {
+                DalamudApi.PluginLog.Warning(ex, "[Config] Failed to save");
+                return;
+            }
+        }
     }
 
     public void ResetData() {

@@ -7,13 +7,12 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.ImGuiNotification;
 using Dalamud.Interface.Utility.Raii;
 
-using MasterOfPuppets.Extensions;
 using MasterOfPuppets.Formations;
 using MasterOfPuppets.Movement;
 
 namespace MasterOfPuppets;
 
-public partial class MacroEditorWindow {
+internal partial class MacroEditorWindow {
     private int _macroGenMode;
     private int _macroGenSource;
     private int _macroGenFormationIndex;
@@ -54,7 +53,7 @@ public partial class MacroEditorWindow {
         if (!ImGui.BeginPopupModal("Generate Commands##MacroCommandGenerator", ImGuiWindowFlags.AlwaysAutoResize))
             return;
 
-        var formations = Plugin.Config.Formations;
+        var formations = _config.Formations;
         if (formations.Count == 0) {
             ImGui.TextDisabled("Create or import a formation before generating macro commands.");
             DrawMacroGeneratorCancelButton();
@@ -69,7 +68,7 @@ public partial class MacroEditorWindow {
         ImGui.Separator();
 
         var localCid = DalamudApi.PlayerState.ContentId;
-        var originResolved = FormationMacroGenerator.TryResolveAssignedPointIndex(selectedFormation, localCid, Plugin.Config.CidsGroups, out var originPointIndex);
+        var originResolved = FormationMacroGenerator.TryResolveAssignedPointIndex(selectedFormation, localCid, _config.CidsGroups, out var originPointIndex);
         var originLabel = originResolved
             ? FormatMacroGeneratorPointLabel(selectedFormation, originPointIndex)
             : "Current character is not assigned to this formation.";
@@ -94,7 +93,7 @@ public partial class MacroEditorWindow {
         ImGui.Combo("##macroGenFormation", ref _macroGenFormationIndex, formationNames, formationNames.Length);
         selectedFormation = formations[_macroGenFormationIndex];
 
-        originResolved = FormationMacroGenerator.TryResolveAssignedPointIndex(selectedFormation, localCid, Plugin.Config.CidsGroups, out originPointIndex);
+        originResolved = FormationMacroGenerator.TryResolveAssignedPointIndex(selectedFormation, localCid, _config.CidsGroups, out originPointIndex);
         originLabel = originResolved
             ? FormatMacroGeneratorPointLabel(selectedFormation, originPointIndex)
             : "Current character is not assigned to this formation.";
@@ -157,7 +156,7 @@ public partial class MacroEditorWindow {
 
         DrawMacroGenFloat("Seconds per unit", "Wait seconds per unit of path distance.", ref _macroGenTravelSecondsPerUnit, 0.01f, 0.01f, 10f, "%.2f");
         DrawMacroGeneratorLabel("Global delay", "Subtracted from /mopwait because the macro engine adds it after each command.");
-        ImGui.TextDisabled($"{Plugin.Config.DelayBetweenActions:F2}s");
+        ImGui.TextDisabled($"{_config.DelayBetweenActions:F2}s");
     }
 
     private void DrawMacroGeneratorPetControls() {
@@ -430,7 +429,7 @@ public partial class MacroEditorWindow {
                 FormationMoveName = sourceFormation.Name,
                 OriginContentId = DalamudApi.PlayerState.ContentId,
                 TravelSecondsPerUnit = _macroGenTravelSecondsPerUnit,
-                GlobalDelaySeconds = Math.Max(0f, (float)Plugin.Config.DelayBetweenActions),
+                GlobalDelaySeconds = Math.Max(0f, (float)_config.DelayBetweenActions),
                 Step = _macroGenStep,
                 Reverse = _macroGenReverse,
                 FormationMoveMode = _macroGenFormationMoveMode switch {
@@ -453,8 +452,8 @@ public partial class MacroEditorWindow {
                 EmitRelativeMoveFacing = _macroGenSource == 1 && _macroGenMode != (int)FormationMacroGeneratorMode.PetPlacement,
                 OriginRotationRadians = GetLocalPlayerRotation() ?? 0f,
             },
-            Plugin.Config.CidsGroups,
-            Plugin.Config.Characters);
+            _config.CidsGroups,
+            _config.Characters);
 
         return result;
     }
@@ -520,7 +519,7 @@ public partial class MacroEditorWindow {
         var point = formation.Points[pointIndex];
         var names = new List<string>();
         names.AddRange(point.Cids
-            .Select(cid => Plugin.Config.Characters.FirstOrDefault(character => character.Cid == cid)?.Name ?? cid.ToString())
+            .Select(cid => _config.Characters.FirstOrDefault(character => character.Cid == cid)?.Name ?? cid.ToString())
             .Where(name => !string.IsNullOrWhiteSpace(name)));
         names.AddRange(point.GroupIds.Select(groupId => $"Group: {groupId}"));
 

@@ -8,13 +8,13 @@ using Dalamud.Interface.ImGuiSeStringRenderer;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
-using MasterOfPuppets.Extensions.Dalamud;
 using MasterOfPuppets.Util;
 using MasterOfPuppets.Util.ImGuiExt;
+using MasterOfPuppets.Util.ImGuiExt.AutoComplete;
 
 namespace MasterOfPuppets.Debug;
 
-public sealed class UiElementDebugWidget : Widget {
+internal sealed class UiElementDebugWidget : Widget {
     private uint _macroIconId = 60042;
 
     private readonly TextAnimator _textAnimator = new TextAnimator();
@@ -26,9 +26,9 @@ public sealed class UiElementDebugWidget : Widget {
 
     private WindowManager Windows { get; }
 
-    internal UiElementDebugWidget(Plugin plugin, WindowManager windows) {
+    public UiElementDebugWidget(WindowManager windows, CompletionIndex completionIndex) {
         Windows = windows;
-        _inputTextMultiline = new ImGuiInputTextMultiline(plugin);
+        _inputTextMultiline = new ImGuiInputTextMultiline(completionIndex);
     }
 
     private static readonly ImUiTone[] Tones = Enum.GetValues<ImUiTone>();
@@ -38,6 +38,7 @@ public sealed class UiElementDebugWidget : Widget {
     private bool _demoToggleB;
     private bool _demoCardOpen = true;
     private int _demoCount = 3;
+    private TimeSpan _demoSeek = TimeSpan.FromSeconds(42);
     private readonly bool[] _demoToggles = [true, true, false, true, false, true];
     private string _demoComboValue = string.Empty;
     private string _demoComboEmpty = string.Empty;
@@ -210,6 +211,17 @@ public sealed class UiElementDebugWidget : Widget {
         var progress = (float)(ImGui.GetTime() * 0.2 % 1.0);
         ImUi.ProgressBarThin(progress);
         ImUi.ProgressBarThin(_demoCount / 20f, ImUiTone.Success);
+        ImUi.ProgressBarThin(progress, Style.Components.ButtonBlueNormal, height: 3f);
+
+        ImUi.SectionLabel("Labeled progress (tasks)");
+        ImUi.ProgressBarLabeled(_demoCount / 20f, $"{_demoCount} / 20");
+        ImUi.ProgressBarLabeled(-1f * (float)ImGui.GetTime(), "Loading...", ImUi.ToneColor(ImUiTone.Info));
+
+        ImUi.SectionLabel("Seek bar + time labels");
+        var duration = TimeSpan.FromMinutes(3.5);
+        if (ImUi.SeekBar("demoSeek", _demoSeek, duration, out var seekTo, "Drag to seek, right click to restart"))
+            _demoSeek = seekTo;
+        ImUi.TimeLabels(_demoSeek, duration, "Center label", ImUi.ToneColor(ImUiTone.Primary));
     }
 
     private void DrawCombosAndDialogsGallery() {

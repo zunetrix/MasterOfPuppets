@@ -50,25 +50,20 @@ internal partial class IpcProvider {
         }, delay: InstanceDiscoveryWait);
     }
 
-    [IpcHandle(IpcMessageType.RequestInstanceInfo)]
-    private void HandleRequestInstanceInfo(IpcMessage _) {
-        DalamudApi.Framework.RunOnFrameworkThread(() => {
-            var payload = new InstanceInfoPayload {
-                ContentId = DalamudApi.PlayerState.IsLoaded ? DalamudApi.PlayerState.ContentId : 0,
-                ProcessStartTicks = LocalProcessStartTicks,
-            };
-            BroadCast(IpcMessage.Create(IpcMessageType.InstanceInfo, payload).Serialize(), includeSelf: true);
-        });
+    /// <summary>Answers a discovery request: tells every client who this one is.</summary>
+    internal void SendInstanceInfo() {
+        var payload = new InstanceInfoPayload {
+            ContentId = DalamudApi.PlayerState.IsLoaded ? DalamudApi.PlayerState.ContentId : 0,
+            ProcessStartTicks = LocalProcessStartTicks,
+        };
+        BroadCast(IpcMessage.Create(IpcMessageType.InstanceInfo, payload).Serialize(), includeSelf: true);
     }
 
-    [IpcHandle(IpcMessageType.InstanceInfo)]
-    private void HandleInstanceInfo(IpcMessage message) {
-        if (string.IsNullOrEmpty(message.InstanceId) || message.Data == null || message.Data.Length == 0) return;
-        var payload = message.DataStruct<InstanceInfoPayload>();
+    /// <summary>Records an answer to the running discovery; ignored when none is running.</summary>
+    internal void RecordInstanceInfo(ClientInstanceInfo instance) {
         lock (_discoveredInstances) {
             if (!_discoveringInstances) return;
-            _discoveredInstances[message.InstanceId] =
-                new ClientInstanceInfo(message.InstanceId, payload.ContentId, payload.ProcessStartTicks);
+            _discoveredInstances[instance.InstanceId] = instance;
         }
     }
 
@@ -81,7 +76,7 @@ internal partial class IpcProvider {
     }
 
     [StructLayout(LayoutKind.Sequential)]
-    private struct InstanceInfoPayload {
+    internal struct InstanceInfoPayload {
         public ulong ContentId;
         public long ProcessStartTicks;
     }

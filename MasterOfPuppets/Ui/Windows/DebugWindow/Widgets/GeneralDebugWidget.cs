@@ -6,26 +6,22 @@ using Dalamud.Interface.ImGuiNotification;
 
 using FFXIVClientStructs.FFXIV.Client.UI.Misc;
 
-using MasterOfPuppets.Extensions;
-
-using MasterOfPuppets.Util;
-
 using MasterOfPuppets.Ipc;
 
 namespace MasterOfPuppets.Debug;
 
-public sealed class GeneralDebugWidget : Widget {
+internal sealed class GeneralDebugWidget : Widget {
     private static int _macroIdx = 0;
     private bool _active = false;
 
     private Configuration Config { get; }
     private ChatWatcher ChatWatcher { get; }
-    private IpcProvider IpcProvider { get; }
+    private ConfigSync ConfigSync { get; }
 
-    internal GeneralDebugWidget(Configuration config, ChatWatcher chatWatcher, IpcProvider ipcProvider) {
+    public GeneralDebugWidget(Configuration config, ChatWatcher chatWatcher, ConfigSync configSync) {
         Config = config;
         ChatWatcher = chatWatcher;
-        IpcProvider = ipcProvider;
+        ConfigSync = configSync;
     }
 
     public override void Draw() {
@@ -71,13 +67,13 @@ public sealed class GeneralDebugWidget : Widget {
         }
 
         if (ImGui.Button("Chatbox Hi")) {
-            ChatBox.SendMessage("Hi");
+            Chat.SendMessageNow("Hi");
         }
 
         if (ImGui.Button("Resset all Config data (double click)")) {
             if (ImGui.IsItemHovered() && ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left)) {
                 Config.ResetData();
-                IpcProvider.SyncConfiguration();
+                ConfigSync.Save();
             }
         }
 
@@ -116,7 +112,7 @@ public sealed class GeneralDebugWidget : Widget {
         }
 
         if (ImUi.ButtonStyled("Free Process Memory", ImUiTone.Success)) {
-            WindowsApi.FreeProcessWorkingMemory();
+            WindowsApi.FreeProcessWorkingMemory("ffxiv_dx11");
         }
 
         if (ImGui.Button("Reset Macros Color To White")) {
@@ -124,8 +120,7 @@ public sealed class GeneralDebugWidget : Widget {
                 Config.Macros[i].Color = new Vector4(1f, 1f, 1f, 1f);
             }
 
-            Config.Save();
-            IpcProvider.SyncConfiguration();
+            ConfigSync.Save();
         }
 
         ImGui.Checkbox("Log ObjectKind.CardStand", ref _active);

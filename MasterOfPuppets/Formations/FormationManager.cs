@@ -1,28 +1,23 @@
 using System;
 using System.IO;
-using System.Text;
 
 using Dalamud.Interface.ImGuiNotification;
 
-using MasterOfPuppets.Extensions;
-
 namespace MasterOfPuppets.Formations;
 
-public sealed class FormationManager {
-    private Plugin Plugin { get; }
+[AutoConstruct]
+internal sealed partial class FormationManager {
+    private readonly Configuration _config;
+    private readonly ConfigSync _configSync;
 
-    public FormationManager(Plugin plugin) {
-        Plugin = plugin;
-    }
 
     public void BackupFormations() {
         try {
-            string json = Plugin.Config.Formations.JsonSerialize();
             var dateNow = DateTime.Now.ToString("yyyy-MM-dd_HHmmss");
             var exportFileName = $"mop-formation-backup-{dateNow}.json";
             string filePath = Path.Combine(DalamudApi.PluginInterface.ConfigDirectory.FullName, exportFileName);
 
-            File.WriteAllText(filePath, json, Encoding.UTF8);
+            JsonFile.Save(filePath, _config.Formations);
             DalamudApi.ShowNotification($"Formation backup success: {exportFileName}", NotificationType.Success, 5000);
         } catch (Exception e) {
             DalamudApi.PluginLog.Warning(e, "Error while backing up formations");
@@ -39,17 +34,16 @@ public sealed class FormationManager {
             if (backupBeforeImport)
                 BackupFormations();
 
-            var json = File.ReadAllText(filePath, Encoding.UTF8);
+            var json = JsonFile.ReadAllTextShared(filePath);
             var import = BardToolboxFormationImporter.ParseConfigJson(json);
             var result = BardToolboxFormationImporter.ImportInto(
-                Plugin.Config.Formations,
-                Plugin.Config.Characters,
+                _config.Formations,
+                _config.Characters,
                 import,
                 importMode,
                 includeCharacters);
 
-            Plugin.Config.Save();
-            Plugin.IpcProvider.SyncConfiguration();
+            _configSync.Save();
             DalamudApi.ShowNotification(
                 $"Imported {result.FormationsImported} formations, {result.PointsImported} points",
                 NotificationType.Success,

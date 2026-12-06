@@ -4,6 +4,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.InteropServices;
 
+using Dalamud.Plugin.Services;
+
 namespace MasterOfPuppets.Ipc;
 
 public record PeerCharacterInfo(
@@ -55,6 +57,12 @@ internal partial class IpcProvider {
         _nextCharacterDataBroadcast = DateTime.MinValue;
     }
 
+    public void Tick(IFramework framework) {
+        TickConfigurationBroadcast();
+        if (!DalamudApi.ClientState.IsLoggedIn) return;
+        UpdateCharacterDataHeartbeat();
+    }
+
     public void UpdateCharacterDataHeartbeat() {
         var now = DateTime.UtcNow;
 
@@ -92,28 +100,13 @@ internal partial class IpcProvider {
         var serialized = IpcMessage.Create(IpcMessageType.PeerDisconnected, _lastAnnouncedContentId).Serialize();
         if (immediate) {
             // queue worker is about to be cancelled on dispose, publish synchronously
-            if (Plugin.Config.SyncClients) _bus.PublishNow(serialized, TimeSpan.FromMilliseconds(500));
+            if (_config.SyncClients) _bus.PublishNow(serialized, TimeSpan.FromMilliseconds(500));
         } else {
             BroadCast(serialized);
         }
 
         PeerCharacterData.TryRemove((long)_lastAnnouncedContentId, out _);
         _lastAnnouncedContentId = 0;
-    }
-
-    [IpcHandle(IpcMessageType.RequestCharacterData)]
-    private void HandleRequestCharacterData(IpcMessage message) {
-        DalamudApi.Framework.RunOnFrameworkThread(() => BroadcastCharacterData(IpcMessageType.CharacterData));
-    }
-
-    [IpcHandle(IpcMessageType.CharacterData)]
-    private void HandleCharacterData(IpcMessage message) {
-        PeerCharacterData[message.BroadcasterId] = ParseCharacterInfo(message) with { LastSeen = DateTime.UtcNow };
-    }
-
-    [IpcHandle(IpcMessageType.PeerDisconnected)]
-    private void HandlePeerDisconnected(IpcMessage message) {
-        PeerCharacterData.TryRemove((long)message.DataStruct<ulong>(), out _);
     }
 
     private void PruneStaleCharacterData(DateTime now) {

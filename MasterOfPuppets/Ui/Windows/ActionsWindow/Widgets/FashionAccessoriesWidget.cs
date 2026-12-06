@@ -9,14 +9,12 @@ using Dalamud.Interface.ImGuiNotification;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
-using MasterOfPuppets.Extensions.Dalamud;
-using MasterOfPuppets.Resources;
-
 using MasterOfPuppets.Ipc;
+using MasterOfPuppets.Resources;
 
 namespace MasterOfPuppets.Actions;
 
-public class FashionAccessoriesWidget : Widget {
+internal class FashionAccessoriesWidget : Widget {
     public override string? Subtitle => "Click an icon to broadcast it, right-click to copy the command";
 
     private readonly List<ExecutableAction> UnlockedActions = new();
@@ -26,10 +24,12 @@ public class FashionAccessoriesWidget : Widget {
 
     private IpcProvider IpcProvider { get; }
     private Configuration Config { get; }
+    private ConfigSync ConfigSync { get; }
 
-    internal FashionAccessoriesWidget(IpcProvider ipcProvider, Configuration config) {
+    public FashionAccessoriesWidget(IpcProvider ipcProvider, Configuration config, ConfigSync configSync) {
         IpcProvider = ipcProvider;
         Config = config;
+        ConfigSync = configSync;
     }
 
     public override void OnShow() {
@@ -111,11 +111,11 @@ public class FashionAccessoriesWidget : Widget {
         ImGui.SetNextItemWidth(70 * ImGuiHelpers.GlobalScale);
         if (ImGui.DragInt("##FashionIconSize", ref fashionIconSize, 1, 20, 150)) {
             Config.ActionIconSize = Math.Clamp(fashionIconSize, 20, 150);
-            IpcProvider.SyncConfiguration();
+            ConfigSync.Save();
         }
         if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) {
             Config.ActionIconSize = 48;
-            IpcProvider.SyncConfiguration();
+            ConfigSync.Save();
         }
         ImUi.ToolTip("Icon size (drag or double-click to type)");
 

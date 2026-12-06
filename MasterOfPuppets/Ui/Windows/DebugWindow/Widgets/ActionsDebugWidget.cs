@@ -5,10 +5,10 @@ using MasterOfPuppets.Ipc;
 
 namespace MasterOfPuppets.Debug;
 
-public sealed class ActionsDebugWidget : Widget {
+internal sealed class ActionsDebugWidget : Widget {
     private IpcProvider IpcProvider { get; }
 
-    internal ActionsDebugWidget(IpcProvider ipcProvider) {
+    public ActionsDebugWidget(IpcProvider ipcProvider) {
         IpcProvider = ipcProvider;
     }
 

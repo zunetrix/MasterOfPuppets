@@ -4,14 +4,25 @@ using System.Linq;
 using Dalamud.Interface.ImGuiNotification;
 
 using MasterOfPuppets.Camera;
+using MasterOfPuppets.RemoteControl;
 using MasterOfPuppets.Util;
 
 namespace MasterOfPuppets;
 
 /// <summary>/mop subcommands: Game settings, render/camera hacks, client, plugins and remote control.</summary>
-internal static class SystemCommands {
-    public static void Register(SubcommandRegistry r, Plugin plugin) {
-        r.Add("keybroadcast", ctx => ctx.Switch(1, plugin.IpcProvider.EnableKeyboardBroadcast, plugin.IpcProvider.DisableKeyboardBroadcast, plugin.IpcProvider.ToggleKeyboardBroadcast))
+[AutoConstruct]
+internal sealed partial class SystemCommands : ISubcommandGroup {
+    private readonly KeyboardBroadcastManager _keyboardBroadcast;
+    private readonly Configuration _config;
+    private readonly IUiNavigator _ui;
+    private readonly GameWindowManager _gameWindow;
+    private readonly GameCameraManager _camera;
+    private readonly GameRenderManager _render;
+    private readonly GameVfxManager _vfx;
+    private readonly Lazy<RemoteControlHost> _remoteControl;
+
+    public void Register(SubcommandRegistry r) {
+        r.Add("keybroadcast", ctx => ctx.Switch(1, _keyboardBroadcast.EnableBroadcast, _keyboardBroadcast.DisableBroadcast, _keyboardBroadcast.ToggleBroadcast))
             .Alias("kb")
             .Requires(1)
             .Doc(new MopAction {
@@ -88,12 +99,12 @@ internal static class SystemCommands {
             });
 
         r.Add("settingsprofile", ctx => {
-            var profile = plugin.Config.GameSettingsProfiles.FirstOrDefault(p => string.Equals(p.Name, ctx[1], StringComparison.OrdinalIgnoreCase));
+            var profile = _config.GameSettingsProfiles.FirstOrDefault(p => string.Equals(p.Name, ctx[1], StringComparison.OrdinalIgnoreCase));
             if (profile == null) {
                 ctx.Error($"Game settings profile not found: {ctx[1]}");
                 return;
             }
-            GameSettingsManager.ApplyProfile(profile, plugin.Config.GameSettingsProfileKeys);
+            GameSettingsManager.ApplyProfile(profile, _config.GameSettingsProfileKeys);
         })
             .Requires(1)
             .Doc(new MopAction {
@@ -115,10 +126,10 @@ internal static class SystemCommands {
 
         r.Add("layout", ctx => {
             if (!ctx.Has(1)) {
-                plugin.Windows.TogglePage(Pages.WindowLayout);
+                _ui.TogglePage(Pages.WindowLayout);
                 return;
             }
-            plugin.GameWindowManager.ApplyWindowLayout(ctx[1]);
+            _gameWindow.ApplyWindowLayout(ctx[1]);
         })
             .Doc(new MopAction {
                 Category = MopActionCategory.PluginCommand,
@@ -146,7 +157,7 @@ internal static class SystemCommands {
                 """
             });
 
-        r.Add("camhack", ctx => ctx.Switch(1, () => GameCameraManager.EnableCamHighHeight(), () => GameCameraManager.Disable(), () => GameCameraManager.Toggle()))
+        r.Add("camhack", ctx => ctx.Switch(1, () => _camera.EnableCamHighHeight(), () => _camera.Disable(), () => _camera.Toggle()))
             .Alias("ch")
             .Requires(1)
             .Doc(new MopAction {
@@ -166,9 +177,9 @@ internal static class SystemCommands {
             });
 
         r.Add("renderhack", ctx => ctx.Switch(1,
-        () => plugin.GameRenderManager.SetDisableRendering(true),
-        () => plugin.GameRenderManager.SetDisableRendering(false),
-        () => plugin.GameRenderManager.SetDisableRendering(!plugin.GameRenderManager.Enabled)))
+        () => _render.SetDisableRendering(true),
+        () => _render.SetDisableRendering(false),
+        () => _render.SetDisableRendering(!_render.Enabled)))
             .Alias("rh")
             .Requires(1)
             .Doc(new MopAction {
@@ -188,9 +199,9 @@ internal static class SystemCommands {
             });
 
         r.Add("vfxhack", ctx => ctx.Switch(1,
-        () => plugin.GameVfxManager.SetBlocking(true),
-        () => plugin.GameVfxManager.SetBlocking(false),
-        () => plugin.GameVfxManager.SetBlocking(!plugin.GameVfxManager.Enabled)))
+        () => _vfx.SetBlocking(true),
+        () => _vfx.SetBlocking(false),
+        () => _vfx.SetBlocking(!_vfx.Enabled)))
             .Requires(1)
             .Doc(new MopAction {
                 Category = MopActionCategory.PluginCommand,
@@ -210,9 +221,9 @@ internal static class SystemCommands {
             });
 
         r.Add("vfxlist", ctx => ctx.Switch(1,
-        () => plugin.GameVfxManager.SetListBlocking(true),
-        () => plugin.GameVfxManager.SetListBlocking(false),
-        () => plugin.GameVfxManager.SetListBlocking(!plugin.GameVfxManager.ListEnabled)))
+        () => _vfx.SetListBlocking(true),
+        () => _vfx.SetListBlocking(false),
+        () => _vfx.SetListBlocking(!_vfx.ListEnabled)))
             .Requires(1)
             .Doc(new MopAction {
                 Category = MopActionCategory.PluginCommand,
@@ -276,11 +287,11 @@ internal static class SystemCommands {
 
         r.Add("remote", ctx => {
             switch (ctx[1].ToLowerInvariant()) {
-                case "connect": plugin.Config.RemoteControlClientEnabled = true; break;
-                case "disconnect": plugin.Config.RemoteControlClientEnabled = false; break;
+                case "connect": _config.RemoteControlClientEnabled = true; break;
+                case "disconnect": _config.RemoteControlClientEnabled = false; break;
                 default: ctx.Fail(); return;
             }
-            plugin.RefreshRemoteControlClient();
+            _remoteControl.Value.RefreshClient();
         })
             .Requires(1)
             .WithUsage("/mop remote <connect|disconnect>")

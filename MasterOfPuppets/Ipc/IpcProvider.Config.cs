@@ -1,34 +1,60 @@
-using MasterOfPuppets.Extensions;
+using System;
 
 namespace MasterOfPuppets.Ipc;
 
 internal partial class IpcProvider {
+    // The configuration is sent once the changes stop for ConfigDebounceMs (a slider sends every frame while it
+    // is dragged), or at most ConfigMaxDelayMs after the first change. It is serialized when it is sent, so the
+    // peers always get the latest values.
+    private const int ConfigDebounceMs = 250;
+    private const int ConfigMaxDelayMs = 1000;
 
-    public void SyncConfiguration() {
-        Plugin.Config.Save();
-        var message = IpcMessage.Create(IpcMessageType.SyncConfiguration, Plugin.Config.JsonSerialize(), Plugin.Config.SaveConfigAfterSync.ToString()).Serialize();
-        BroadCast(message, includeSelf: false);
-    }
+    private readonly object _configBroadcastLock = new();
+    // Environment.TickCount64 of the first and the last change not sent yet; 0 = nothing pending
+    private long _configPendingSince;
+    private long _configLastChange;
 
-    [IpcHandle(IpcMessageType.SyncConfiguration)]
-    private void HandleSyncConfiguration(IpcMessage message) {
-        var configString = message.StringData[0];
-        bool saveConfigAfterSync = bool.TryParse(message.StringData[1], out var parsed) && parsed;
-        Plugin.Config.UpdateFromJson(configString);
-        Plugin.GameVfxManager?.RefreshBlockList(); // may arrive before the manager is created
-        if (!AutoLoginPlanner.HasEnabledCandidates(Plugin.Config.Characters))
-            Plugin.AutoLoginManager.Stop();
-
-        if (saveConfigAfterSync)
-            Plugin.Config.Save();
+    /// <summary>
+    /// Sends the whole configuration to the other clients, debounced (see <see cref="ConfigDebounceMs"/>).
+    /// Any other message sent before then sends the configuration first, so the peers see the messages in
+    /// the order they were sent. Use <see cref="ConfigSync.Save"/>, which also saves it.
+    /// </summary>
+    public void BroadcastConfiguration() {
+        var now = Environment.TickCount64;
+        lock (_configBroadcastLock) {
+            if (_configPendingSince == 0) _configPendingSince = now;
+            _configLastChange = now;
+        }
     }
 
     public void RefreshCommands() {
         BroadCast(IpcMessage.Create(IpcMessageType.RefreshCommands).Serialize(), includeSelf: true);
     }
 
-    [IpcHandle(IpcMessageType.RefreshCommands)]
-    private void HandleRefreshCommands(IpcMessage message) {
-        Plugin.PluginCommandManager.RefreshCustomCommands();
+    /// <summary>Called every frame: sends the configuration once the debounce delay has passed.</summary>
+    private void TickConfigurationBroadcast() {
+        var now = Environment.TickCount64;
+        lock (_configBroadcastLock) {
+            if (_configPendingSince == 0) return;
+            if (now - _configLastChange < ConfigDebounceMs && now - _configPendingSince < ConfigMaxDelayMs) return;
+        }
+
+        FlushConfigurationBroadcast();
+    }
+
+    /// <summary>Sends the configuration now if a change is pending.</summary>
+    /// <param name="immediate">Publishes synchronously, for the unload (the queue worker is about to stop).</param>
+    private void FlushConfigurationBroadcast(bool immediate = false) {
+        lock (_configBroadcastLock) {
+            if (_configPendingSince == 0) return;
+            _configPendingSince = 0;
+        }
+
+        if (!_config.SyncClients) return;
+        var message = IpcMessage.Create(IpcMessageType.SyncConfiguration, _config.JsonSerialize(), _config.SaveConfigAfterSync.ToString()).Serialize();
+        if (immediate)
+            _bus.PublishNow(message, TimeSpan.FromMilliseconds(500));
+        else
+            _bus.Broadcast(message, includeSelf: false);
     }
 }

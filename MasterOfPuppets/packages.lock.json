@@ -2,6 +2,12 @@
   "version": 1,
   "dependencies": {
     "net10.0-windows7.0": {
+      "AutoCtor": {
+        "type": "Direct",
+        "requested": "[4.0.2, )",
+        "resolved": "4.0.2",
+        "contentHash": "afKSH54bEHzo+ZAmIJsDgKRwAjzuZ9rszJ2csD/HceskRtwP8oeqkEJgv3Dom5h23Op3KyClMoNXGBj6yOx90g=="
+      },
       "DalamudPackager": {
         "type": "Direct",
         "requested": "[15.0.0, )",
@@ -26,6 +32,15 @@
         "resolved": "3.0.1",
         "contentHash": "PkrQQTcpkic9NucWOSGvty/8gLiCeFRMkglQZufT320AQPTuiX1CVb4+xouj2jXZM7jhJyBCuT4kshn/rcOCcg=="
       },
+      "Microsoft.Extensions.DependencyInjection": {
+        "type": "Direct",
+        "requested": "[11.0.0, )",
+        "resolved": "11.0.0",
+        "contentHash": "KygQMITBDDPXw7+AAgdwQvVAaTXuDsc1iCAuvhO73ERxKX+d92cdbgZmpoYF7DIUq2hfs/yO2KD87uIreRy3MA==",
+        "dependencies": {
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "11.0.0"
+        }
+      },
       "protobuf-net": {
         "type": "Direct",
         "requested": "[3.4.51, )",
@@ -49,26 +64,6 @@
         "requested": "[2.3.1, )",
         "resolved": "2.3.1",
         "contentHash": "Q+mXeiTxiUYG3lKYF6TS82/SyB4F2613Q1yXTMwg4jWGHEEVC3yrzHtNcI4B3qnDI0+eJsezGJ0V+cToUytHWw=="
-      },
-      "TinyIpc": {
-        "type": "Direct",
-        "requested": "[5.3.0, )",
-        "resolved": "5.3.0",
-        "contentHash": "BQtcIPd56A8EDoby6qAJE0O+PbK3q1Nr/+OTVseNj0crB0Xd4wFgwhP9sSTKLwb+9o+Kl3aUmaFkY2Txd/hhpQ==",
-        "dependencies": {
-          "MessagePack": "3.1.12",
-          "Microsoft.Extensions.DependencyInjection.Abstractions": "11.0.0",
-          "Microsoft.Extensions.Logging.Abstractions": "11.0.0",
-          "Microsoft.Extensions.Options": "11.0.0",
-          "Microsoft.IO.RecyclableMemoryStream": "4.0.1",
-          "System.Memory.Data": "11.0.0"
-        }
-      },
-      "XivIpc": {
-        "type": "Direct",
-        "requested": "[0.0.8, )",
-        "resolved": "0.0.8",
-        "contentHash": "MGQt+wVUjj7HKYzBUbhpUOEoJuzEFl3GXr9T+bXZCMZ7SI9WUUyTx/jxULoMdTZoYgiueCGuKcW1wuEHTDDi0w=="
       },
       "MessagePack": {
         "type": "Transitive",
@@ -163,6 +158,33 @@
         "dependencies": {
           "System.IO.Pipelines": "11.0.0",
           "System.Text.Encodings.Web": "11.0.0"
+        }
+      },
+      "TinyIpc": {
+        "type": "Transitive",
+        "resolved": "5.3.0",
+        "contentHash": "BQtcIPd56A8EDoby6qAJE0O+PbK3q1Nr/+OTVseNj0crB0Xd4wFgwhP9sSTKLwb+9o+Kl3aUmaFkY2Txd/hhpQ==",
+        "dependencies": {
+          "MessagePack": "3.1.12",
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "11.0.0",
+          "Microsoft.Extensions.Logging.Abstractions": "11.0.0",
+          "Microsoft.Extensions.Options": "11.0.0",
+          "Microsoft.IO.RecyclableMemoryStream": "4.0.1",
+          "System.Memory.Data": "11.0.0"
+        }
+      },
+      "XivIpc": {
+        "type": "Transitive",
+        "resolved": "0.0.8",
+        "contentHash": "MGQt+wVUjj7HKYzBUbhpUOEoJuzEFl3GXr9T+bXZCMZ7SI9WUUyTx/jxULoMdTZoYgiueCGuKcW1wuEHTDDi0w=="
+      },
+      "zunecommon": {
+        "type": "Project",
+        "dependencies": {
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "[11.0.0, )",
+          "TinyIpc": "[5.3.0, )",
+          "XivIpc": "[0.0.8, )",
+          "protobuf-net": "[3.4.51, )"
         }
       }
     }

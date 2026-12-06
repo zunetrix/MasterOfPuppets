@@ -3,7 +3,7 @@ using ProtoBuf;
 namespace MasterOfPuppets.Ipc;
 
 [ProtoContract]
-internal class IpcMessage {
+internal class IpcMessage : IIpcMessage<IpcMessageType> {
     [ProtoMember(1)] public IpcMessageType MessageType { get; init; }
     [ProtoMember(2)] public long BroadcasterId { get; init; }
     // [ProtoMember(3)] public long PartyId { get; init; }

@@ -4,13 +4,12 @@ using Dalamud.Interface.Utility;
 
 using FFXIVClientStructs.FFXIV.Client.UI.Misc;
 
-using MasterOfPuppets.Extensions.Dalamud;
 using MasterOfPuppets.Resources;
 
 namespace MasterOfPuppets.Debug;
 
 public sealed class HotbarPetDebugWidget : Widget {
-    internal HotbarPetDebugWidget() { }
+    public HotbarPetDebugWidget() { }
 
     public unsafe override void Draw() {
 

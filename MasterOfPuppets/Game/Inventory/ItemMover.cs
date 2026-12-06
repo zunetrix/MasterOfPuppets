@@ -10,8 +10,6 @@ using FFXIVClientStructs.FFXIV.Client.Game;
 namespace MasterOfPuppets;
 
 public unsafe class ItemMover : IDisposable {
-    private Plugin Plugin { get; }
-
     public Queue<(InventoryDescriptor from, InventoryType toType, int toSlot)> ItemsToMove = new();
     public event Action? ItemsMoved;
 
@@ -21,10 +19,6 @@ public unsafe class ItemMover : IDisposable {
 
     // Max time to wait for the game to confirm a move (e.g. destination full → move silently rejected)
     private const int MoveConfirmTimeoutMs = 3000;
-
-    public ItemMover(Plugin plugin) {
-        Plugin = plugin;
-    }
 
     public void Dispose() {
         Reset();

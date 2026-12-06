@@ -7,6 +7,8 @@ using Dalamud.Interface;
 
 using MasterOfPuppets.Actions;
 
+using Microsoft.Extensions.DependencyInjection;
+
 namespace MasterOfPuppets;
 
 /// <summary>Page ids of the main window, for <see cref="WindowManager.OpenPage"/> / <see cref="WindowManager.TogglePage"/>.</summary>
@@ -38,31 +40,35 @@ internal record MainMenuItemDef(
     string Id,
     string Label,
     FontAwesomeIcon Icon,
-    Func<Plugin, WindowManager, Widget> Create,
+    Func<IServiceProvider, Widget> Create,
     Vector2? WindowSize = null
 );
 
 internal static class MainMenuRegistry {
+    /// <summary>The page is created on first show, with its services from the container.</summary>
+    private static Func<IServiceProvider, Widget> Page<T>() where T : Widget =>
+        services => ActivatorUtilities.CreateInstance<T>(services);
+
     public static readonly IReadOnlyList<MainMenuItemDef> AllItems = [
-        new(Pages.Macros, "Macros", FontAwesomeIcon.Scroll, (p, w) => new MacrosWidget(p, w), new(600, 400)),
-        new(Pages.Commands, "Commands", FontAwesomeIcon.Terminal, (p, _) => new CommandsWidget(p)),
-        new(Pages.Teleport, "Teleport", FontAwesomeIcon.MapMarkerAlt, (p, _) => new TeleportWidget(p)),
-        new(Pages.Emotes, "Emotes", FontAwesomeIcon.SmileWink, (p, _) => new EmotesWidget(p.IpcProvider, p.Config)),
-        new(Pages.Mounts, "Mounts", FontAwesomeIcon.Horse, (p, _) => new MountsWidget(p.IpcProvider, p.Config)),
-        new(Pages.Minions, "Minions", FontAwesomeIcon.Cat, (p, _) => new MinionsWidget(p.IpcProvider, p.Config)),
-        new(Pages.Facewear, "Facewear", FontAwesomeIcon.Glasses, (p, _) => new FacewearWidget(p.IpcProvider, p.Config)),
-        new(Pages.FashionAccessories, "Fashion Accessories", FontAwesomeIcon.Umbrella, (p, _) => new FashionAccessoriesWidget(p.IpcProvider, p.Config)),
-        new(Pages.Items, "Items", FontAwesomeIcon.ShoppingBag, (p, _) => new ItemsWidget(p.IpcProvider, p.Config)),
-        new(Pages.GearSets, "Gear Sets", FontAwesomeIcon.Tshirt, (p, _) => new GearSetWidget(p)),
-        new(Pages.Characters, "Characters", FontAwesomeIcon.Users, (p, _) => new CharactersWidget(p), new(450, 400)),
-        new(Pages.Formation, "Formation", FontAwesomeIcon.ArrowsDownToPeople, (p, _) => new FormationWidget(p), new(960, 620)),
-        new(Pages.WindowLayout, "Windows Layout", FontAwesomeIcon.Display, (p, _) => new WindowLayoutWidget(p), new(960, 620)),
-        new(Pages.GameSettings, "Game Settings Profile", FontAwesomeIcon.SlidersH, (p, _) => new GameSettingsWidget(p), new(820, 580)),
-        new(Pages.PeerMonitor, "Peer Monitor", FontAwesomeIcon.UsersViewfinder, (p, _) => new PeerMonitorWidget(p), new(620, 300)),
-        new(Pages.XivLauncher, "XIV Launcher", FontAwesomeIcon.Rocket, (p, _) => new XivLauncherWidget(p), new(780, 560)),
-        new(Pages.Plugins, "Plugins", FontAwesomeIcon.PuzzlePiece, (p, _) => new DalamudPluginsWidget(p.IpcProvider)),
-        new(Pages.Settings, "Settings", FontAwesomeIcon.Cog, (p, _) => new SettingsWidget(p), new(650, 500)),
-        new(Pages.Help, "Help", FontAwesomeIcon.QuestionCircle, (p, _) => new HelpWidget(p), new(550, 450)),
+        new(Pages.Macros, "Macros", FontAwesomeIcon.Scroll, Page<MacrosWidget>(), new(600, 400)),
+        new(Pages.Commands, "Commands", FontAwesomeIcon.Terminal, Page<CommandsWidget>()),
+        new(Pages.Teleport, "Teleport", FontAwesomeIcon.MapMarkerAlt, Page<TeleportWidget>()),
+        new(Pages.Emotes, "Emotes", FontAwesomeIcon.SmileWink, Page<EmotesWidget>()),
+        new(Pages.Mounts, "Mounts", FontAwesomeIcon.Horse, Page<MountsWidget>()),
+        new(Pages.Minions, "Minions", FontAwesomeIcon.Cat, Page<MinionsWidget>()),
+        new(Pages.Facewear, "Facewear", FontAwesomeIcon.Glasses, Page<FacewearWidget>()),
+        new(Pages.FashionAccessories, "Fashion Accessories", FontAwesomeIcon.Umbrella, Page<FashionAccessoriesWidget>()),
+        new(Pages.Items, "Items", FontAwesomeIcon.ShoppingBag, Page<ItemsWidget>()),
+        new(Pages.GearSets, "Gear Sets", FontAwesomeIcon.Tshirt, Page<GearSetWidget>()),
+        new(Pages.Characters, "Characters", FontAwesomeIcon.Users, Page<CharactersWidget>(), new(450, 400)),
+        new(Pages.Formation, "Formation", FontAwesomeIcon.ArrowsDownToPeople, Page<FormationWidget>(), new(960, 620)),
+        new(Pages.WindowLayout, "Windows Layout", FontAwesomeIcon.Display, Page<WindowLayoutWidget>(), new(960, 620)),
+        new(Pages.GameSettings, "Game Settings Profile", FontAwesomeIcon.SlidersH, Page<GameSettingsWidget>(), new(820, 580)),
+        new(Pages.PeerMonitor, "Peer Monitor", FontAwesomeIcon.UsersViewfinder, Page<PeerMonitorWidget>(), new(620, 300)),
+        new(Pages.XivLauncher, "XIV Launcher", FontAwesomeIcon.Rocket, Page<XivLauncherWidget>(), new(780, 560)),
+        new(Pages.Plugins, "Plugins", FontAwesomeIcon.PuzzlePiece, Page<DalamudPluginsWidget>()),
+        new(Pages.Settings, "Settings", FontAwesomeIcon.Cog, Page<SettingsWidget>(), new(650, 500)),
+        new(Pages.Help, "Help", FontAwesomeIcon.QuestionCircle, Page<HelpWidget>(), new(550, 450)),
     ];
 
     private static readonly Dictionary<string, MainMenuItemDef> _itemsById =

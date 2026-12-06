@@ -4,12 +4,12 @@ using MasterOfPuppets.Ipc;
 
 namespace MasterOfPuppets.Debug;
 
-public sealed class TargetDebugWidget : Widget {
+internal sealed class TargetDebugWidget : Widget {
     private static string _targetName = string.Empty;
 
     private IpcProvider IpcProvider { get; }
 
-    internal TargetDebugWidget(IpcProvider ipcProvider) {
+    public TargetDebugWidget(IpcProvider ipcProvider) {
         IpcProvider = ipcProvider;
     }
 

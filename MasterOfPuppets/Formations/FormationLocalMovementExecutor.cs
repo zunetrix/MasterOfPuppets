@@ -5,20 +5,26 @@ using MasterOfPuppets.Movement;
 
 namespace MasterOfPuppets.Formations;
 
-public static class FormationLocalMovementExecutor {
-    public static bool ExecuteFormationGoto(
-        Plugin plugin,
+/// <summary>Moves the local character to its point of a formation, anchored on a resolved character or target.</summary>
+[AutoConstruct]
+internal sealed partial class FormationLocalMovementExecutor {
+    private readonly Configuration _config;
+    private readonly FormationTrackingSession _trackingSession;
+    private readonly SimpleInputMovement _simpleInputMovement;
+
+
+    public bool ExecuteFormationGoto(
         string formationName,
         int destinationPointIndex,
         FormationAnchorReference anchor,
         SimpleMovementMode movementMode,
         string logPrefix = "mopformationgoto",
         FormationAnchorReference? fallbackAnchor = null) {
-        if (!TryGetFormation(plugin, formationName, logPrefix, out var formation))
+        if (!TryGetFormation(formationName, logPrefix, out var formation))
             return false;
 
-        if (!FormationAnchorResolver.TryResolve(plugin, formation, anchor, out var resolvedAnchor, out var anchorFailure, out var failureKind)) {
-            if (fallbackAnchor != null && FormationAnchorResolver.TryResolve(plugin, formation, fallbackAnchor, out var fallbackResolved, out _, out _)) {
+        if (!FormationAnchorResolver.TryResolve(_config, formation, anchor, out var resolvedAnchor, out var anchorFailure, out var failureKind)) {
+            if (fallbackAnchor != null && FormationAnchorResolver.TryResolve(_config, formation, fallbackAnchor, out var fallbackResolved, out _, out _)) {
                 resolvedAnchor = fallbackResolved;
             } else {
                 LogAnchorFailure(logPrefix, anchorFailure, failureKind);
@@ -28,10 +34,10 @@ public static class FormationLocalMovementExecutor {
 
         var localPlayer = DalamudApi.ObjectTable.LocalPlayer;
         if (localPlayer != null && ShouldSkipLocalAnchor(anchor.Kind, resolvedAnchor.GameObjectId, localPlayer.GameObjectId)) {
-            if (plugin.FormationTrackingSession.IsActive)
-                plugin.FormationTrackingSession.Stop();
-            if (plugin.SimpleInputMovement.IsMoving)
-                plugin.SimpleInputMovement.StopMove();
+            if (_trackingSession.IsActive)
+                _trackingSession.Stop();
+            if (_simpleInputMovement.IsMoving)
+                _simpleInputMovement.StopMove();
             DalamudApi.PluginLog.Debug($"[{logPrefix}] local character is the selected formation anchor; no movement needed");
             return true;
         }
@@ -39,9 +45,9 @@ public static class FormationLocalMovementExecutor {
         var localCid = DalamudApi.PlayerState.ContentId;
         var isPointOneUnassigned = FormationAnchorRules.IsPointOneUnassigned(formation);
         var assignedAnchorPointIndex = (!isPointOneUnassigned && resolvedAnchor.ContentId.HasValue)
-            ? FormationExecution.GetAssignedPointIndex(formation, resolvedAnchor.ContentId.Value, plugin.Config.CidsGroups)
+            ? FormationExecution.GetAssignedPointIndex(formation, resolvedAnchor.ContentId.Value, _config.CidsGroups)
             : -1;
-        var anchorPointIndex = ResolveAnchorPointIndex(formation, plugin.Config.CidsGroups, anchor, resolvedAnchor.ContentId, localCid);
+        var anchorPointIndex = ResolveAnchorPointIndex(formation, _config.CidsGroups, anchor, resolvedAnchor.ContentId, localCid);
 
         var normalizeAnchorRotation = ShouldNormalizeAssignedAnchorRotation(anchor, resolvedAnchor.ContentId, localCid, assignedAnchorPointIndex);
         var anchorRotation = ResolveAnchorFrameRotation(
@@ -50,9 +56,7 @@ public static class FormationLocalMovementExecutor {
             resolvedAnchor.Rotation,
             normalizeAnchorRotation);
 
-        return ExecuteAnchoredMove(
-            plugin,
-            formation,
+        return ExecuteAnchoredMove(formation,
             destinationPointIndex,
             anchorPointIndex,
             resolvedAnchor.Position,
@@ -71,29 +75,28 @@ public static class FormationLocalMovementExecutor {
         && anchorGameObjectId.HasValue
         && anchorGameObjectId.Value == localGameObjectId;
 
-    public static bool ExecuteChatSyncedFormation(
-        Plugin plugin,
+    public bool ExecuteChatSyncedFormation(
         string formationName,
         FormationAnchorReference anchor,
         SimpleMovementMode movementMode,
         FormationAnchorReference? fallbackAnchor = null) {
         const string logPrefix = "mopformation";
-        if (!TryGetFormation(plugin, formationName, logPrefix, out var formation))
+        if (!TryGetFormation(formationName, logPrefix, out var formation))
             return false;
 
         var localCid = DalamudApi.PlayerState.ContentId;
-        var destinationPointIndex = FormationExecution.GetAssignedPointIndex(formation, localCid, plugin.Config.CidsGroups);
+        var destinationPointIndex = FormationExecution.GetAssignedPointIndex(formation, localCid, _config.CidsGroups);
         if (destinationPointIndex < 0) {
             DalamudApi.PluginLog.Debug($"[{logPrefix}] local character is not assigned to formation \"{formationName}\"");
             return false;
         }
 
-        if (!FormationAnchorResolver.TryResolve(plugin, formation, anchor, out var resolvedAnchor, out var anchorFailure, out var failureKind)) {
+        if (!FormationAnchorResolver.TryResolve(_config, formation, anchor, out var resolvedAnchor, out var anchorFailure, out var failureKind)) {
             // Chat-sync target fallback must stay anchored on the chat sender/leader. Using
             // FormationAnchorReference.Self here would make every receiving client its own origin.
             if (FormationAnchorRules.ShouldUseLeaderFallbackOnTargetlessAnchor(formation, anchor.Kind)
                 && fallbackAnchor != null
-                && FormationAnchorResolver.TryResolve(plugin, formation, fallbackAnchor, out var fallbackResolved, out _, out _)) {
+                && FormationAnchorResolver.TryResolve(_config, formation, fallbackAnchor, out var fallbackResolved, out _, out _)) {
                 resolvedAnchor = fallbackResolved;
                 anchor = fallbackAnchor;
             } else {
@@ -103,16 +106,16 @@ public static class FormationLocalMovementExecutor {
         }
 
         var assignedAnchorPointIndex = resolvedAnchor.ContentId.HasValue
-            ? FormationExecution.GetAssignedPointIndex(formation, resolvedAnchor.ContentId.Value, plugin.Config.CidsGroups)
+            ? FormationExecution.GetAssignedPointIndex(formation, resolvedAnchor.ContentId.Value, _config.CidsGroups)
             : -1;
-        var anchorPointIndex = ResolveAnchorPointIndex(formation, plugin.Config.CidsGroups, anchor, resolvedAnchor.ContentId, localCid);
+        var anchorPointIndex = ResolveAnchorPointIndex(formation, _config.CidsGroups, anchor, resolvedAnchor.ContentId, localCid);
         if (anchor.Kind != FormationAnchorKind.Self) {
             var anchorCid = resolvedAnchor.ContentId;
             if (anchorCid == localCid) {
-                if (plugin.FormationTrackingSession.IsActive)
-                    plugin.FormationTrackingSession.Stop();
-                if (plugin.SimpleInputMovement.IsMoving)
-                    plugin.SimpleInputMovement.StopMove();
+                if (_trackingSession.IsActive)
+                    _trackingSession.Stop();
+                if (_simpleInputMovement.IsMoving)
+                    _simpleInputMovement.StopMove();
                 DalamudApi.PluginLog.Debug($"[{logPrefix}] local character is the formation anchor for \"{formationName}\"; no movement needed");
                 return true;
             }
@@ -123,9 +126,7 @@ public static class FormationLocalMovementExecutor {
             anchorPointIndex,
             resolvedAnchor.Rotation,
             ShouldNormalizeAssignedAnchorRotation(anchor, resolvedAnchor.ContentId, localCid, assignedAnchorPointIndex));
-        return ExecuteAnchoredMove(
-            plugin,
-            formation,
+        return ExecuteAnchoredMove(formation,
             destinationPointIndex,
             anchorPointIndex,
             resolvedAnchor.Position,
@@ -180,8 +181,7 @@ public static class FormationLocalMovementExecutor {
         && anchorCid.Value != localCid
         && assignedAnchorPointIndex >= 0;
 
-    public static bool ExecuteAnchoredMove(
-        Plugin plugin,
+    public bool ExecuteAnchoredMove(
         Formation formation,
         int destinationPointIndex,
         int anchorPointIndex,
@@ -204,7 +204,7 @@ public static class FormationLocalMovementExecutor {
 
         var trackingKey = $"{logPrefix}:{formation.Name}:{anchorPointIndex}:{destinationPointIndex}";
         if (SimpleInputMovement.UsesLiveFormationTracking(movementMode) && resolvedAnchor != null) {
-            plugin.FormationTrackingSession.Start(
+            _trackingSession.Start(
                 formation,
                 destinationPointIndex,
                 anchorPointIndex,
@@ -217,9 +217,10 @@ public static class FormationLocalMovementExecutor {
                 normalizeAnchorRotation,
                 trackingKey);
         } else {
-            plugin.FormationTrackingSession.Stop();
+            _trackingSession.Stop();
             MoveToComputed(
-                plugin,
+                _simpleInputMovement,
+                _config,
                 move.Value.Position,
                 move.Value.Rotation,
                 movementMode,
@@ -229,31 +230,31 @@ public static class FormationLocalMovementExecutor {
         return true;
     }
 
-    public static void MoveToComputed(
-        Plugin plugin,
+    internal static void MoveToComputed(
+        SimpleInputMovement simpleInputMovement,
+        Configuration config,
         Vector3 position,
         float rotation,
         SimpleMovementMode movementMode = SimpleMovementMode.Precise,
         string? trackingKey = null,
         bool useFormationRelativeMovement = false) {
-        plugin.SimpleInputMovement.MoveTo(
+        simpleInputMovement.MoveTo(
             position,
-            precision: plugin.Config.FormationMovePrecision,
+            precision: config.FormationMovePrecision,
             faceDirection: rotation,
             movementMode: movementMode,
-            stopOnStuck: plugin.Config.StopOnStuck,
-            stuckTolerance: plugin.Config.StuckTolerance,
-            stuckTimeoutMs: plugin.Config.StuckTimeoutMs,
+            stopOnStuck: config.StopOnStuck,
+            stuckTolerance: config.StuckTolerance,
+            stuckTimeoutMs: config.StuckTimeoutMs,
             trackingKey: trackingKey,
             useFormationRelativeMovement: useFormationRelativeMovement);
     }
 
-    private static bool TryGetFormation(
-        Plugin plugin,
+    private bool TryGetFormation(
         string formationName,
         string logPrefix,
         out Formation formation) {
-        formation = plugin.Config.Formations.FirstOrDefault(f =>
+        formation = _config.Formations.FirstOrDefault(f =>
             string.Equals(f.Name, formationName, System.StringComparison.OrdinalIgnoreCase))!;
         if (formation != null)
             return true;

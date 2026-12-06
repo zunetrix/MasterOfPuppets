@@ -7,7 +7,7 @@ using MasterOfPuppets.Formations;
 
 namespace MasterOfPuppets;
 
-public partial class FormationWidget {
+internal partial class FormationWidget {
     private static bool DrawWorldArrow(ImDrawListPtr dl, Vector3 worldPos, float worldRot, uint color, float sizeM) {
         if (!DalamudApi.GameGui.WorldToScreen(worldPos, out _)) return false;
 
@@ -30,7 +30,7 @@ public partial class FormationWidget {
         var playerPos = player.Position;
         float anchorRot = player.Rotation;
         var localCid = DalamudApi.PlayerState.ContentId;
-        var myPoint = formation.Points.FirstOrDefault(p => p.GetEffectiveCids(Plugin.Config.CidsGroups).Contains(localCid));
+        var myPoint = formation.Points.FirstOrDefault(p => p.GetEffectiveCids(_config.CidsGroups).Contains(localCid));
         var pointOneUnassigned = FormationAnchorRules.IsPointOneUnassigned(formation);
         // For the unassigned-point-1 leader (not assigned to any point), draw relative to point 1,
         // which is the origin slot (offset 0,0,0) at the player's position.

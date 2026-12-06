@@ -4,11 +4,15 @@ using System.Linq;
 
 using Dalamud.Game.Command;
 
+using MasterOfPuppets.Ipc;
 using MasterOfPuppets.Util;
+
 namespace MasterOfPuppets;
 
-public class PluginCommandManager : IDisposable {
-    private Plugin Plugin { get; }
+internal class PluginCommandManager : IDisposable {
+    private readonly Configuration _config;
+    private readonly IpcProvider _ipcProvider;
+    private readonly IUiNavigator _ui;
 
     public record MopCommandDef(
         string Key,
@@ -92,19 +96,22 @@ public class PluginCommandManager : IDisposable {
     ];
 
     /// <summary>Help entries of every slash command: top-level commands, then "/mop" subcommands.</summary>
-    public IEnumerable<MopAction> Docs() => CommandDefs.Select(d => d.Doc).Concat(Subcommands.Docs());
+    public IEnumerable<MopAction> Docs() => CommandDefs.Select(d => d.Doc).Concat(Subcommands.Metadata<MopAction>());
 
     public static IReadOnlyList<MopCommandDef> Definitions => CommandDefs;
 
-    // key → all currently registered command names (main + aliases)
-    private readonly Dictionary<string, List<string>> _registered = new();
+    // every registered command name (main + aliases), removed together on refresh/dispose
+    private readonly SlashCommands _slashCommands = new(DalamudApi.CommandManager, DalamudApi.PluginLog);
 
     /// <summary>"/mop &lt;subcommand&gt;" handlers and their help entries (Commands/Subcommands).</summary>
     public SubcommandRegistry Subcommands { get; }
 
-    public PluginCommandManager(Plugin plugin) {
-        Plugin = plugin;
-        Subcommands = BuildSubcommands(plugin);
+    /// <param name="groups">The "/mop" subcommand groups, in the order "help" lists them (their registration order).</param>
+    public PluginCommandManager(Configuration config, IpcProvider ipcProvider, IUiNavigator ui, IEnumerable<ISubcommandGroup> groups) {
+        _config = config;
+        _ipcProvider = ipcProvider;
+        _ui = ui;
+        Subcommands = BuildSubcommands(groups);
         MopCommandsHelper.SetSlashCommandDocs(Docs());
         RegisterAll();
     }
@@ -116,48 +123,24 @@ public class PluginCommandManager : IDisposable {
 
     private void RegisterAll() {
         foreach (var def in CommandDefs) {
-            var registered = new List<string>();
-            TryRegister(def.DefaultCommand, GetHandlerForKey(def.Key), def.HelpMessage, showInHelp: true, registered);
+            _slashCommands.Add(def.DefaultCommand, GetHandlerForKey(def.Key), def.HelpMessage);
 
-            Plugin.Config.EnabledCommandAliases.TryGetValue(def.Key, out var enabled);
+            _config.EnabledCommandAliases.TryGetValue(def.Key, out var enabled);
 
             foreach (var alias in def.DefaultAliases) {
                 if (enabled == null || !enabled.Contains(alias, StringComparer.OrdinalIgnoreCase)) continue;
                 var effectiveAlias = alias;
-                if (Plugin.Config.CustomAliasNames.TryGetValue(def.Key, out var aliasNames) &&
+                if (_config.CustomAliasNames.TryGetValue(def.Key, out var aliasNames) &&
                     aliasNames.TryGetValue(alias, out var custom) &&
                     !string.IsNullOrWhiteSpace(custom))
                     effectiveAlias = custom;
                 if (effectiveAlias.Equals(def.DefaultCommand, StringComparison.OrdinalIgnoreCase)) continue;
-                TryRegister(effectiveAlias, GetHandlerForKey(def.Key), $"Alias for {def.DefaultCommand}", showInHelp: false, registered);
+                _slashCommands.Add(effectiveAlias, GetHandlerForKey(def.Key), $"Alias for {def.DefaultCommand}", showInHelp: false);
             }
-
-            _registered[def.Key] = registered;
         }
     }
 
-    private void TryRegister(string cmd, IReadOnlyCommandInfo.HandlerDelegate handler, string helpMessage, bool showInHelp, List<string> registered) {
-        if (DalamudApi.CommandManager.Commands.ContainsKey(cmd)) {
-            DalamudApi.PluginLog.Warning($"[PluginCommandManager] '{cmd}' is already registered.");
-            return;
-        }
-        try {
-            DalamudApi.CommandManager.AddHandler(cmd, new CommandInfo(handler) {
-                HelpMessage = helpMessage,
-                ShowInHelp = showInHelp,
-            });
-            registered.Add(cmd);
-        } catch (Exception ex) {
-            DalamudApi.PluginLog.Warning(ex, $"[PluginCommandManager] Failed to register '{cmd}'.");
-        }
-    }
-
-    private void UnregisterAll() {
-        foreach (var (_, cmds) in _registered)
-            foreach (var cmd in cmds)
-                DalamudApi.CommandManager.RemoveHandler(cmd);
-        _registered.Clear();
-    }
+    private void UnregisterAll() => _slashCommands.RemoveAll();
 
     private IReadOnlyCommandInfo.HandlerDelegate GetHandlerForKey(string key) => key switch {
         "mopbr" => OnBroadcastCommand,
@@ -185,47 +168,43 @@ public class PluginCommandManager : IDisposable {
         }
 
         if (parsedArgs.Count == 0) {
-            Plugin.Windows.Toggle<MainWindow>();
+            _ui.ToggleMainWindow();
             return;
         }
 
         Subcommands.Execute(parsedArgs);
     }
 
-    private static SubcommandRegistry BuildSubcommands(Plugin plugin) {
-        var registry = new SubcommandRegistry();
-        UiCommands.Register(registry, plugin);
-        MacroCommands.Register(registry, plugin);
-        TargetCommands.Register(registry, plugin);
-        PartyCommands.Register(registry, plugin);
-        MovementCommands.Register(registry, plugin);
-        GearCommands.Register(registry, plugin);
-        TravelCommands.Register(registry, plugin);
-        SystemCommands.Register(registry, plugin);
+    private static SubcommandRegistry BuildSubcommands(IEnumerable<ISubcommandGroup> groups) {
+        var registry = new SubcommandRegistry("/mop") {
+            Texts = { HelpHint = "{0} help <subcommand> for its usage. Full reference: Help page." },
+        };
+        foreach (var group in groups)
+            group.Register(registry);
         registry.Build();
         return registry;
     }
 
     private void OnBroadcastCommand(string command, string arguments) {
         if (arguments.Any())
-            Plugin.IpcProvider.EnqueueMacroActions(arguments, includeSelf: true);
+            _ipcProvider.EnqueueMacroActions(arguments, includeSelf: true);
     }
 
     private void OnBroadcastNotMeCommand(string command, string arguments) {
         if (arguments.Any())
-            Plugin.IpcProvider.EnqueueMacroActions(arguments, includeSelf: false);
+            _ipcProvider.EnqueueMacroActions(arguments, includeSelf: false);
     }
 
     private void OnBroadcastCharacterCommand(string command, string arguments) {
         var parsedArgs = ArgumentParser.ParseCommandArgs(arguments);
         if (parsedArgs.Count >= 2)
-            Plugin.IpcProvider.EnqueueCharacterMacroActions(JoinCommandText(parsedArgs), parsedArgs[0]);
+            _ipcProvider.EnqueueCharacterMacroActions(JoinCommandText(parsedArgs), parsedArgs[0]);
     }
 
     private void OnBroadcastGroupCommand(string command, string arguments) {
         var parsedArgs = ArgumentParser.ParseCommandArgs(arguments);
         if (parsedArgs.Count >= 2)
-            Plugin.IpcProvider.EnqueueGroupMacroActions(JoinCommandText(parsedArgs), parsedArgs[0]);
+            _ipcProvider.EnqueueGroupMacroActions(JoinCommandText(parsedArgs), parsedArgs[0]);
     }
 
     // Everything after the character/group name is the command text: unquoted text

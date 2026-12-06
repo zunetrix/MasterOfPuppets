@@ -11,8 +11,7 @@ using FFXIVClientStructs.FFXIV.Client.Game;
 
 using Lumina.Excel.Sheets;
 
-using MasterOfPuppets.Extensions.Dalamud;
-using MasterOfPuppets.Util;
+using MasterOfPuppets.Movement;
 
 using ObjectKind = Dalamud.Game.ClientState.Objects.Enums.ObjectKind;
 
@@ -24,8 +23,11 @@ namespace MasterOfPuppets;
 /// pick the repair entry of the NPC menu (SelectIconString, when the NPC has one) → Repair All → confirm → close.
 /// A mender is any event NPC whose ENpcBase lists the repair CustomTalk handler.
 /// </summary>
-public static class GameRepairManager
+[AutoConstruct]
+internal sealed partial class GameRepairManager : IDisposable
 {
+    private readonly MovementManager _movementManager;
+
     /// <summary>CustomTalk row of the menders repair option (event handler id in ENpcBase.ENpcData).</summary>
     private const uint RepairHandlerId = 720915;
 
@@ -49,7 +51,7 @@ public static class GameRepairManager
     // ENpcBase row → index of the repair handler in ENpcData (-1 = not a mender)
     private static readonly Dictionary<uint, int> RepairHandlerIndexes = [];
 
-    private static CancellationTokenSource? _flowCts;
+    private CancellationTokenSource? _flowCts;
 
     /// <summary>Menu text of the repair option in the client language.</summary>
     private static string? RepairMenuText =>
@@ -136,7 +138,7 @@ public static class GameRepairManager
     private enum Phase { Dismount, Approach, Target, Interact, Menu, RepairAll, Confirm, Wait }
 
     /// <summary>Repairs all equipped gear at the nearest mender (walks to it when it is within a few yalms).</summary>
-    public static void RepairAtNearestMender(Plugin plugin)
+    public void RepairAtNearestMender()
     {
         DalamudApi.Framework.RunOnFrameworkThread(() =>
         {
@@ -203,14 +205,14 @@ public static class GameRepairManager
                             if (!npc.IsValid()) { Fail("NPC no longer valid"); break; }
                             if (Distance2D(player.Position, npc.Position) <= InteractDistance)
                             {
-                                if (moveIssued) plugin.MovementManager.StopMove();
+                                if (moveIssued) _movementManager.StopMove();
                                 SetPhase(Phase.Interact);
                                 break;
                             }
                             if (!moveIssued)
                             {
                                 moveIssued = true;
-                                plugin.MovementManager.MoveToTarget();
+                                _movementManager.MoveToTarget();
                             }
                             break;
 
@@ -261,7 +263,7 @@ public static class GameRepairManager
                 {
                     if (_flowCts == cts) _flowCts = null;
                     if (done) return;
-                    if (moveIssued) plugin.MovementManager.StopMove();
+                    if (moveIssued) _movementManager.StopMove();
                     if (cts.IsCancellationRequested) return;
                     DalamudApi.PluginLog.Warning($"{tag} timeout in phase {phase}");
                     DalamudApi.ShowNotification($"Repair timed out ({phase})", NotificationType.Warning);
@@ -284,5 +286,11 @@ public static class GameRepairManager
                 cts.Cancel();
             }
         });
+    }
+
+    /// <summary>Cancels the running flow, so it does not outlive the plugin.</summary>
+    public void Dispose()
+    {
+        _flowCts?.Cancel();
     }
 }

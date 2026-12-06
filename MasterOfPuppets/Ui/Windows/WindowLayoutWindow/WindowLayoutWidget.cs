@@ -11,8 +11,10 @@ using MasterOfPuppets.WindowLayouts;
 
 namespace MasterOfPuppets;
 
-public partial class WindowLayoutWidget : Widget {
-    private Plugin Plugin { get; }
+internal partial class WindowLayoutWidget : Widget {
+    private readonly Configuration _config;
+    private readonly ConfigSync _configSync;
+    private readonly IpcProvider _ipcProvider;
 
     // Left panel state
     private string _searchFilter = string.Empty;
@@ -44,8 +46,8 @@ public partial class WindowLayoutWidget : Widget {
     private float _rightPanelWidth = 300f;
 
     private WindowLayout? SelectedLayout =>
-        _selLayout >= 0 && _selLayout < Plugin.Config.WindowLayouts.Count
-            ? Plugin.Config.WindowLayouts[_selLayout] : null;
+        _selLayout >= 0 && _selLayout < _config.WindowLayouts.Count
+            ? _config.WindowLayouts[_selLayout] : null;
 
     private WindowLayoutSlot? SelectedSlot {
         get {
@@ -56,12 +58,14 @@ public partial class WindowLayoutWidget : Widget {
         }
     }
 
-    internal WindowLayoutWidget(Plugin plugin) {
-        Plugin = plugin;
+    public WindowLayoutWidget(Configuration config, ConfigSync configSync, IpcProvider ipcProvider) {
+        _config = config;
+        _configSync = configSync;
+        _ipcProvider = ipcProvider;
     }
 
     public override void OnShow() {
-        Plugin.IpcProvider.RequestCharacterData();
+        _ipcProvider.RequestCharacterData();
         base.OnShow();
     }
 
@@ -131,7 +135,7 @@ public partial class WindowLayoutWidget : Widget {
         if (_captureInProgress) {
             _captureCooldown -= ImGui.GetIO().DeltaTime;
             if (_captureCooldown <= 0f) {
-                var infos = Plugin.IpcProvider.EndCaptureWindowInfos();
+                var infos = _ipcProvider.EndCaptureWindowInfos();
                 ApplyCaptureResults(infos);
                 _captureInProgress = false;
             }
@@ -141,20 +145,19 @@ public partial class WindowLayoutWidget : Widget {
     private void AddLayout() {
         if (string.IsNullOrWhiteSpace(_newLayoutName)) return;
         var trimmed = _newLayoutName.Trim();
-        if (Plugin.Config.WindowLayouts.Any(l => l.Name.Equals(trimmed, StringComparison.OrdinalIgnoreCase))) return;
-        Plugin.Config.WindowLayouts.Add(new WindowLayout { Name = trimmed });
-        _selLayout = Plugin.Config.WindowLayouts.Count - 1;
+        if (_config.WindowLayouts.Any(l => l.Name.Equals(trimmed, StringComparison.OrdinalIgnoreCase))) return;
+        _config.WindowLayouts.Add(new WindowLayout { Name = trimmed });
+        _selLayout = _config.WindowLayouts.Count - 1;
         _selSlot = -1;
         _newLayoutName = string.Empty;
-        Plugin.Config.Save();
-        Plugin.IpcProvider.SyncConfiguration();
+        _configSync.Save();
     }
 
     private void BeginCapture() {
         if (_captureInProgress) return;
         _captureInProgress = true;
         _captureCooldown = CaptureWaitSeconds;
-        Plugin.IpcProvider.BeginCaptureWindowInfos();
+        _ipcProvider.BeginCaptureWindowInfos();
     }
 
     private void ApplyCaptureResults(System.Collections.Generic.IReadOnlyList<WindowInfoPayload> infos) {
@@ -177,7 +180,6 @@ public partial class WindowLayoutWidget : Widget {
             slot.Height = info.Height;
         }
 
-        Plugin.Config.Save();
-        Plugin.IpcProvider.SyncConfiguration();
+        _configSync.Save();
     }
 }

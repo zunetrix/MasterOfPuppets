@@ -6,12 +6,11 @@ using Dalamud.Interface;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
-using MasterOfPuppets.Util;
 using MasterOfPuppets.WindowLayouts;
 
 namespace MasterOfPuppets;
 
-public partial class WindowLayoutWidget {
+internal partial class WindowLayoutWidget {
     private void DrawMiddlePanel() {
         var layout = SelectedLayout;
 
@@ -21,8 +20,7 @@ public partial class WindowLayoutWidget {
                 var slot = new WindowLayoutSlot { X = 0, Y = 0, Width = 960, Height = 540 };
                 layout.Slots.Add(slot);
                 _selSlot = layout.Slots.Count - 1;
-                Plugin.Config.Save();
-                Plugin.IpcProvider.SyncConfiguration();
+                _configSync.Save();
             }
 
             ImGui.SameLine();
@@ -205,8 +203,7 @@ public partial class WindowLayoutWidget {
             }
 
             if (ImGui.IsItemDeactivatedAfterEdit() || (ImGui.IsItemDeactivated() && ImGui.GetMouseDragDelta(ImGuiMouseButton.Left, 0f).LengthSquared() > 0)) {
-                Plugin.Config.Save();
-                Plugin.IpcProvider.SyncConfiguration();
+                _configSync.Save();
             }
             ImGui.PopID();
 
@@ -233,8 +230,7 @@ public partial class WindowLayoutWidget {
             }
 
             if (ImGui.IsItemDeactivatedAfterEdit() || (ImGui.IsItemDeactivated() && ImGui.GetMouseDragDelta(ImGuiMouseButton.Left, 0f).LengthSquared() > 0)) {
-                Plugin.Config.Save();
-                Plugin.IpcProvider.SyncConfiguration();
+                _configSync.Save();
             }
             ImGui.PopID();
         }
@@ -343,7 +339,7 @@ public partial class WindowLayoutWidget {
         if (screenW <= 0) screenW = 1920;
         if (screenH <= 0) screenH = 1080;
 
-        var peers = Plugin.IpcProvider.GetOnlinePeers();
+        var peers = _ipcProvider.GetOnlinePeers();
         int count = peers.Count;
         if (count == 0) return;
 
@@ -356,8 +352,8 @@ public partial class WindowLayoutWidget {
                 _ => "Generated"
             };
             var name = MakeUniqueName(modeName);
-            Plugin.Config.WindowLayouts.Add(new WindowLayout { Name = name });
-            _selLayout = Plugin.Config.WindowLayouts.Count - 1;
+            _config.WindowLayouts.Add(new WindowLayout { Name = name });
+            _selLayout = _config.WindowLayouts.Count - 1;
             layout = SelectedLayout!;
         }
 
@@ -456,8 +452,7 @@ public partial class WindowLayoutWidget {
         }
 
         _selSlot = -1;
-        Plugin.Config.Save();
-        Plugin.IpcProvider.SyncConfiguration();
+        _configSync.Save();
     }
 
     private static void GetSystemMetrics_TryGetScreenWorkArea(out WindowsApi.RECT workArea) {

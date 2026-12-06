@@ -9,8 +9,9 @@ using FFXIVClientStructs.FFXIV.Client.Game;
 
 namespace MasterOfPuppets.Movement;
 
-public class FollowPath : IDisposable {
-    private Plugin Plugin { get; }
+[AutoConstruct]
+internal partial class FollowPath : IDisposable, IFrameworkTickable {
+    private readonly Configuration _config;
 
     // Movement config
     public bool MovementAllowed = true;
@@ -60,13 +61,15 @@ public class FollowPath : IDisposable {
     private Vector3? _facingTarget;
     private bool? _lastWalkingState;
 
-    public FollowPath(Plugin plugin) {
-        Plugin = plugin;
-    }
 
     public void Dispose() {
         _camera.Dispose();
         _movement.Dispose();
+    }
+
+    public void Tick(IFramework framework) {
+        if (!DalamudApi.ClientState.IsLoggedIn) return;
+        Update(framework);
     }
 
     public void Update(IFramework fwk) {
@@ -105,16 +108,16 @@ public class FollowPath : IDisposable {
         }
 
         // Stuck detection
-        if (Plugin.Config.StopOnStuck && _posPreviousFrame.HasValue) {
+        if (_config.StopOnStuck && _posPreviousFrame.HasValue) {
             float dt = Math.Max(fwk.UpdateDelta.Milliseconds / 1000f, 0.0001f);
             float speed = Vector3.Distance(player.Position, _posPreviousFrame.Value) / dt;
 
-            if (speed <= Plugin.Config.StuckTolerance)
+            if (speed <= _config.StuckTolerance)
                 _msWithNoSignificantMovement += fwk.UpdateDelta.Milliseconds;
             else
                 _msWithNoSignificantMovement = 0;
 
-            if (_msWithNoSignificantMovement >= Plugin.Config.StuckTimeoutMs) {
+            if (_msWithNoSignificantMovement >= _config.StuckTimeoutMs) {
                 var destination = Waypoints[^1];
                 Stop();
                 OnStuck?.Invoke(destination, !IgnoreDeltaY, DestinationTolerance);
@@ -125,7 +128,7 @@ public class FollowPath : IDisposable {
         _posPreviousFrame = player.Position;
 
         // Cancel movement if player pressed a key
-        if (Plugin.Config.CancelMoveOnUserInput && _movement.UserInput) {
+        if (_config.CancelMoveOnUserInput && _movement.UserInput) {
             Stop();
             return;
         }
@@ -186,12 +189,12 @@ public class FollowPath : IDisposable {
         _movement.Enabled = MovementAllowed;
 
         // Align camera toward movement direction
-        _camera.Enabled = Plugin.Config.AlignCameraToMovement;
+        _camera.Enabled = _config.AlignCameraToMovement;
         _camera.SpeedH = _camera.SpeedV = 360.Degrees();
         // facing north = 0, facing west = pi/4, facing south = +-pi/2, facing east = -pi/4
         _camera.DesiredAzimuth = Angle.FromDirectionXZ(_movement.DesiredPosition - player.Position) + 180.Degrees();
         // facing horizontally = 0, facing down = pi/4, facing up = -pi/4
-        _camera.DesiredAltitude = Plugin.Config.AlignCameraHeight.Degrees();
+        _camera.DesiredAltitude = _config.AlignCameraHeight.Degrees();
     }
 
     /// <summary>
@@ -210,7 +213,7 @@ public class FollowPath : IDisposable {
         _movement.DesiredPosition = _facingTarget.Value;
         _movement.Enabled = true;
 
-        _camera.Enabled = Plugin.Config.AlignCameraToMovement;
+        _camera.Enabled = _config.AlignCameraToMovement;
         _camera.SpeedH = _camera.SpeedV = 360.Degrees();
         _camera.DesiredAzimuth = DesiredFacing.Value + 180.Degrees();
 
