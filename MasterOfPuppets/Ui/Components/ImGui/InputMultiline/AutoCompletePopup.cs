@@ -19,8 +19,8 @@ namespace MasterOfPuppets.Util.ImGuiExt;
 /// Heavily inspired by Chat2: https://github.com/Infiziert90/ChatTwo/blob/3951c49e1aa9941afbefe855298b663e68bff3e4/ChatTwo/Ui/ChatLogWindow.cs#L1399
 /// ImGui implementation also heavily inspired by this comment: https://github.com/ocornut/imgui/issues/718#issuecomment-2539185115
 /// </remarks>
-public class AutoCompletePopup {
-    private Plugin Plugin { get; }
+internal class AutoCompletePopup {
+    private readonly CompletionIndex _completionIndex;
 
     private readonly string name = $"##AutoCompletePopup";
     private uint? id;
@@ -30,7 +30,7 @@ public class AutoCompletePopup {
         get => _autoCompleteFilter;
         set {
             _autoCompleteFilter = value;
-            Completions = Plugin.CompletionIndex.Search(_autoCompleteFilter).ToList();
+            Completions = _completionIndex.Search(_autoCompleteFilter).ToList();
         }
     }
 
@@ -74,8 +74,8 @@ public class AutoCompletePopup {
     private readonly ImGuiWindowFlags popupFlags =
         ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoSavedSettings;
 
-    public AutoCompletePopup(Plugin plugin) {
-        Plugin = plugin;
+    public AutoCompletePopup(CompletionIndex completionIndex) {
+        _completionIndex = completionIndex;
     }
 
     public void Draw() {
@@ -121,7 +121,7 @@ public class AutoCompletePopup {
                 AutoCompleteFilterCallback
             )
         ) {
-            Completions = Plugin.CompletionIndex.Search(_autoCompleteFilter).ToList();
+            Completions = _completionIndex.Search(_autoCompleteFilter).ToList();
             SelectedCompletionIndex = 0;
         }
 

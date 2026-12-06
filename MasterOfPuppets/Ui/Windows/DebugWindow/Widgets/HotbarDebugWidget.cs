@@ -13,7 +13,7 @@ using MasterOfPuppets.Util;
 namespace MasterOfPuppets.Debug;
 
 public sealed class HotbarDebugWidget : Widget {
-    internal HotbarDebugWidget() { }
+    public HotbarDebugWidget() { }
 
     public override unsafe void Draw() {
         var raptureHotbarModule = RaptureHotbarModule.Instance();

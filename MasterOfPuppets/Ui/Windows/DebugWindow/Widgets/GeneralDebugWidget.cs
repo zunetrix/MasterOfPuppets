@@ -10,7 +10,7 @@ using MasterOfPuppets.Ipc;
 
 namespace MasterOfPuppets.Debug;
 
-public sealed class GeneralDebugWidget : Widget {
+internal sealed class GeneralDebugWidget : Widget {
     private static int _macroIdx = 0;
     private bool _active = false;
 
@@ -18,7 +18,7 @@ public sealed class GeneralDebugWidget : Widget {
     private ChatWatcher ChatWatcher { get; }
     private ConfigSync ConfigSync { get; }
 
-    internal GeneralDebugWidget(Configuration config, ChatWatcher chatWatcher, ConfigSync configSync) {
+    public GeneralDebugWidget(Configuration config, ChatWatcher chatWatcher, ConfigSync configSync) {
         Config = config;
         ChatWatcher = chatWatcher;
         ConfigSync = configSync;

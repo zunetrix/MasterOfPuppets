@@ -10,8 +10,11 @@ using Dalamud.Interface.Utility.Raii;
 
 namespace MasterOfPuppets;
 
-public partial class XivLauncherWidget : Widget {
-    private readonly Plugin Plugin;
+internal partial class XivLauncherWidget : Widget {
+    private readonly Configuration _config;
+    private readonly ConfigSync _configSync;
+    private readonly FileDialogService _fileDialogService;
+    private readonly XivLauncherManager _xivLauncherManager;
 
     private float _leftPanelWidth;
     private float _rightPanelWidth;
@@ -22,14 +25,17 @@ public partial class XivLauncherWidget : Widget {
 
     private XivLaunchEntry? SelectedEntry {
         get {
-            if (_selEntry >= 0 && _selEntry < Plugin.Config.XivLaunchEntries.Count)
-                return Plugin.Config.XivLaunchEntries[_selEntry];
+            if (_selEntry >= 0 && _selEntry < _config.XivLaunchEntries.Count)
+                return _config.XivLaunchEntries[_selEntry];
             return null;
         }
     }
 
-    internal XivLauncherWidget(Plugin plugin) {
-        Plugin = plugin;
+    public XivLauncherWidget(Configuration config, ConfigSync configSync, FileDialogService fileDialogService, XivLauncherManager xivLauncherManager) {
+        _config = config;
+        _configSync = configSync;
+        _fileDialogService = fileDialogService;
+        _xivLauncherManager = xivLauncherManager;
     }
 
     public override void Draw() {
@@ -90,7 +96,7 @@ public partial class XivLauncherWidget : Widget {
     private void DrawGlobalLaunchSettings() {
         ImGui.Text("Launch saved XIVLauncher accounts from the currently running client");
 
-        if (!Plugin.Config.MultiboxEnabled) {
+        if (!_config.MultiboxEnabled) {
             ImGui.TextColored(Style.Colors.Yellow,
                 "Tip: enable Multibox in MOP Settings when launching enough clients to hit FFXIV's instance limit.");
         }
@@ -99,14 +105,14 @@ public partial class XivLauncherWidget : Widget {
 
         using (ImUi.GroupPanel("Settings")) {
             ImGui.Text("XIVLauncher Path:");
-            ImGui.Text(Plugin.Config.XivLauncherPath.EllipsisPath(50));
+            ImGui.Text(_config.XivLauncherPath.EllipsisPath(50));
 
             ImGui.SameLine();
             ImGuiHelpers.ScaledDummy(5);
 
             ImGui.SameLine();
             if (ImUi.IconButton(FontAwesomeIcon.Folder, "##SetXivLaunchFolderBtn", "Select Launcher Path")) {
-                Plugin.FileDialogService.FileDialogManager.OpenFileDialog(
+                _fileDialogService.FileDialogManager.OpenFileDialog(
                     title: "Open",
                      filters: ".exe",
                     startPath: XivLauncherManager.GetDefaultLauncherDirectory(),
@@ -115,35 +121,35 @@ public partial class XivLauncherWidget : Widget {
                         if (!result || selectedPaths.Count == 0) return;
                         if (!File.Exists(selectedPaths[0])) return;
 
-                        Plugin.Config.XivLauncherPath = selectedPaths[0];
-                        Plugin.ConfigSync.Save();
+                        _config.XivLauncherPath = selectedPaths[0];
+                        _configSync.Save();
                     }
                 );
             }
 
             ImGui.SameLine();
             if (ImUi.IconButton(FontAwesomeIcon.Undo, "##ReseXivLaunchFolderBtn", "Reset to Default")) {
-                Plugin.Config.XivLauncherPath = XivLauncherManager.GetDefaultLauncherPath();
-                Plugin.ConfigSync.Save();
+                _config.XivLauncherPath = XivLauncherManager.GetDefaultLauncherPath();
+                _configSync.Save();
             }
 
             ImGui.SameLine();
             if (ImUi.IconButton(FontAwesomeIcon.FolderOpen, "##OpenXivLaunchFolderBtn", "Open Launcher Folder")) {
-                WindowsApi.OpenFolder(Path.GetDirectoryName(Plugin.Config.XivLauncherPath));
+                WindowsApi.OpenFolder(Path.GetDirectoryName(_config.XivLauncherPath));
             }
 
             ImGui.Text("Delay between launches (seconds):");
             ImGui.SetNextItemWidth(ImGui.GetContentRegionAvail().X * 0.4f);
-            var delaySeconds = Plugin.Config.XivLaunchDelaySeconds;
+            var delaySeconds = _config.XivLaunchDelaySeconds;
             if (ImGui.DragInt("##XivLaunchDelay", ref delaySeconds, 1, 0, 120)) {
-                Plugin.Config.XivLaunchDelaySeconds = Math.Clamp(delaySeconds, 0, 120);
+                _config.XivLaunchDelaySeconds = Math.Clamp(delaySeconds, 0, 120);
             }
             if (ImGui.IsItemDeactivatedAfterEdit()) {
-                Plugin.ConfigSync.Save();
+                _configSync.Save();
             }
             if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) {
-                Plugin.Config.XivLaunchDelaySeconds = 20;
-                Plugin.ConfigSync.Save();
+                _config.XivLaunchDelaySeconds = 20;
+                _configSync.Save();
             }
             ImUi.ToolTip("Right-click to reset");
         }

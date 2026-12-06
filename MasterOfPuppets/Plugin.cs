@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Threading;
 using System.Threading.Tasks;
 
+using Dalamud.Interface.Windowing;
 using Dalamud.Plugin;
 
 using MasterOfPuppets.Camera;
@@ -22,37 +23,15 @@ namespace MasterOfPuppets;
 public sealed class Plugin : IAsyncDalamudPlugin {
     internal static string Name => "Master Of Puppets";
 
-    internal Configuration Config { get; }
-    internal WindowManager Windows { get; private set; }
-    internal FileDialogService FileDialogService { get; private set; }
-    internal IpcProvider IpcProvider { get; private set; }
-    internal ConfigSync ConfigSync { get; private set; }
-    internal ChatWatcher ChatWatcher { get; private set; }
-    // internal ChatLogMessageWatcher ChatLogMessageWatcher { get; }
-    internal ItemMover ItemMover { get; private set; }
-    internal MacroHandler MacroHandler { get; private set; }
-    internal MacroManager MacroManager { get; private set; }
-    internal FormationManager FormationManager { get; private set; }
-    internal CompletionIndex CompletionIndex { get; private set; }
-    internal MovementManager MovementManager { get; private set; }
-    internal FormationTrackingSession FormationTrackingSession { get; private set; }
-    internal MovementControl MovementControl { get; private set; }
-    internal GameRenderManager GameRenderManager { get; private set; }
-    internal GameVfxManager GameVfxManager { get; private set; }
-    internal KeyboardBroadcastManager KeyboardBroadcastManager { get; private set; }
-    internal AutoLoginManager AutoLoginManager { get; private set; }
-    internal DisconnectRecoveryManager DisconnectRecoveryManager { get; private set; }
-    internal ServerBarProvider ServerBarProvider { get; private set; }
-    internal GameCameraManager GameCameraManager { get; private set; }
-    internal GameSettingsDebugLog GameSettingsDebugLog { get; private set; }
-    internal XivLauncherManager XivLauncherManager { get; private set; }
-    internal AethernetMapPreview AethernetMapPreview { get; private set; }
-
-    internal RemoteControlHost RemoteControlHost { get; private set; }
-
+    private readonly Configuration _config;
     private readonly IDalamudPluginInterface _pluginInterface;
     private readonly ServiceProvider _services;
     private readonly PluginHost _host;
+    private WindowManager? _windows;
+    private FileDialogService? _fileDialogService;
+    private IpcProvider? _ipcProvider;
+    private MacroHandler? _macroHandler;
+    private FormationTrackingSession? _formationTrackingSession;
 
     /// <summary>
     /// Light setup only: loads the config and builds the service container without creating any service.
@@ -63,14 +42,14 @@ public sealed class Plugin : IAsyncDalamudPlugin {
         pluginInterface.Create<DalamudApi>();
         ZuneCommonServices.Initialize(pluginInterface);
         Chat.PrintPrefix = "[MoP]";
-        Config = pluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
-        Config.Initialize(pluginInterface);
-        ThemeManager.Initialize(Config);
-        Config.Migrate();
+        _config = pluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
+        _config.Initialize(pluginInterface);
+        ThemeManager.Initialize(_config);
+        _config.Migrate();
 
         _services = new ServiceCollection()
             .AddDalamudServices(pluginInterface)
-            .AddMasterOfPuppets(Config)
+            .AddMasterOfPuppets(_config)
             .BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
         _host = new PluginHost(_services);
     }
@@ -107,66 +86,74 @@ public sealed class Plugin : IAsyncDalamudPlugin {
 
     /// <summary>
     /// Creates the services in a fixed order: some install hooks or subscribe to game events in their constructors.
-    /// The properties are for the windows, which still take this class (refactor phase 7).
     /// </summary>
     private void CreateServices() {
         // hooks the world camera first, as the old static setup did
-        GameCameraManager = Resolve<GameCameraManager>();
-        GameSettingsDebugLog = Resolve<GameSettingsDebugLog>();
-        XivLauncherManager = Resolve<XivLauncherManager>();
-        AethernetMapPreview = Resolve<AethernetMapPreview>();
-        FileDialogService = Resolve<FileDialogService>();
-        Windows = Resolve<WindowManager>();
-        RegisterWindows();
+        Resolve<GameCameraManager>();
+        Resolve<GameSettingsDebugLog>();
+        Resolve<XivLauncherManager>();
+        Resolve<AethernetMapPreview>();
+        _fileDialogService = Resolve<FileDialogService>();
+        _windows = Resolve<WindowManager>();
 
-        IpcProvider = Resolve<IpcProvider>();
-        ConfigSync = Resolve<ConfigSync>();
-        ChatWatcher = Resolve<ChatWatcher>();
-        ItemMover = Resolve<ItemMover>();
-        MacroManager = Resolve<MacroManager>();
-        FormationManager = Resolve<FormationManager>();
-        MacroHandler = Resolve<MacroHandler>();
+        _ipcProvider = Resolve<IpcProvider>();
+        Resolve<ConfigSync>();
+        Resolve<ChatWatcher>();
+        Resolve<ItemMover>();
+        Resolve<MacroManager>();
+        Resolve<FormationManager>();
+        _macroHandler = Resolve<MacroHandler>();
         Resolve<PluginCommandManager>();
-        CompletionIndex = Resolve<CompletionIndex>();
+        Resolve<CompletionIndex>();
 
         Resolve<FollowPath>();
-        MovementManager = Resolve<MovementManager>();
+        Resolve<MovementManager>();
         Resolve<SimpleInputMovement>();
-        FormationTrackingSession = Resolve<FormationTrackingSession>();
-        MovementControl = Resolve<MovementControl>();
+        _formationTrackingSession = Resolve<FormationTrackingSession>();
+        Resolve<MovementControl>();
         Resolve<MultiboxManager>();
-        GameRenderManager = Resolve<GameRenderManager>();
-        GameVfxManager = Resolve<GameVfxManager>();
+        Resolve<GameRenderManager>();
+        Resolve<GameVfxManager>();
         Resolve<GameWindowManager>();
-        KeyboardBroadcastManager = Resolve<KeyboardBroadcastManager>();
-        AutoLoginManager = Resolve<AutoLoginManager>();
-        DisconnectRecoveryManager = Resolve<DisconnectRecoveryManager>();
+        Resolve<KeyboardBroadcastManager>();
+        Resolve<AutoLoginManager>();
+        Resolve<DisconnectRecoveryManager>();
         // load last
-        ServerBarProvider = Resolve<ServerBarProvider>();
-        RemoteControlHost = Resolve<RemoteControlHost>();
+        Resolve<ServerBarProvider>();
+        Resolve<RemoteControlHost>();
         Resolve<GameDialogAutoAcceptTicker>();
         // After every service: the handlers apply messages to them
-        IpcProvider.RegisterHandlers(_services.GetServices<IIpcHandler>());
+        _ipcProvider.RegisterHandlers(_services.GetServices<IIpcHandler>());
+
+        // Last: windows take services by constructor, and the eager ones are created here
+        RegisterWindows();
     }
 
     private T Resolve<T>() where T : notnull => _services.GetRequiredService<T>();
 
+    /// <summary>
+    /// Windows are created on first use, with their services from the container; the window manager owns them.
+    /// MopServiceCollectionTests checks that every constructor parameter is a registered service.
+    /// </summary>
     private void RegisterWindows() {
-        Windows.Register(() => new MacroEditorWindow(this, Windows));
-        Windows.Register(() => new MacroBatchEditorWindow(this));
-        Windows.Register(() => new MacroQueueWindow(this));
-        Windows.Register(() => new ChangelogWindow(this));
-        Windows.Register(() => new MacroImportExportWindow(this));
-        Windows.Register(() => new IconPickerDialogWindow());
-        Windows.Register(() => new DebugWindow(this, Windows));
+        RegisterWindow<MacroEditorWindow>();
+        RegisterWindow<MacroBatchEditorWindow>();
+        RegisterWindow<MacroQueueWindow>();
+        RegisterWindow<ChangelogWindow>();
+        RegisterWindow<MacroImportExportWindow>();
+        RegisterWindow<IconPickerDialogWindow>();
+        RegisterWindow<DebugWindow>();
 
         // eager windows are created on registration, so they come after the windows they may open
         // hub: always created, it hosts the pages
-        Windows.Register(() => new MainWindow(this, Windows), eager: true);
+        RegisterWindow<MainWindow>(eager: true);
         // overlays decide visibility in DrawConditions, so they must exist from the start
-        Windows.Register(() => new AetheryteOverlayWindow(this), eager: true);
-        Windows.Register(() => new HousingOverlayWindow(this), eager: true);
+        RegisterWindow<AetheryteOverlayWindow>(eager: true);
+        RegisterWindow<HousingOverlayWindow>(eager: true);
     }
+
+    private void RegisterWindow<T>(bool eager = false) where T : Window =>
+        _windows!.Register(() => ActivatorUtilities.CreateInstance<T>(_services), eager);
 
     private static void OnLanguageChange(string langCode) {
         Language.Culture = new CultureInfo(langCode);
@@ -174,12 +161,12 @@ public sealed class Plugin : IAsyncDalamudPlugin {
 
     private void DrawUi() {
         // drawn outside the windows so a dialog survives its window or page being closed
-        FileDialogService.Draw();
-        Windows.Draw();
+        _fileDialogService?.Draw();
+        _windows?.Draw();
     }
 
-    private void ToggleMainUi() => Windows.Toggle<MainWindow>();
-    private void ToggleSettingsUi() => Windows.TogglePage(Pages.Settings);
+    private void ToggleMainUi() => _windows?.Toggle<MainWindow>();
+    private void ToggleSettingsUi() => _windows?.TogglePage(Pages.Settings);
 
     private int _disposed;
 
@@ -196,9 +183,9 @@ public sealed class Plugin : IAsyncDalamudPlugin {
         ChatLinks.RemoveAll();
 
         // the remote control host stopped with the other hosted services
-        IpcProvider?.Dispose();
-        MacroHandler?.Dispose();
-        FormationTrackingSession?.Stop();
+        _ipcProvider?.Dispose();
+        _macroHandler?.Dispose();
+        _formationTrackingSession?.Stop();
 
         // Disposes every service it created, in reverse order of creation
         try {
@@ -208,6 +195,6 @@ public sealed class Plugin : IAsyncDalamudPlugin {
         }
 
         // a save still running after the unload would write through a disposed plugin interface
-        Config.FlushSave();
+        _config.FlushSave();
     }
 }

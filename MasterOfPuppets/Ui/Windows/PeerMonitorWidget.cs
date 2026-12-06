@@ -10,20 +10,22 @@ using MasterOfPuppets.Ipc;
 
 namespace MasterOfPuppets;
 
-public class PeerMonitorWidget : Widget {
-    private Plugin Plugin { get; }
+internal class PeerMonitorWidget : Widget {
+    private readonly Configuration _config;
+    private readonly IpcProvider _ipcProvider;
 
-    internal PeerMonitorWidget(Plugin plugin) {
-        Plugin = plugin;
+    public PeerMonitorWidget(Configuration config, IpcProvider ipcProvider) {
+        _config = config;
+        _ipcProvider = ipcProvider;
     }
 
     public override void Draw() {
         var now = DateTime.UtcNow;
         var selfCid = DalamudApi.PlayerState.ContentId;
-        var characterOrder = Plugin.Config.Characters.Select(c => c.Cid).ToList();
+        var characterOrder = _config.Characters.Select(c => c.Cid).ToList();
 
         // stable order: Characters list order, then name (dictionary enumeration order isn't stable)
-        var peers = Plugin.IpcProvider.PeerCharacterData.Values
+        var peers = _ipcProvider.PeerCharacterData.Values
             .OrderBy(p => characterOrder.IndexOf(p.ContentId) is var idx && idx >= 0 ? idx : int.MaxValue)
             .ThenBy(p => p.CharacterName, StringComparer.OrdinalIgnoreCase)
             .ToList();
@@ -32,7 +34,7 @@ public class PeerMonitorWidget : Widget {
 
         // Toolbar
         if (ImGui.Button("Request Data"))
-            Plugin.IpcProvider.RequestCharacterData();
+            _ipcProvider.RequestCharacterData();
         ImUi.ToolTip("Peers already send a heartbeat every few seconds, use this to force an update");
 
         ImGui.SameLine();
@@ -41,7 +43,7 @@ public class PeerMonitorWidget : Widget {
                      .Push(ImGuiCol.ButtonHovered, Style.Components.ButtonDangerHovered)
                      .Push(ImGuiCol.ButtonActive, Style.Components.ButtonDangerActive)) {
             if (ImGui.Button("Clear"))
-                Plugin.IpcProvider.PeerCharacterData.Clear();
+                _ipcProvider.PeerCharacterData.Clear();
         }
 
         ImGui.SameLine();

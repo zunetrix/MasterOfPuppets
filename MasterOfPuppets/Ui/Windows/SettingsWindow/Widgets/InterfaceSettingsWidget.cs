@@ -10,11 +10,15 @@ using MasterOfPuppets.Resources;
 
 namespace MasterOfPuppets;
 
-public class InterfaceSettingsWidget : Widget {
-    private Plugin Plugin { get; }
+internal class InterfaceSettingsWidget : Widget {
+    private readonly Configuration _config;
+    private readonly ConfigSync _configSync;
+    private readonly WindowManager _windows;
 
-    internal InterfaceSettingsWidget(Plugin plugin) {
-        Plugin = plugin;
+    public InterfaceSettingsWidget(Configuration config, ConfigSync configSync, WindowManager windows) {
+        _config = config;
+        _configSync = configSync;
+        _windows = windows;
     }
 
     public override void Draw() {
@@ -23,13 +27,13 @@ public class InterfaceSettingsWidget : Widget {
             ImGui.Spacing();
 
             if (ImUi.ButtonStyled("Reset to Default Order##ResetMainMenu", ImUiTone.Default)) {
-                Plugin.Config.ResetMainMenuItems();
-                Plugin.ConfigSync.Save();
+                _config.ResetMainMenuItems();
+                _configSync.Save();
             }
 
             ImGui.Spacing();
 
-            var items = Plugin.Config.MainMenuItems;
+            var items = _config.MainMenuItems;
             var tableFlags = ImGuiTableFlags.RowBg | ImGuiTableFlags.BordersInnerV | ImGuiTableFlags.BordersOuterH | ImGuiTableFlags.PadOuterX;
 
             using var table = ImRaii.Table("##MainMenuCustomizationTable", 4, tableFlags);
@@ -54,7 +58,7 @@ public class InterfaceSettingsWidget : Widget {
                     // Col 1: where the page opens (detached = its own window)
                     ImGui.TableNextColumn();
                     ImGui.AlignTextToFramePadding();
-                    if (Plugin.Config.DetachedPages.Contains($"{nameof(MainWindow)}/{def.Id}")) {
+                    if (_config.DetachedPages.Contains($"{nameof(MainWindow)}/{def.Id}")) {
                         ImGui.TextColored(new Vector4(1f, 0.75f, 0.3f, 1f), "Window");
                         ImUi.ToolTip("Opens in its own window (use the dock button to bring it back)");
                     } else {
@@ -87,8 +91,8 @@ public class InterfaceSettingsWidget : Widget {
                                 unsafe {
                                     int originalIndex = *(int*)dragDropPayload.Data;
                                     if (originalIndex != i && originalIndex >= 0 && originalIndex < items.Count) {
-                                        Plugin.Config.MoveMainMenuItemToIndex(originalIndex, i);
-                                        Plugin.ConfigSync.Save();
+                                        _config.MoveMainMenuItemToIndex(originalIndex, i);
+                                        _configSync.Save();
                                     }
                                 }
                             }
@@ -101,7 +105,7 @@ public class InterfaceSettingsWidget : Widget {
                     bool enabled = item.Enabled;
                     if (ImGui.Checkbox($"##Show_{item.Id}", ref enabled)) {
                         item.Enabled = enabled;
-                        Plugin.ConfigSync.Save();
+                        _configSync.Save();
                     }
                 }
             }
@@ -111,30 +115,30 @@ public class InterfaceSettingsWidget : Widget {
         ImGui.Spacing();
 
         using (ImUi.Card("Window Behavior", FontAwesomeIcon.WindowRestore)) {
-            var allowCloseWithEscape = Plugin.Config.AllowCloseWithEscape;
+            var allowCloseWithEscape = _config.AllowCloseWithEscape;
             if (ImGui.Checkbox(Language.SettingsWindowAllowCloseWithEscape, ref allowCloseWithEscape)) {
-                Plugin.Config.AllowCloseWithEscape = allowCloseWithEscape;
-                Plugin.ConfigSync.Save();
-                Plugin.Windows.Get<MainWindow>().UpdateWindowConfig();
+                _config.AllowCloseWithEscape = allowCloseWithEscape;
+                _configSync.Save();
+                _windows.Get<MainWindow>().UpdateWindowConfig();
             }
 
-            // var allowMovement = Plugin.Config.AllowMovement;
+            // var allowMovement = _config.AllowMovement;
             // if (ImGui.Checkbox("Allow Window Movement", ref allowMovement)) {
-            //     Plugin.Config.AllowMovement = allowMovement;
-            //     Plugin.ConfigSync.Save();
+            //     _config.AllowMovement = allowMovement;
+            //     _configSync.Save();
             // }
 
-            // var allowResize = Plugin.Config.AllowResize;
+            // var allowResize = _config.AllowResize;
             // if (ImGui.Checkbox("Allow Window Resize", ref allowResize)) {
-            //     Plugin.Config.AllowResize = allowResize;
-            //     Plugin.ConfigSync.Save();
+            //     _config.AllowResize = allowResize;
+            //     _configSync.Save();
             // }
 
-            var showSettingsButton = Plugin.Config.ShowSettingsButton;
+            var showSettingsButton = _config.ShowSettingsButton;
             if (ImGui.Checkbox("Show Settings Title Bar Button", ref showSettingsButton)) {
-                Plugin.Config.ShowSettingsButton = showSettingsButton;
-                Plugin.ConfigSync.Save();
-                Plugin.Windows.Get<MainWindow>().UpdateWindowConfig();
+                _config.ShowSettingsButton = showSettingsButton;
+                _configSync.Save();
+                _windows.Get<MainWindow>().UpdateWindowConfig();
             }
         }
     }

@@ -9,12 +9,18 @@ using Dalamud.Interface.ImGuiNotification;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
+using MasterOfPuppets.Ipc;
+using MasterOfPuppets.Movement;
 using MasterOfPuppets.Resources;
 
 namespace MasterOfPuppets;
 
-public partial class MacrosWidget : Widget {
-    private Plugin Plugin { get; }
+internal partial class MacrosWidget : Widget {
+    private readonly Configuration _config;
+    private readonly ConfigSync _configSync;
+    private readonly IpcProvider _ipcProvider;
+    private readonly MacroManager _macroManager;
+    private readonly MovementControl _movementControl;
     private WindowManager Windows { get; }
 
     private string _macroSearchString = string.Empty;
@@ -24,8 +30,12 @@ public partial class MacrosWidget : Widget {
     private float _leftPanelWidth = 200f;
     private bool _isGlobalMacroCheckboxChecked = false;
 
-    internal MacrosWidget(Plugin plugin, WindowManager windows) {
-        Plugin = plugin;
+    public MacrosWidget(Configuration config, ConfigSync configSync, IpcProvider ipcProvider, MacroManager macroManager, MovementControl movementControl, WindowManager windows) {
+        _config = config;
+        _configSync = configSync;
+        _ipcProvider = ipcProvider;
+        _macroManager = macroManager;
+        _movementControl = movementControl;
         Windows = windows;
     }
 
@@ -47,8 +57,8 @@ public partial class MacrosWidget : Widget {
         try {
             string macroImportString = ImGui.GetClipboardText();
 
-            Plugin.MacroManager.ImportMacroFromString(macroImportString);
-            Plugin.ConfigSync.Save();
+            _macroManager.ImportMacroFromString(macroImportString);
+            _configSync.Save();
             DalamudApi.ShowNotification($"Macro imported", NotificationType.Success, 5000);
         } catch {
             DalamudApi.ShowNotification($"Unable to import invalid macro", NotificationType.Error, 5000);
@@ -63,8 +73,8 @@ public partial class MacrosWidget : Widget {
         float marginRight = 15f * ImGuiHelpers.GlobalScale;
 
         if (ImUi.IconButton(FontAwesomeIcon.Tags, $"##ToggleMacroTagsPanelBtn", Language.TogglePanelBtn)) {
-            Plugin.Config.ShowPanelMacroTags = !Plugin.Config.ShowPanelMacroTags;
-            Plugin.ConfigSync.Save();
+            _config.ShowPanelMacroTags = !_config.ShowPanelMacroTags;
+            _configSync.Save();
         }
 
         ImGui.SameLine();
@@ -86,13 +96,13 @@ public partial class MacrosWidget : Widget {
                 .Push(ImGuiCol.ButtonActive, Style.Components.ButtonDangerActive)) {
             ImGui.SameLine();
             if (ImUi.IconButton(FontAwesomeIcon.Ban, $"##StopMovementBtn", Language.StopMovementBtn)) {
-                Plugin.MovementControl.StopAll();
+                _movementControl.StopAll();
                 DalamudApi.ShowNotification($"Movement stoped", NotificationType.Info, 3000);
             }
 
             ImGui.SameLine();
             if (ImUi.IconButton(FontAwesomeIcon.Stop, $"##StopMacroExecutionBtn", Language.StopMacroExecutionBtn)) {
-                Plugin.IpcProvider.StopMacroExecution();
+                _ipcProvider.StopMacroExecution();
                 DalamudApi.ShowNotification($"Macro execution queue stoped", NotificationType.Info, 3000);
             }
         }
@@ -113,7 +123,7 @@ public partial class MacrosWidget : Widget {
         MacroListSearchedIndexes.Clear();
 
         MacroListSearchedIndexes.AddRange(
-            Plugin.Config.Macros
+            _config.Macros
             .Select((item, index) => new { item, index })
             .Where(x => x.item.Name.Contains(_macroSearchString, StringComparison.OrdinalIgnoreCase))
             .Select(x => x.index)
@@ -122,16 +132,16 @@ public partial class MacrosWidget : Widget {
     }
 
     private void DrawMacroEntry(int macroIdx) {
-        var macro = Plugin.Config.Macros[macroIdx];
+        var macro = _config.Macros[macroIdx];
         ImGui.PushID(macroIdx);
         ImGui.TableNextRow();
         ImGui.TableSetColumnIndex(0);
-        bool isChecked = Plugin.MacroManager.SelectedMacrosIndexes.Contains(macroIdx);
+        bool isChecked = _macroManager.SelectedMacrosIndexes.Contains(macroIdx);
         if (ImGui.Checkbox($"##SelectedMacroCheckbox_{macroIdx}", ref isChecked)) {
             if (isChecked)
-                Plugin.MacroManager.SelectedMacrosIndexes.Add(macroIdx);
+                _macroManager.SelectedMacrosIndexes.Add(macroIdx);
             else
-                Plugin.MacroManager.SelectedMacrosIndexes.Remove(macroIdx);
+                _macroManager.SelectedMacrosIndexes.Remove(macroIdx);
         }
 
         ImGui.TableNextColumn();
@@ -155,19 +165,19 @@ public partial class MacrosWidget : Widget {
             using var popup = ImRaii.Popup("ContextMenuMacro");
             if (popup) {
                 if (ImGui.MenuItem($"{Language.CloneMacroBtn}##CloneMacro_{macroIdx}")) {
-                    Plugin.MacroManager.CloneMacro(macroIdx);
-                    Plugin.ConfigSync.Save();
+                    _macroManager.CloneMacro(macroIdx);
+                    _configSync.Save();
                     DalamudApi.ShowNotification("Macro cloned", NotificationType.Info, 5000);
                 }
 
                 if (ImGui.MenuItem($"{Language.ExportMacroBtn}##ExportMacro_{macroIdx}")) {
-                    var macroExportData = Plugin.MacroManager.ExportMacroToString(macroIdx, includeCids: false);
+                    var macroExportData = _macroManager.ExportMacroToString(macroIdx, includeCids: false);
                     ImGui.SetClipboardText(macroExportData);
                     DalamudApi.ShowNotification(Language.ClipboardCopyMessage, NotificationType.Info, 5000);
                 }
 
                 if (ImGui.MenuItem($"{Language.ExportMacroBtn} (include CIDs)##ExportMacroCids_{macroIdx}")) {
-                    var macroExportData = Plugin.MacroManager.ExportMacroToString(macroIdx, includeCids: true);
+                    var macroExportData = _macroManager.ExportMacroToString(macroIdx, includeCids: true);
                     ImGui.SetClipboardText(macroExportData);
                     DalamudApi.ShowNotification(Language.ClipboardCopyMessage, NotificationType.Info, 5000);
                 }
@@ -205,9 +215,9 @@ public partial class MacrosWidget : Widget {
                         int offset = macroIdx - originalIndex;
                         if (offset != 0 && originalIndex + offset >= 0) {
                             int targetIndex = originalIndex + offset;
-                            Plugin.MacroManager.MoveMacroToIndex(originalIndex, targetIndex);
-                            Plugin.MacroManager.SelectedMacrosIndexes.Clear();
-                            Plugin.ConfigSync.Save();
+                            _macroManager.MoveMacroToIndex(originalIndex, targetIndex);
+                            _macroManager.SelectedMacrosIndexes.Clear();
+                            _configSync.Save();
                         }
                     }
                 }
@@ -219,8 +229,8 @@ public partial class MacrosWidget : Widget {
         ImGui.TableNextColumn();
         if (ImUi.IconButton(FontAwesomeIcon.Trash, $"##DeleteMacro_{macroIdx}", Language.CtrlGuardProceedInstructionTooltip)) {
             if (ImGui.GetIO().KeyCtrl) {
-                Plugin.MacroManager.DeleteMacro(macroIdx);
-                Plugin.ConfigSync.Save();
+                _macroManager.DeleteMacro(macroIdx);
+                _configSync.Save();
             }
         }
 
@@ -231,7 +241,7 @@ public partial class MacrosWidget : Widget {
 
         ImGui.SameLine();
         if (ImUi.IconButton(FontAwesomeIcon.Play, $"##RunMacro_{macroIdx}", Language.RunMacroBtn)) {
-            Plugin.IpcProvider.RunMacro(macroIdx);
+            _ipcProvider.RunMacro(macroIdx);
         }
         ImGui.OpenPopupOnItemClick("ContextMenuRunMacro", ImGuiPopupFlags.MouseButtonRight);
 
@@ -245,13 +255,13 @@ public partial class MacrosWidget : Widget {
                 }
 
                 if (ImGui.MenuItem("Copy Chat Sync Command")) {
-                    var macroRunMessage = $"{Plugin.Config.DefaultChatSyncPrefix} moprun \"{macro.Name}\"";
+                    var macroRunMessage = $"{_config.DefaultChatSyncPrefix} moprun \"{macro.Name}\"";
                     ImGui.SetClipboardText(macroRunMessage);
                     DalamudApi.ShowNotification(Language.ClipboardCopyMessage, NotificationType.Info, 5000);
                 }
 
                 if (ImGui.MenuItem("Run Chat Sync Command")) {
-                    var macroRunMessage = $"{Plugin.Config.DefaultChatSyncPrefix} moprun \"{macro.Name}\"";
+                    var macroRunMessage = $"{_config.DefaultChatSyncPrefix} moprun \"{macro.Name}\"";
                     Chat.SendMessage(macroRunMessage);
                 }
             }
@@ -264,13 +274,13 @@ public partial class MacrosWidget : Widget {
         var isFiltered = !string.IsNullOrEmpty(_macroSearchString);
         var baseIndexes = isFiltered
             ? MacroListSearchedIndexes.ToList()
-            : Enumerable.Range(0, Plugin.Config.Macros.Count).ToList();
+            : Enumerable.Range(0, _config.Macros.Count).ToList();
 
         List<int> visibleIndexes;
         if (_filterNoTags) {
             visibleIndexes = baseIndexes
                 .Where(idx => {
-                    var tags = Plugin.Config.Macros[idx].Tags;
+                    var tags = _config.Macros[idx].Tags;
                     return tags == null || tags.Count == 0;
                 })
                 .ToList();
@@ -279,7 +289,7 @@ public partial class MacrosWidget : Widget {
         } else {
             visibleIndexes = baseIndexes
                 .Where(idx => {
-                    var tags = Plugin.Config.Macros[idx].Tags ?? new List<string>();
+                    var tags = _config.Macros[idx].Tags ?? new List<string>();
                     if (tags.Count == 0) return false;
                     var normalized = tags.Select(t => (t ?? string.Empty).Trim()).ToList();
                     return _selectedTags.All(sel => normalized.Any(t => string.Equals(t, sel, StringComparison.OrdinalIgnoreCase)));
@@ -309,9 +319,9 @@ public partial class MacrosWidget : Widget {
             ImGui.TableSetColumnIndex(0);
             if (ImGui.Checkbox($"##GlobalMacroCheckbox", ref _isGlobalMacroCheckboxChecked)) {
                 if (_isGlobalMacroCheckboxChecked)
-                    Plugin.MacroManager.SelectAllMacros();
+                    _macroManager.SelectAllMacros();
                 else
-                    Plugin.MacroManager.ClearMacroSelection();
+                    _macroManager.ClearMacroSelection();
             }
             ImUi.ToolTip("Select / Unselect All");
 
@@ -338,7 +348,7 @@ public partial class MacrosWidget : Widget {
                 for (int i = clipper.DisplayStart; i < clipper.DisplayEnd; i++) {
                     if (i >= itemCount) break;
                     var realIndex = visibleIndexes[i];
-                    if (realIndex >= Plugin.Config.Macros.Count) continue;
+                    if (realIndex >= _config.Macros.Count) continue;
 
                     DrawMacroEntry(realIndex);
                 }
@@ -353,7 +363,7 @@ public partial class MacrosWidget : Widget {
     }
 
     private void DrawMacroPanels() {
-        if (Plugin.Config.ShowPanelMacroTags) {
+        if (_config.ShowPanelMacroTags) {
             DrawLeftPanel();
         }
 
@@ -363,7 +373,7 @@ public partial class MacrosWidget : Widget {
     }
 
     private void DrawLeftPanel() {
-        var allTags = Plugin.MacroManager.GetAllTags();
+        var allTags = _macroManager.GetAllTags();
         var totalAvail = ImGui.GetContentRegionAvail().X;
         var minPanelPx = 120f * ImGuiHelpers.GlobalScale;
         var maxPanelPx = Math.Max(minPanelPx, totalAvail - minPanelPx);
@@ -399,7 +409,7 @@ public partial class MacrosWidget : Widget {
         ImGui.Spacing();
 
         using (ThemeManager.PushSelectionColors()) {
-            int noTagCount = Plugin.Config.Macros.Count(m => m.Tags == null || m.Tags.Count == 0);
+            int noTagCount = _config.Macros.Count(m => m.Tags == null || m.Tags.Count == 0);
 
             bool isNoTagSelected = _filterNoTags;
             if (ImGui.Selectable($"No Tags ({noTagCount})##tag_notag", isNoTagSelected)) {
@@ -413,7 +423,7 @@ public partial class MacrosWidget : Widget {
                 var tag = allTags[i];
                 var isSelected = _selectedTags.Contains(tag);
 
-                var count = Plugin.Config.Macros
+                var count = _config.Macros
                     .Count(m => (m.Tags ?? new List<string>())
                         .Any(t => string.Equals(t, tag, StringComparison.OrdinalIgnoreCase)));
 

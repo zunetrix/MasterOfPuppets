@@ -7,7 +7,7 @@ using MasterOfPuppets.Resources;
 
 namespace MasterOfPuppets;
 
-public partial class GameSettingsWidget {
+internal partial class GameSettingsWidget {
 
     private void DrawProfileConfigKeysTab() {
         ImGui.TextWrapped(
@@ -25,23 +25,23 @@ public partial class GameSettingsWidget {
 
         ImGui.SameLine();
         if (ImUi.IconButton(FontAwesomeIcon.List, "##GscPKDefault", "Select Default")) {
-            Plugin.Config.GameSettingsProfileKeys.Clear();
+            _config.GameSettingsProfileKeys.Clear();
             foreach (var key in GameSettingsManager.DefaultGameSettingsProfileKeys)
-                Plugin.Config.GameSettingsProfileKeys.Add(key);
-            Plugin.ConfigSync.Save();
+                _config.GameSettingsProfileKeys.Add(key);
+            _configSync.Save();
         }
 
         ImGui.SameLine();
         if (ImUi.IconButton(FontAwesomeIcon.Check, "##GscPKAll", "Select All")) {
             foreach (var k in GameSettingsManager.GetAllGameSettingsKeys())
-                Plugin.Config.GameSettingsProfileKeys.Add(k);
-            Plugin.ConfigSync.Save();
+                _config.GameSettingsProfileKeys.Add(k);
+            _configSync.Save();
         }
 
         ImGui.SameLine();
         if (ImUi.IconButton(FontAwesomeIcon.Times, "##GscPKNone", "Select None")) {
-            Plugin.Config.GameSettingsProfileKeys.Clear();
-            Plugin.ConfigSync.Save();
+            _config.GameSettingsProfileKeys.Clear();
+            _configSync.Save();
         }
 
         ImGui.Spacing();
@@ -55,13 +55,13 @@ public partial class GameSettingsWidget {
                         System.StringComparison.OrdinalIgnoreCase))
                     continue;
 
-                bool enabled = Plugin.Config.GameSettingsProfileKeys.Contains(key);
+                bool enabled = _config.GameSettingsProfileKeys.Contains(key);
                 if (_showOnlyEnabledProfileKeys && !enabled) continue;
 
                 if (ImGui.Checkbox(key, ref enabled)) {
-                    if (enabled) Plugin.Config.GameSettingsProfileKeys.Add(key);
-                    else Plugin.Config.GameSettingsProfileKeys.Remove(key);
-                    Plugin.ConfigSync.Save();
+                    if (enabled) _config.GameSettingsProfileKeys.Add(key);
+                    else _config.GameSettingsProfileKeys.Remove(key);
+                    _configSync.Save();
                 }
             }
         }

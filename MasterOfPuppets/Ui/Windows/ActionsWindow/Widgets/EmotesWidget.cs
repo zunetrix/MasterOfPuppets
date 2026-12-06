@@ -14,7 +14,7 @@ using MasterOfPuppets.Resources;
 
 namespace MasterOfPuppets.Actions;
 
-public sealed class EmotesWidget : Widget {
+internal sealed class EmotesWidget : Widget {
     public override string? Subtitle => "Click an icon to broadcast it, right-click to copy the command";
 
     private readonly List<ExecutableAction> UnlockedActions = new();
@@ -29,7 +29,7 @@ public sealed class EmotesWidget : Widget {
     private Configuration Config { get; }
     private ConfigSync ConfigSync { get; }
 
-    internal EmotesWidget(IpcProvider ipcProvider, Configuration config, ConfigSync configSync) {
+    public EmotesWidget(IpcProvider ipcProvider, Configuration config, ConfigSync configSync) {
         IpcProvider = ipcProvider;
         Config = config;
         ConfigSync = configSync;

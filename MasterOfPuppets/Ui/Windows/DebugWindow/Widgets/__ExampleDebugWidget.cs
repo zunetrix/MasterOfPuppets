@@ -1,9 +1,9 @@
 namespace MasterOfPuppets.Debug;
 
-public sealed class ExampleDebugWidget : Widget {
+internal sealed class ExampleDebugWidget : Widget {
     private Configuration Config { get; }
 
-    internal ExampleDebugWidget(Configuration config) {
+    public ExampleDebugWidget(Configuration config) {
         Config = config;
     }
 

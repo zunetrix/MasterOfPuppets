@@ -11,13 +11,19 @@ using Dalamud.Interface.ImGuiNotification;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
+using MasterOfPuppets.Ipc;
 using MasterOfPuppets.Resources;
 using MasterOfPuppets.Util.ImGuiExt;
+using MasterOfPuppets.Util.ImGuiExt.AutoComplete;
 
 namespace MasterOfPuppets;
 
-public partial class MacroEditorWindow : ThemedWindow {
-    private Plugin Plugin { get; }
+internal partial class MacroEditorWindow : ThemedWindow {
+    private readonly Configuration _config;
+    private readonly ConfigSync _configSync;
+    private readonly IpcProvider _ipcProvider;
+    private readonly MacroManager _macroManager;
+    private readonly WindowManager _windows;
     private WindowManager Windows { get; }
     private Macro MacroItem = new();
     private bool _skipAutoSave = false;
@@ -40,13 +46,17 @@ public partial class MacroEditorWindow : ThemedWindow {
     private readonly ImUi.Dialog _dialog = new("##MacroEditorModalDialog");
 
     private void RefreshMacrosTags() {
-        MacrosTags = Plugin.MacroManager.GetAllTags().ToList();
+        MacrosTags = _macroManager.GetAllTags().ToList();
     }
 
-    public MacroEditorWindow(Plugin plugin, WindowManager windows) : base($"{Plugin.Name} {Language.MacroEditorTitle}###MacroEditorWindow") {
-        Plugin = plugin;
+    public MacroEditorWindow(Configuration config, ConfigSync configSync, IpcProvider ipcProvider, MacroManager macroManager, CompletionIndex completionIndex, WindowManager windows) : base($"{Plugin.Name} {Language.MacroEditorTitle}###MacroEditorWindow") {
+        _config = config;
+        _configSync = configSync;
+        _ipcProvider = ipcProvider;
+        _macroManager = macroManager;
+        _windows = windows;
         Windows = windows;
-        InputTextMultiline = new ImGuiInputTextMultiline(plugin);
+        InputTextMultiline = new ImGuiInputTextMultiline(completionIndex);
 
         Size = ImGuiHelpers.ScaledVector2(650, 730);
         SizeCondition = ImGuiCond.FirstUseEver;
@@ -60,7 +70,7 @@ public partial class MacroEditorWindow : ThemedWindow {
     }
 
     public override void OnClose() {
-        if (!_skipAutoSave && Plugin.Config.AutoSaveMacro && EditingExistingMacro) {
+        if (!_skipAutoSave && _config.AutoSaveMacro && EditingExistingMacro) {
             bool isMacroSaved = SaveMacro();
             if (!isMacroSaved) {
                 IsOpen = true;
@@ -77,7 +87,7 @@ public partial class MacroEditorWindow : ThemedWindow {
         EditingExistingMacro = false;
         _standaloneSave = null;
         _skipAutoSave = false;
-        MacroIndex = Plugin.MacroManager.GetMacrosCount();
+        MacroIndex = _macroManager.GetMacrosCount();
         SelectedCommandIndex = 0;
         TagName = string.Empty;
         TagSelected = string.Empty;
@@ -88,7 +98,7 @@ public partial class MacroEditorWindow : ThemedWindow {
     public void EditMacro(int macroIndex) {
         RessetState();
 
-        MacroItem = Plugin.MacroManager.GetMacroByIndex(macroIndex).Clone();
+        MacroItem = _macroManager.GetMacroByIndex(macroIndex).Clone();
         MacroIndex = macroIndex;
         EditingExistingMacro = true;
 
@@ -120,15 +130,15 @@ public partial class MacroEditorWindow : ThemedWindow {
             return true;
         }
 
-        var isNewMacro = MacroIndex == Plugin.MacroManager.GetMacrosCount();
+        var isNewMacro = MacroIndex == _macroManager.GetMacrosCount();
 
         try {
             if (isNewMacro) {
-                Plugin.MacroManager.AddMacro(MacroItem);
+                _macroManager.AddMacro(MacroItem);
                 DalamudApi.ShowNotification($"Macro saved", NotificationType.Success, 5000);
                 return true;
             } else {
-                Plugin.MacroManager.UpdateMacro(MacroIndex, MacroItem);
+                _macroManager.UpdateMacro(MacroIndex, MacroItem);
                 DalamudApi.ShowNotification($"Macro updated", NotificationType.Success, 5000);
                 return true;
             }
@@ -235,7 +245,7 @@ public partial class MacroEditorWindow : ThemedWindow {
             if (variables.Count == 0) {
                 DalamudApi.ShowNotification("No valid macro variables to apply", NotificationType.Warning, 3000);
             } else {
-                Plugin.IpcProvider.UpdateMacroVariables(variables);
+                _ipcProvider.UpdateMacroVariables(variables);
                 DalamudApi.ShowNotification("Macro variables sent to running macros", NotificationType.Success, 3000);
             }
         }
@@ -367,10 +377,10 @@ public partial class MacroEditorWindow : ThemedWindow {
         }
 
         ImGui.SameLine();
-        var autoSaveMacro = Plugin.Config.AutoSaveMacro;
+        var autoSaveMacro = _config.AutoSaveMacro;
         if (ImGui.Checkbox(Language.SettingsWindowAutoSaveMacro, ref autoSaveMacro)) {
-            Plugin.Config.AutoSaveMacro = autoSaveMacro;
-            Plugin.ConfigSync.Save();
+            _config.AutoSaveMacro = autoSaveMacro;
+            _configSync.Save();
         }
 
         ImGui.Spacing();
@@ -404,12 +414,12 @@ public partial class MacroEditorWindow : ThemedWindow {
 
         ImGui.SameLine(ImGui.GetWindowContentRegionMax().X - totalButtonsWidth);
         if (ImUi.IconButton(FontAwesomeIcon.Question, $"##ShowHelpWindowBtn", Language.ShowMacroHelpBtn)) {
-            Plugin.Windows.OpenPage(Pages.Help);
+            _windows.OpenPage(Pages.Help);
         }
 
         ImGui.SameLine();
         if (ImUi.IconButton(FontAwesomeIcon.Users, $"##ShowCharactersBtn", Language.ShowCharactersBtn)) {
-            Plugin.Windows.OpenPage(Pages.Characters);
+            _windows.OpenPage(Pages.Characters);
         }
 
         ImGui.Spacing();
@@ -486,7 +496,7 @@ public partial class MacroEditorWindow : ThemedWindow {
             .SelectMany(c => c.Cids)
             .ToHashSet();
 
-        var availableCharacters = Plugin.Config.Characters
+        var availableCharacters = _config.Characters
             .Where(c => !usedCids.Contains(c.Cid))
             .ToList();
         var charNames = availableCharacters.Select(c => c.Name).ToList();
@@ -527,7 +537,7 @@ public partial class MacroEditorWindow : ThemedWindow {
 
             for (var i = 0; i < MacroItem.Commands[commandIndex].Cids.Count; i++) {
                 var targetCid = MacroItem.Commands[commandIndex].Cids[i];
-                var character = Plugin.Config.Characters.FirstOrDefault(c => c.Cid == targetCid)
+                var character = _config.Characters.FirstOrDefault(c => c.Cid == targetCid)
                     ?? new Character { Cid = targetCid, Name = $"Unknown ({targetCid})" };
 
                 ImGui.TableNextRow();
@@ -554,7 +564,7 @@ public partial class MacroEditorWindow : ThemedWindow {
 
     private void DrawGroupAssignList(int commandIndex) {
         var assignedGroupIds = MacroItem.Commands[commandIndex].GroupIds;
-        var allGroups = Plugin.Config.CidsGroups;
+        var allGroups = _config.CidsGroups;
 
         var availableGroups = allGroups
             .Where(g => !assignedGroupIds.Contains(g.Name))

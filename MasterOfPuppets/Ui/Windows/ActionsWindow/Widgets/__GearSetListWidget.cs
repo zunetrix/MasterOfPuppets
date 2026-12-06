@@ -14,7 +14,7 @@ using MasterOfPuppets.Resources;
 
 namespace MasterOfPuppets.Actions;
 
-public class GearSetListWidget : Widget {
+internal class GearSetListWidget : Widget {
     private readonly List<ExecutableAction> UnlockedActions = new();
     private string _searchString = string.Empty;
     private readonly List<int> ListSearchedIndexes = new();
@@ -24,7 +24,7 @@ public class GearSetListWidget : Widget {
 
     private IpcProvider IpcProvider { get; }
 
-    internal GearSetListWidget(IpcProvider ipcProvider) {
+    public GearSetListWidget(IpcProvider ipcProvider) {
         IpcProvider = ipcProvider;
     }
 

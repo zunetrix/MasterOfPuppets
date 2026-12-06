@@ -4,7 +4,7 @@ using MasterOfPuppets.Formations;
 
 namespace MasterOfPuppets;
 
-public partial class FormationWidget {
+internal partial class FormationWidget {
     private void GenerateShape(Formation formation) {
         if (!_appendMode)
             formation.Points.Clear();
@@ -27,11 +27,11 @@ public partial class FormationWidget {
         formation.Points.AddRange(newPoints);
 
         _selPoint = -1;
-        Plugin.ConfigSync.Save();
+        _configSync.Save();
     }
 
     private CidGroup? GetShapeAssignmentGroup() =>
         string.IsNullOrWhiteSpace(_shapeAssignGroupSelected)
             ? null
-            : Plugin.Config.CidsGroups.FirstOrDefault(g => g.Name.Equals(_shapeAssignGroupSelected, System.StringComparison.OrdinalIgnoreCase));
+            : _config.CidsGroups.FirstOrDefault(g => g.Name.Equals(_shapeAssignGroupSelected, System.StringComparison.OrdinalIgnoreCase));
 }

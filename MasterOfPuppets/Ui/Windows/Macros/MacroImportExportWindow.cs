@@ -12,12 +12,18 @@ using MasterOfPuppets.Resources;
 
 namespace MasterOfPuppets;
 
-public class MacroImportExportWindow : ThemedWindow {
-    private Plugin Plugin { get; }
-    private FileDialogManager FileDialogManager => Plugin.FileDialogService.FileDialogManager;
+internal class MacroImportExportWindow : ThemedWindow {
+    private readonly Configuration _config;
+    private readonly ConfigSync _configSync;
+    private readonly FileDialogService _fileDialogService;
+    private readonly MacroManager _macroManager;
+    private FileDialogManager FileDialogManager => _fileDialogService.FileDialogManager;
 
-    public MacroImportExportWindow(Plugin plugin) : base($"{Language.MacroImportExportTitle}###MacroImportExportWindow") {
-        Plugin = plugin;
+    public MacroImportExportWindow(Configuration config, ConfigSync configSync, FileDialogService fileDialogService, MacroManager macroManager) : base($"{Language.MacroImportExportTitle}###MacroImportExportWindow") {
+        _config = config;
+        _configSync = configSync;
+        _fileDialogService = fileDialogService;
+        _macroManager = macroManager;
 
         Size = ImGuiHelpers.ScaledVector2(350, 320);
         SizeCondition = ImGuiCond.FirstUseEver;
@@ -28,7 +34,7 @@ public class MacroImportExportWindow : ThemedWindow {
     public override void Draw() {
         using (ImUi.GroupPanel("Macro Export")) {
             ImGui.Text("Export Directory:");
-            ImGui.Text(Plugin.Config.MacroExportPath.EllipsisPath(50));
+            ImGui.Text(_config.MacroExportPath.EllipsisPath(50));
 
             ImGui.SameLine();
             ImGuiHelpers.ScaledDummy(5);
@@ -37,30 +43,30 @@ public class MacroImportExportWindow : ThemedWindow {
             if (ImUi.IconButton(FontAwesomeIcon.Folder, "##SetExportFolderBtn", "Set Export Folder")) {
                 FileDialogManager.OpenFolderDialog(
                     title: "Select Folder",
-                    startPath: Plugin.Config.MacroExportPath,
+                    startPath: _config.MacroExportPath,
                     callback: (result, selectedPath) => {
                         if (!result) return;
-                        if (!Path.Exists(Plugin.Config.MacroExportPath)) return;
-                        Plugin.Config.MacroExportPath = selectedPath;
-                        Plugin.ConfigSync.Save();
+                        if (!Path.Exists(_config.MacroExportPath)) return;
+                        _config.MacroExportPath = selectedPath;
+                        _configSync.Save();
                     });
             }
 
             ImGui.SameLine();
             if (ImUi.IconButton(FontAwesomeIcon.Undo, "##ReseExportFolderBtn", "Reset")) {
-                Plugin.Config.MacroExportPath = DalamudApi.PluginInterface.ConfigDirectory.FullName;
-                Plugin.ConfigSync.Save();
+                _config.MacroExportPath = DalamudApi.PluginInterface.ConfigDirectory.FullName;
+                _configSync.Save();
             }
 
             ImGui.SameLine();
             if (ImUi.IconButton(FontAwesomeIcon.FolderOpen, "##OpenExportFolderBtn", "Open Export Folder")) {
-                WindowsApi.OpenFolder(Plugin.Config.MacroExportPath);
+                WindowsApi.OpenFolder(_config.MacroExportPath);
             }
 
-            var includeCidOnExport = Plugin.Config.IncludeCidOnExport;
+            var includeCidOnExport = _config.IncludeCidOnExport;
             if (ImGui.Checkbox("Include CIDs##IncludeCidOnExport", ref includeCidOnExport)) {
-                Plugin.Config.IncludeCidOnExport = includeCidOnExport;
-                Plugin.ConfigSync.Save();
+                _config.IncludeCidOnExport = includeCidOnExport;
+                _configSync.Save();
             }
             ImUi.HelpMarker("""
         Include assigned characters cids data in the exported file
@@ -76,8 +82,8 @@ public class MacroImportExportWindow : ThemedWindow {
             .Push(ImGuiCol.ButtonHovered, Style.Components.ButtonBlueHovered)
             .Push(ImGuiCol.ButtonActive, Style.Components.ButtonBlueActive)) {
                 if (ImGui.Button("Export All Macros")) {
-                    var exportFolder = Plugin.Config.MacroExportPath.IsNullOrEmpty() ?
-                                DalamudApi.PluginInterface.ConfigDirectory.FullName : Plugin.Config.MacroExportPath;
+                    var exportFolder = _config.MacroExportPath.IsNullOrEmpty() ?
+                                DalamudApi.PluginInterface.ConfigDirectory.FullName : _config.MacroExportPath;
 
                     var dateNow = DateTime.Now.ToString("yyyy-MM-dd_HHmmss");
                     var exportFileName = $"mop-macro-export-{dateNow}.json";
@@ -85,10 +91,10 @@ public class MacroImportExportWindow : ThemedWindow {
                     FileDialogManager.SaveFileDialog("Export", ".json", exportFileName, ".json", (result, selectedPath) => {
                         if (!result) return;
 
-                        Plugin.MacroManager.ExportMacrosToFile(selectedPath, Plugin.Config.IncludeCidOnExport);
+                        _macroManager.ExportMacrosToFile(selectedPath, _config.IncludeCidOnExport);
 
-                        Plugin.Config.MacroExportPath = Path.GetDirectoryName(selectedPath);
-                        Plugin.ConfigSync.Save();
+                        _config.MacroExportPath = Path.GetDirectoryName(selectedPath);
+                        _configSync.Save();
                     }, exportFolder);
                     // ImGui.SetNextWindowFocus();
                 }
@@ -102,13 +108,13 @@ public class MacroImportExportWindow : ThemedWindow {
             .Push(ImGuiCol.ButtonHovered, Style.Components.ButtonBlueHovered)
             .Push(ImGuiCol.ButtonActive, Style.Components.ButtonBlueActive)) {
                 if (ImGui.Button("Export Selected Macros")) {
-                    if (Plugin.MacroManager.SelectedMacrosIndexes.Count == 0) {
+                    if (_macroManager.SelectedMacrosIndexes.Count == 0) {
                         Chat.PrintError("No macros selected to export");
                         return;
                     }
 
-                    var exportFolder = Plugin.Config.MacroExportPath.IsNullOrEmpty() ?
-                                DalamudApi.PluginInterface.ConfigDirectory.FullName : Plugin.Config.MacroExportPath;
+                    var exportFolder = _config.MacroExportPath.IsNullOrEmpty() ?
+                                DalamudApi.PluginInterface.ConfigDirectory.FullName : _config.MacroExportPath;
 
                     var dateNow = DateTime.Now.ToString("yyyy-MM-dd_HHmmss");
                     var exportFileName = $"mop-macro-export-{dateNow}.json";
@@ -116,10 +122,10 @@ public class MacroImportExportWindow : ThemedWindow {
                     FileDialogManager.SaveFileDialog("Export", ".json", exportFileName, ".json", (result, selectedPath) => {
                         if (!result) return;
 
-                        Plugin.MacroManager.ExportSelectedMacrosToFile(selectedPath, Plugin.Config.IncludeCidOnExport);
+                        _macroManager.ExportSelectedMacrosToFile(selectedPath, _config.IncludeCidOnExport);
 
-                        Plugin.Config.MacroExportPath = Path.GetDirectoryName(selectedPath);
-                        Plugin.ConfigSync.Save();
+                        _config.MacroExportPath = Path.GetDirectoryName(selectedPath);
+                        _configSync.Save();
                     }, exportFolder);
                 }
             }
@@ -132,10 +138,10 @@ public class MacroImportExportWindow : ThemedWindow {
 
         using (ImUi.GroupPanel("Macro Import")) {
             ImGui.Text("Import Mode:");
-            var macroImportMode = Plugin.Config.MacroImportMode;
+            var macroImportMode = _config.MacroImportMode;
             if (ImUi.EnumCombo("##MacroImportMode", ref macroImportMode)) {
-                Plugin.Config.MacroImportMode = macroImportMode;
-                Plugin.ConfigSync.Save();
+                _config.MacroImportMode = macroImportMode;
+                _configSync.Save();
             }
             ImUi.HelpMarker("""
         AppendAll:
@@ -159,10 +165,10 @@ public class MacroImportExportWindow : ThemedWindow {
             ImGui.Spacing();
             ImGui.Spacing();
 
-            var includeCidOnImport = Plugin.Config.IncludeCidOnImport;
+            var includeCidOnImport = _config.IncludeCidOnImport;
             if (ImGui.Checkbox("Use CIDs##IncludeCidOnImport", ref includeCidOnImport)) {
-                Plugin.Config.IncludeCidOnImport = includeCidOnImport;
-                Plugin.ConfigSync.Save();
+                _config.IncludeCidOnImport = includeCidOnImport;
+                _configSync.Save();
             }
             ImUi.HelpMarker("""
         Import macros with assigned characters cids data
@@ -172,10 +178,10 @@ public class MacroImportExportWindow : ThemedWindow {
             ImGui.Spacing();
             ImGui.Spacing();
 
-            var backupBeforeImport = Plugin.Config.BackupBeforeImport;
+            var backupBeforeImport = _config.BackupBeforeImport;
             if (ImGui.Checkbox("Backup before import", ref backupBeforeImport)) {
-                Plugin.Config.BackupBeforeImport = backupBeforeImport;
-                Plugin.ConfigSync.Save();
+                _config.BackupBeforeImport = backupBeforeImport;
+                _configSync.Save();
             }
             ImUi.HelpMarker("""
         Auto create a backup file with your current macros before import process
@@ -193,13 +199,13 @@ public class MacroImportExportWindow : ThemedWindow {
                     FileDialogManager.OpenFileDialog(
                         title: "Import",
                         filters: ".json",
-                        startPath: Plugin.Config.MacroExportPath,
+                        startPath: _config.MacroExportPath,
                         selectionCountMax: 1,
                         callback: (result, selectedPaths) => {
                             if (!result || selectedPaths.Count == 0) return;
                             if (!File.Exists(selectedPaths[0])) return;
 
-                            Plugin.MacroManager.ImportMacrosFromFile(selectedPaths[0], Plugin.Config.MacroImportMode, Plugin.Config.IncludeCidOnImport, backupBeforeImport);
+                            _macroManager.ImportMacrosFromFile(selectedPaths[0], _config.MacroImportMode, _config.IncludeCidOnImport, backupBeforeImport);
                         }
                     );
                 }

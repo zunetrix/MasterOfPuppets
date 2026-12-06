@@ -11,7 +11,7 @@ using MasterOfPuppets.Resources;
 
 namespace MasterOfPuppets;
 
-public partial class GameSettingsWidget {
+internal partial class GameSettingsWidget {
 
     private void DrawProfilesTab() {
         float splitterW = 10f * ImGuiHelpers.GlobalScale;
@@ -56,7 +56,7 @@ public partial class GameSettingsWidget {
 
     // Left panel - profile list
     private void DrawProfileListPanel() {
-        var profiles = Plugin.Config.GameSettingsProfiles;
+        var profiles = _config.GameSettingsProfiles;
 
         // Toolbar
         using (ImRaii.Group()) {
@@ -171,7 +171,7 @@ public partial class GameSettingsWidget {
                                     if (_selectedProfileIdx == from) _selectedProfileIdx = i;
                                     else if (_selectedProfileIdx > from && _selectedProfileIdx <= i) _selectedProfileIdx--;
                                     else if (_selectedProfileIdx < from && _selectedProfileIdx >= i) _selectedProfileIdx++;
-                                    Plugin.ConfigSync.Save();
+                                    _configSync.Save();
                                 }
                             }
                         }
@@ -190,7 +190,7 @@ public partial class GameSettingsWidget {
                 else if (_renamingProfileIdx > i) _renamingProfileIdx--;
                 if (_selectedProfileIdx == i) _selectedProfileIdx = -1;
                 else if (_selectedProfileIdx > i) _selectedProfileIdx--;
-                Plugin.ConfigSync.Save();
+                _configSync.Save();
                 ImGui.PopID();
                 break;
             }
@@ -206,9 +206,9 @@ public partial class GameSettingsWidget {
             if (ImUi.IconButton(FontAwesomeIcon.Save, "##GscPSave",
                     "Update snapshot from current game settings configuration")) {
                 var updated = GameSettingsManager.CreateProfile(profile.Name,
-                    Plugin.Config.GameSettingsProfileKeys);
-                Plugin.Config.GameSettingsProfiles[i] = updated;
-                Plugin.ConfigSync.Save();
+                    _config.GameSettingsProfileKeys);
+                _config.GameSettingsProfiles[i] = updated;
+                _configSync.Save();
                 DalamudApi.ShowNotification("Game Settings Profile Updated",
                     NotificationType.Info, 5000);
             }
@@ -216,14 +216,14 @@ public partial class GameSettingsWidget {
             ImGui.SameLine();
             if (ImUi.IconButtonStyled(FontAwesomeIcon.Play, ImUiTone.Success,
                     "##GscPApp", "Apply locally")) {
-                GameSettingsManager.ApplyProfile(profile, Plugin.Config.GameSettingsProfileKeys);
+                GameSettingsManager.ApplyProfile(profile, _config.GameSettingsProfileKeys);
             }
 
             ImGui.SameLine();
             if (ImUi.IconButtonStyled(FontAwesomeIcon.BroadcastTower,
                     ImUiTone.Success, "##GscPBr",
                     "Broadcast apply to all clients")) {
-                Plugin.IpcProvider.BroadcastApplyGameSettingsProfile(profile.Name);
+                _ipcProvider.BroadcastApplyGameSettingsProfile(profile.Name);
             }
 
             ImGui.PopID();
@@ -254,10 +254,10 @@ public partial class GameSettingsWidget {
             if ((enter || ImGui.Button("Create")) &&
                 !string.IsNullOrWhiteSpace(_newProfileName) && !dupName) {
                 var profile = GameSettingsManager.CreateProfile(_newProfileName.Trim(),
-                    Plugin.Config.GameSettingsProfileKeys);
+                    _config.GameSettingsProfileKeys);
                 profiles.Add(profile);
                 _newProfileName = string.Empty;
-                Plugin.ConfigSync.Save();
+                _configSync.Save();
                 ImGui.CloseCurrentPopup();
             }
 
@@ -269,7 +269,7 @@ public partial class GameSettingsWidget {
 
     private void DrawProfileKeysPanel() {
         if (_selectedProfileIdx < 0 ||
-            _selectedProfileIdx >= Plugin.Config.GameSettingsProfiles.Count) {
+            _selectedProfileIdx >= _config.GameSettingsProfiles.Count) {
             var sz = ImGui.GetContentRegionAvail();
             ImGui.SetCursorPos(new Vector2(
                 sz.X * 0.5f - ImGui.CalcTextSize("Select a profile").X * 0.5f,
@@ -278,7 +278,7 @@ public partial class GameSettingsWidget {
             return;
         }
 
-        var profile = Plugin.Config.GameSettingsProfiles[_selectedProfileIdx];
+        var profile = _config.GameSettingsProfiles[_selectedProfileIdx];
 
         ImGui.Text($"Profile: {profile.Name}");
         ImGui.Separator();

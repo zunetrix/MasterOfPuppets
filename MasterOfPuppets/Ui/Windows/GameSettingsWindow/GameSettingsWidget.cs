@@ -1,11 +1,15 @@
 ﻿using System;
 
 using Dalamud.Bindings.ImGui;
+using MasterOfPuppets.Ipc;
 
 namespace MasterOfPuppets;
 
-public partial class GameSettingsWidget : Widget {
-    private readonly Plugin Plugin;
+internal partial class GameSettingsWidget : Widget {
+    private readonly Configuration _config;
+    private readonly ConfigSync _configSync;
+    private readonly GameSettingsDebugLog _gameSettingsDebugLog;
+    private readonly IpcProvider _ipcProvider;
 
     // Split panel state
     private float _leftPanelWidth;
@@ -29,8 +33,11 @@ public partial class GameSettingsWidget : Widget {
     // Broadcast tab state
     private SettingsDisplayObjectLimitType _objectQuantityType;
 
-    internal GameSettingsWidget(Plugin plugin) {
-        Plugin = plugin;
+    public GameSettingsWidget(Configuration config, ConfigSync configSync, GameSettingsDebugLog gameSettingsDebugLog, IpcProvider ipcProvider) {
+        _config = config;
+        _configSync = configSync;
+        _gameSettingsDebugLog = gameSettingsDebugLog;
+        _ipcProvider = ipcProvider;
     }
 
     public override void OnShow() {
@@ -64,11 +71,11 @@ public partial class GameSettingsWidget : Widget {
         if (_renamingProfileIdx != i) return;
         var trimmed = _renameProfileBuffer.Trim();
         if (!string.IsNullOrEmpty(trimmed) &&
-            !Plugin.Config.GameSettingsProfiles.Exists(p =>
+            !_config.GameSettingsProfiles.Exists(p =>
                 p.Name.Equals(trimmed, StringComparison.OrdinalIgnoreCase))) {
-            Plugin.Config.GameSettingsProfiles[i].Name = trimmed;
+            _config.GameSettingsProfiles[i].Name = trimmed;
         }
         _renamingProfileIdx = -1;
-        Plugin.ConfigSync.Save();
+        _configSync.Save();
     }
 }

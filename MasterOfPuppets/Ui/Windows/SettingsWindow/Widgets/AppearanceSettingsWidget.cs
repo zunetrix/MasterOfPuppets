@@ -3,11 +3,11 @@ using Dalamud.Interface;
 namespace MasterOfPuppets;
 
 /// <summary>Theme selector + editor (<see cref="ThemeEditor"/>).</summary>
-public class AppearanceSettingsWidget : Widget {
+internal class AppearanceSettingsWidget : Widget {
     private readonly ThemeEditor _themeEditor;
 
-    internal AppearanceSettingsWidget(Plugin plugin) {
-        _themeEditor = new ThemeEditor(plugin.Config, plugin.ConfigSync.Save);
+    public AppearanceSettingsWidget(Configuration config, ConfigSync configSync) {
+        _themeEditor = new ThemeEditor(config, configSync.Save);
     }
 
     public override void Draw() {

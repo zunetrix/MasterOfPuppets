@@ -15,7 +15,7 @@ using MasterOfPuppets.Util;
 
 namespace MasterOfPuppets;
 
-public partial class FormationWidget {
+internal partial class FormationWidget {
     private void DrawLeftPanel() {
         using (ImRaii.Group()) {
             if (ImUi.IconButtonStyled(FontAwesomeIcon.Plus, ImUiTone.Primary, "##fiadd_s", "New formation"))
@@ -29,7 +29,7 @@ public partial class FormationWidget {
                         ImGui.SetNextItemWidth(180);
                         bool enter = ImGui.InputText("##finewname", ref _newFmName, 64, ImGuiInputTextFlags.EnterReturnsTrue);
                         bool duplicate = !string.IsNullOrWhiteSpace(_newFmName) &&
-                            Plugin.Config.Formations.Any(f =>
+                            _config.Formations.Any(f =>
                                 f.Name.Equals(_newFmName.Trim(), StringComparison.OrdinalIgnoreCase));
                         if (duplicate) {
                             ImGui.SameLine();
@@ -67,26 +67,26 @@ public partial class FormationWidget {
                         ImGui.Separator();
 
                         ImGui.Text("Import Mode:");
-                        var importMode = Plugin.Config.FormationImportMode;
+                        var importMode = _config.FormationImportMode;
                         if (ImUi.EnumCombo("##FormationImportMode", ref importMode)) {
-                            Plugin.Config.FormationImportMode = importMode;
-                            Plugin.ConfigSync.Save();
+                            _config.FormationImportMode = importMode;
+                            _configSync.Save();
                         }
 
-                        var includeCharacters = Plugin.Config.IncludeBardToolboxCharactersOnFormationImport;
+                        var includeCharacters = _config.IncludeBardToolboxCharactersOnFormationImport;
                         if (ImGui.Checkbox("Import characters", ref includeCharacters)) {
-                            Plugin.Config.IncludeBardToolboxCharactersOnFormationImport = includeCharacters;
-                            Plugin.ConfigSync.Save();
+                            _config.IncludeBardToolboxCharactersOnFormationImport = includeCharacters;
+                            _configSync.Save();
                         }
 
-                        var backupBeforeImport = Plugin.Config.BackupBeforeFormationImport;
+                        var backupBeforeImport = _config.BackupBeforeFormationImport;
                         if (ImGui.Checkbox("Backup first", ref backupBeforeImport)) {
-                            Plugin.Config.BackupBeforeFormationImport = backupBeforeImport;
-                            Plugin.ConfigSync.Save();
+                            _config.BackupBeforeFormationImport = backupBeforeImport;
+                            _configSync.Save();
                         }
 
                         if (ImGui.Button("Import File")) {
-                            Plugin.FileDialogService.FileDialogManager.OpenFileDialog(
+                            _fileDialogService.FileDialogManager.OpenFileDialog(
                                 title: "Import BardToolbox JSON",
                                 filters: ".json",
                                 startPath: Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "XIVLauncher", "pluginConfigs"),
@@ -95,11 +95,11 @@ public partial class FormationWidget {
                                     if (!result || selectedPaths.Count == 0) return;
                                     if (!File.Exists(selectedPaths[0])) return;
 
-                                    Plugin.FormationManager.ImportBardToolboxConfigFromFile(
+                                    _formationManager.ImportBardToolboxConfigFromFile(
                                         selectedPaths[0],
-                                        Plugin.Config.FormationImportMode,
-                                        Plugin.Config.IncludeBardToolboxCharactersOnFormationImport,
-                                        Plugin.Config.BackupBeforeFormationImport);
+                                        _config.FormationImportMode,
+                                        _config.IncludeBardToolboxCharactersOnFormationImport,
+                                        _config.BackupBeforeFormationImport);
                                 });
                             ImGui.CloseCurrentPopup();
                         }
@@ -115,7 +115,7 @@ public partial class FormationWidget {
             ImGui.Separator();
         }
 
-        var formations = Plugin.Config.Formations;
+        var formations = _config.Formations;
         float btnW = ImGui.GetFrameHeight();
         float spc = ImGui.GetStyle().ItemSpacing.X + 3 * ImGuiHelpers.GlobalScale;
         float actColW = btnW * 3 + spc * 2;
@@ -204,8 +204,8 @@ public partial class FormationWidget {
                             if (ImGui.MenuItem("Clone")) {
                                 var clone = f.Clone();
                                 clone.Name = MakeUniqueName(clone.Name);
-                                Plugin.Config.Formations.Insert(i + 1, clone);
-                                Plugin.ConfigSync.Save();
+                                _config.Formations.Insert(i + 1, clone);
+                                _configSync.Save();
                             }
                             ImGui.EndPopup();
                         }
@@ -217,7 +217,7 @@ public partial class FormationWidget {
             ImGui.TableNextColumn();
             if (ImUi.IconButtonStyled(FontAwesomeIcon.Trash, ImUiTone.Danger, $"##fidel{i}", Language.CtrlGuardProceedInstructionTooltip)
                 && ImGui.GetIO().KeyCtrl) {
-                Plugin.Config.Formations.RemoveAt(i);
+                _config.Formations.RemoveAt(i);
                 if (_selFormation == i)
                     _selFormation = formations.Count > 0 ? Math.Min(i, formations.Count - 1) : -1;
                 else if (_selFormation > i)
@@ -225,7 +225,7 @@ public partial class FormationWidget {
                 if (_renamingIdx == i) _renamingIdx = -1;
                 else if (_renamingIdx > i) _renamingIdx--;
                 _selPoint = -1;
-                Plugin.ConfigSync.Save();
+                _configSync.Save();
                 ImGui.PopID();
                 break;
             }
@@ -239,7 +239,7 @@ public partial class FormationWidget {
 
             ImGui.SameLine();
             if (ImUi.IconButtonStyled(FontAwesomeIcon.Play, ImUiTone.Success, $"##fiexec{i}", Language.ExecuteFormationBtn))
-                Plugin.IpcProvider.ExecuteFormation(f.Name);
+                _ipcProvider.ExecuteFormation(f.Name);
             ImGui.OpenPopupOnItemClick($"##fiexecmenu{i}", ImGuiPopupFlags.MouseButtonRight);
 
             using (ImRaii.PushColor(ImGuiCol.Border, Style.Components.TooltipBorderColor)) {
@@ -284,7 +284,7 @@ public partial class FormationWidget {
             else if (_selFormation > moveFrom && _selFormation <= moveTo) _selFormation--;
             else if (_selFormation < moveFrom && _selFormation >= moveTo) _selFormation++;
 
-            Plugin.ConfigSync.Save();
+            _configSync.Save();
         }
 
         ImGui.EndTable();
@@ -297,10 +297,10 @@ public partial class FormationWidget {
             return;
         }
 
-        formation.Name = FormationShareCode.GetUniqueName(formation.Name, Plugin.Config.Formations);
-        Plugin.Config.Formations.Add(formation);
-        _selFormation = Plugin.Config.Formations.Count - 1;
-        Plugin.ConfigSync.Save();
+        formation.Name = FormationShareCode.GetUniqueName(formation.Name, _config.Formations);
+        _config.Formations.Add(formation);
+        _selFormation = _config.Formations.Count - 1;
+        _configSync.Save();
         DalamudApi.ShowNotification($"Imported formation \"{formation.Name}\"", NotificationType.Success, 5000);
     }
 
@@ -308,16 +308,16 @@ public partial class FormationWidget {
         if (_renamingIdx != i) return;
         var trimmed = _renameBuffer.Trim();
         if (!string.IsNullOrEmpty(trimmed))
-            Plugin.Config.Formations[i].Name = trimmed;
+            _config.Formations[i].Name = trimmed;
         _renamingIdx = -1;
 
-        Plugin.ConfigSync.Save();
+        _configSync.Save();
     }
 
     private string MakeUniqueName(string baseName) {
-        if (!Plugin.Config.Formations.Any(f => f.Name == baseName)) return baseName;
+        if (!_config.Formations.Any(f => f.Name == baseName)) return baseName;
         int n = 2;
-        while (Plugin.Config.Formations.Any(f => f.Name == $"{baseName} ({n})")) n++;
+        while (_config.Formations.Any(f => f.Name == $"{baseName} ({n})")) n++;
         return $"{baseName} ({n})";
     }
 }

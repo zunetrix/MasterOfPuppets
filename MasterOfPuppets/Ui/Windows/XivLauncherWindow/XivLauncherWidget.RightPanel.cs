@@ -9,9 +9,9 @@ using MasterOfPuppets.Resources;
 
 namespace MasterOfPuppets;
 
-public partial class XivLauncherWidget {
+internal partial class XivLauncherWidget {
     private void DrawRightPanel() {
-        var config = Plugin.Config;
+        var config = _config;
 
         if (_selEntry == -1 || SelectedEntry == null) {
             ImGui.TextDisabled("No account selected.");
@@ -40,7 +40,7 @@ public partial class XivLauncherWidget {
             }
             if (ImGui.IsItemDeactivatedAfterEdit()) {
                 entry.Name = entry.Name?.Trim() ?? string.Empty;
-                Plugin.ConfigSync.Save();
+                _configSync.Save();
             }
 
             ImGui.TableNextRow();
@@ -54,7 +54,7 @@ public partial class XivLauncherWidget {
                 entry.UserName = userName;
             }
             if (ImGui.IsItemDeactivatedAfterEdit()) {
-                Plugin.ConfigSync.Save();
+                _configSync.Save();
             }
 
             ImGui.TableNextRow();
@@ -66,25 +66,25 @@ public partial class XivLauncherWidget {
             var isEnabled = entry.Enabled;
             if (ImGui.Checkbox("Enabled", ref isEnabled)) {
                 entry.Enabled = isEnabled;
-                Plugin.ConfigSync.Save();
+                _configSync.Save();
             }
 
             var autoLogin = entry.AutoLogin;
             if (ImGui.Checkbox("Auto-login", ref autoLogin)) {
                 entry.AutoLogin = autoLogin;
-                Plugin.ConfigSync.Save();
+                _configSync.Save();
             }
 
             var steamAccount = entry.UseSteamServiceAccount;
             if (ImGui.Checkbox("Steam account", ref steamAccount)) {
                 entry.UseSteamServiceAccount = steamAccount;
-                Plugin.ConfigSync.Save();
+                _configSync.Save();
             }
 
             var useOtp = entry.UseOtp;
             if (ImGui.Checkbox("OTP", ref useOtp)) {
                 entry.UseOtp = useOtp;
-                Plugin.ConfigSync.Save();
+                _configSync.Save();
             }
 
             ImGui.Text("Roaming Directory (optional):");
@@ -95,21 +95,21 @@ public partial class XivLauncherWidget {
 
             ImGui.SameLine();
             if (ImUi.IconButton(FontAwesomeIcon.Folder, "##SetXivEntryRoamingPathBtn", "Select Roaming Directory")) {
-                Plugin.FileDialogService.FileDialogManager.OpenFolderDialog(
+                _fileDialogService.FileDialogManager.OpenFolderDialog(
                     title: "Select Roaming Directory",
                     startPath: DalamudApi.PluginInterface.ConfigDirectory.FullName,
                     callback: (result, selectedPath) => {
                         if (!result) return;
                         if (!Path.Exists(selectedPath)) return;
                         entry.RoamingPath = selectedPath;
-                        Plugin.ConfigSync.Save();
+                        _configSync.Save();
                     });
             }
 
             ImGui.SameLine();
             if (ImUi.IconButton(FontAwesomeIcon.Undo, "##ResetRoamingFolderBtn", "Reset")) {
                 entry.RoamingPath = string.Empty;
-                Plugin.ConfigSync.Save();
+                _configSync.Save();
             }
 
             ImGui.SameLine();
@@ -131,7 +131,7 @@ public partial class XivLauncherWidget {
 
             ImGui.SameLine();
             if (ImUi.IconButton(FontAwesomeIcon.Folder, "##SetOverrideXivLaunchFolderBtn", "Select Launcher Path")) {
-                Plugin.FileDialogService.FileDialogManager.OpenFileDialog(
+                _fileDialogService.FileDialogManager.OpenFileDialog(
                     title: "Open",
                      filters: ".exe",
                     startPath: XivLauncherManager.GetDefaultLauncherDirectory(),
@@ -141,7 +141,7 @@ public partial class XivLauncherWidget {
                         if (!File.Exists(selectedPaths[0])) return;
 
                         entry.XivLauncherPath = selectedPaths[0];
-                        Plugin.ConfigSync.Save();
+                        _configSync.Save();
                     }
                 );
             }
@@ -149,7 +149,7 @@ public partial class XivLauncherWidget {
             ImGui.SameLine();
             if (ImUi.IconButton(FontAwesomeIcon.Undo, "##ReseOverrideXivLaunchFolderBtn", "Reset")) {
                 entry.XivLauncherPath = string.Empty;
-                Plugin.ConfigSync.Save();
+                _configSync.Save();
             }
 
             ImGui.SameLine();
@@ -169,7 +169,7 @@ public partial class XivLauncherWidget {
                 entry.ExtraArguments = extraArguments;
             }
             if (ImGui.IsItemDeactivatedAfterEdit()) {
-                Plugin.ConfigSync.Save();
+                _configSync.Save();
             }
 
             ImGui.EndTable();
@@ -182,7 +182,7 @@ public partial class XivLauncherWidget {
     private void DrawLaunchCommandPreview(XivLaunchEntry entry) {
         if (!ImGui.CollapsingHeader("Launch Command##xllaunchcmd")) return;
 
-        var globalLauncherPath = Plugin.Config.XivLauncherPath;
+        var globalLauncherPath = _config.XivLauncherPath;
         var command = XivLauncherManager.GenerateLaunchCommand(globalLauncherPath, entry);
         var problem = XivLauncherManager.GetLaunchProblem(globalLauncherPath, entry);
 

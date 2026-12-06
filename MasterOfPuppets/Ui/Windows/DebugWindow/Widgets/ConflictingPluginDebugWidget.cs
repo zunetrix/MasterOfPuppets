@@ -5,7 +5,7 @@ using System.Linq;
 namespace MasterOfPuppets.Debug;
 
 public sealed class ConflictingPluginDebugWidget : Widget {
-    internal ConflictingPluginDebugWidget() { }
+    public ConflictingPluginDebugWidget() { }
 
     public override void Draw() {
 

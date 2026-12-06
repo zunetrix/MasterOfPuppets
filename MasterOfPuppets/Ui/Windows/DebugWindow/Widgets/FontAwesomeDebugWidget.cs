@@ -21,7 +21,7 @@ public sealed class FontAwesomeDebugWidget : Widget {
     private static (FontAwesomeIcon icon, string name)[] searchedGlyphs = glyphs;
     private static string searchedString = string.Empty;
 
-    internal FontAwesomeDebugWidget() { }
+    public FontAwesomeDebugWidget() { }
 
     public override void Draw() {
         DrawFontAwesomeIconBrowser();

@@ -14,7 +14,7 @@ public sealed class DragAndDropDebugWidget : Widget {
         .Select(i => $"Item {i}")
         .ToList();
 
-    internal DragAndDropDebugWidget() { }
+    public DragAndDropDebugWidget() { }
 
     public override void Draw() {
         ImGui.Text($"DND CS Payload Context");

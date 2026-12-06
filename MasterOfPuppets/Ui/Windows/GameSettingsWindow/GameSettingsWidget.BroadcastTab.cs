@@ -2,7 +2,7 @@
 
 namespace MasterOfPuppets;
 
-public partial class GameSettingsWidget {
+internal partial class GameSettingsWidget {
 
     private void DrawBroadcastTab() {
         ImGui.Text("Game Settings Broadcast");
@@ -12,7 +12,7 @@ public partial class GameSettingsWidget {
 
         ImGui.Text("Object Quantity Limit");
         if (ImUi.EnumCombo("##GscBcastObjectQuantity", ref _objectQuantityType)) {
-            Plugin.IpcProvider.SetGameSettingsObjectQuantity(_objectQuantityType);
+            _ipcProvider.SetGameSettingsObjectQuantity(_objectQuantityType);
         }
 
         ImGui.Spacing();
@@ -23,12 +23,12 @@ public partial class GameSettingsWidget {
         ImGui.Spacing();
         if (ImUi.ButtonStyled("Enable##GscAlwaysInputEnable",
                 ImUiTone.Success)) {
-            Plugin.IpcProvider.SetGameSettingsAlwaysInput(1);
+            _ipcProvider.SetGameSettingsAlwaysInput(1);
         }
         ImGui.SameLine();
         if (ImUi.ButtonStyled("Disable##GscAlwaysInputDisable",
                 ImUiTone.Danger)) {
-            Plugin.IpcProvider.SetGameSettingsAlwaysInput(0);
+            _ipcProvider.SetGameSettingsAlwaysInput(0);
         }
     }
 }

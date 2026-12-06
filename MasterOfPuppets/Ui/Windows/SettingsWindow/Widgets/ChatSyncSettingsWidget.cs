@@ -9,20 +9,24 @@ using MasterOfPuppets.Resources;
 
 namespace MasterOfPuppets;
 
-public class ChatSyncSettingsWidget : Widget {
+internal class ChatSyncSettingsWidget : Widget {
     private string _characterName = string.Empty;
 
-    private Plugin Plugin { get; }
+    private readonly ChatWatcher _chatWatcher;
+    private readonly Configuration _config;
+    private readonly ConfigSync _configSync;
 
-    internal ChatSyncSettingsWidget(Plugin plugin) {
-        Plugin = plugin;
+    public ChatSyncSettingsWidget(ChatWatcher chatWatcher, Configuration config, ConfigSync configSync) {
+        _chatWatcher = chatWatcher;
+        _config = config;
+        _configSync = configSync;
     }
 
     public override void Draw() {
-        var useChatSync = Plugin.Config.UseChatSync;
+        var useChatSync = _config.UseChatSync;
         if (ImGui.Checkbox(Language.SettingsWindowUseChatSync, ref useChatSync)) {
-            Plugin.Config.UseChatSync = useChatSync;
-            Plugin.ConfigSync.Save();
+            _config.UseChatSync = useChatSync;
+            _configSync.Save();
         }
         ImUi.HelpMarker("""
             Enable chat synchronization to run actions across multiple devices.
@@ -45,25 +49,25 @@ public class ChatSyncSettingsWidget : Widget {
         ImGui.Spacing();
         ImGui.Spacing();
 
-        var useChatCommandSenderWhitelist = Plugin.Config.UseChatCommandSenderWhitelist;
+        var useChatCommandSenderWhitelist = _config.UseChatCommandSenderWhitelist;
         if (ImGui.Checkbox(Language.SettingsWindowUseChatCommandSenderWhitelist, ref useChatCommandSenderWhitelist)) {
-            Plugin.Config.UseChatCommandSenderWhitelist = useChatCommandSenderWhitelist;
-            Plugin.ConfigSync.Save();
+            _config.UseChatCommandSenderWhitelist = useChatCommandSenderWhitelist;
+            _configSync.Save();
         }
 
         ImGui.Spacing();
         ImGui.Spacing();
 
-        var selectedPrefix = Plugin.Config.DefaultChatSyncPrefix;
+        var selectedPrefix = _config.DefaultChatSyncPrefix;
         ImGui.Text(Language.SettingsWindowDefaultChatSyncPrefix);
         if (ImGui.BeginCombo("##DefaultChatPrefix", selectedPrefix)) {
-            foreach (var chatType in Plugin.ChatWatcher.AllowedChatTypes) {
+            foreach (var chatType in _chatWatcher.AllowedChatTypes) {
                 string prefix = chatType.ToChatPrefix();
 
                 bool isSelected = selectedPrefix == prefix;
                 if (ImGui.Selectable(prefix, isSelected)) {
-                    Plugin.Config.DefaultChatSyncPrefix = prefix;
-                    Plugin.ConfigSync.Save();
+                    _config.DefaultChatSyncPrefix = prefix;
+                    _configSync.Save();
                 }
             }
 
@@ -82,10 +86,10 @@ public class ChatSyncSettingsWidget : Widget {
         if (ImGui.CollapsingHeader("Allowed Chats")) {
             ImGui.Indent();
             if (ImGui.BeginCombo("##ListenedChatTypesSelectList", "Select Chat to Listen")) {
-                foreach (var chatType in Plugin.ChatWatcher.AllowedChatTypes.Except(Plugin.Config.ListenedChatTypes)) {
+                foreach (var chatType in _chatWatcher.AllowedChatTypes.Except(_config.ListenedChatTypes)) {
                     if (ImGui.Selectable($"{chatType}", false)) {
-                        Plugin.Config.ListenedChatTypes.Add(chatType);
-                        Plugin.ConfigSync.Save();
+                        _config.ListenedChatTypes.Add(chatType);
+                        _configSync.Save();
                     }
                 }
                 ImGui.EndCombo();
@@ -96,12 +100,12 @@ public class ChatSyncSettingsWidget : Widget {
 
             ImGui.Text("Listened Chats");
             if (ImGui.BeginListBox("##ListenedChatTypes", new Vector2(-1, 100))) {
-                foreach (var chatType in Plugin.Config.ListenedChatTypes.ToList()) {
+                foreach (var chatType in _config.ListenedChatTypes.ToList()) {
                     var displayName = $"{chatType}";
                     if (ImGui.Selectable(displayName, false)) {
                         if (ImGui.GetIO().KeyCtrl) {
-                            Plugin.Config.ListenedChatTypes.Remove(chatType);
-                            Plugin.ConfigSync.Save();
+                            _config.ListenedChatTypes.Remove(chatType);
+                            _configSync.Save();
                         }
                     }
                     ImUi.ToolTip(Language.CtrlGuardProceedInstructionTooltip);
@@ -135,9 +139,9 @@ public class ChatSyncSettingsWidget : Widget {
             if (ImGui.Button($"Add##AddCommandSenderBtn")) {
                 if (string.IsNullOrEmpty(_characterName.Trim())) return;
 
-                Plugin.Config.ChatCommandSenderWhitelist.AddUnique(_characterName.Trim());
+                _config.ChatCommandSenderWhitelist.AddUnique(_characterName.Trim());
                 _characterName = string.Empty;
-                Plugin.ConfigSync.Save();
+                _configSync.Save();
             }
 
             ImGui.Spacing();
@@ -145,11 +149,11 @@ public class ChatSyncSettingsWidget : Widget {
 
             ImGui.Text("Chat Command Sender Whitelist");
             if (ImGui.BeginListBox("##ChatCommandSenderWhitelist", new Vector2(-1, 100))) {
-                foreach (var senderName in Plugin.Config.ChatCommandSenderWhitelist.ToList()) {
+                foreach (var senderName in _config.ChatCommandSenderWhitelist.ToList()) {
                     if (ImGui.Selectable(senderName, false)) {
                         if (ImGui.GetIO().KeyCtrl) {
-                            Plugin.Config.ChatCommandSenderWhitelist.Remove(senderName);
-                            Plugin.ConfigSync.Save();
+                            _config.ChatCommandSenderWhitelist.Remove(senderName);
+                            _configSync.Save();
                         }
                     }
                     ImUi.ToolTip(Language.CtrlGuardProceedInstructionTooltip);

@@ -15,7 +15,7 @@ using MasterOfPuppets.Resources;
 
 namespace MasterOfPuppets.Actions;
 
-public class FacewearWidget : Widget {
+internal class FacewearWidget : Widget {
     public override string? Subtitle => "Click an icon to broadcast it, right-click to copy the command";
 
     private readonly List<ExecutableAction> UnlockedActions = new();
@@ -27,7 +27,7 @@ public class FacewearWidget : Widget {
     private Configuration Config { get; }
     private ConfigSync ConfigSync { get; }
 
-    internal FacewearWidget(IpcProvider ipcProvider, Configuration config, ConfigSync configSync) {
+    public FacewearWidget(IpcProvider ipcProvider, Configuration config, ConfigSync configSync) {
         IpcProvider = ipcProvider;
         Config = config;
         ConfigSync = configSync;

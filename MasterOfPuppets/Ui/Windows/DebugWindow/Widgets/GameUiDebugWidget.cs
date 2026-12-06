@@ -11,7 +11,7 @@ using MasterOfPuppets.Movement;
 
 namespace MasterOfPuppets.Debug;
 
-public sealed class GameUiDebugWidget : Widget {
+internal sealed class GameUiDebugWidget : Widget {
     private bool _enableCamHack = false;
     private bool _showWorldMark = false;
     private float _cameraYOffset = 10000;
@@ -20,7 +20,7 @@ public sealed class GameUiDebugWidget : Widget {
     private GameRenderManager GameRenderManager { get; }
     private readonly GameCameraManager _camera;
 
-    internal GameUiDebugWidget(GameRenderManager gameRenderManager, GameCameraManager camera) {
+    public GameUiDebugWidget(GameRenderManager gameRenderManager, GameCameraManager camera) {
         GameRenderManager = gameRenderManager;
         _camera = camera;
     }

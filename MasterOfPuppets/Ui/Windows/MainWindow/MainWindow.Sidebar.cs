@@ -2,11 +2,11 @@ using System;
 
 namespace MasterOfPuppets;
 
-public partial class MainWindow : ThemedWindow {
+internal partial class MainWindow : ThemedWindow {
 
     private void DrawSidebar() {
         _navItems.Clear();
-        foreach (var cfg in Plugin.Config.MainMenuItems) {
+        foreach (var cfg in _config.MainMenuItems) {
             if (!cfg.Enabled) continue;
             if (!MainMenuRegistry.TryGetDef(cfg.Id, out var def)) continue;
 

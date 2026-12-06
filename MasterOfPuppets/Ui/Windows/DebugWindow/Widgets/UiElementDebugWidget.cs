@@ -10,10 +10,11 @@ using Dalamud.Interface.Utility.Raii;
 
 using MasterOfPuppets.Util;
 using MasterOfPuppets.Util.ImGuiExt;
+using MasterOfPuppets.Util.ImGuiExt.AutoComplete;
 
 namespace MasterOfPuppets.Debug;
 
-public sealed class UiElementDebugWidget : Widget {
+internal sealed class UiElementDebugWidget : Widget {
     private uint _macroIconId = 60042;
 
     private readonly TextAnimator _textAnimator = new TextAnimator();
@@ -25,9 +26,9 @@ public sealed class UiElementDebugWidget : Widget {
 
     private WindowManager Windows { get; }
 
-    internal UiElementDebugWidget(Plugin plugin, WindowManager windows) {
+    public UiElementDebugWidget(WindowManager windows, CompletionIndex completionIndex) {
         Windows = windows;
-        _inputTextMultiline = new ImGuiInputTextMultiline(plugin);
+        _inputTextMultiline = new ImGuiInputTextMultiline(completionIndex);
     }
 
     private static readonly ImUiTone[] Tones = Enum.GetValues<ImUiTone>();

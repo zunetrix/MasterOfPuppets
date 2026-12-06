@@ -1,7 +1,10 @@
 using System;
+using System.Linq;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 
 using Dalamud.Interface;
+using Dalamud.Interface.Windowing;
 using Dalamud.Plugin;
 using Dalamud.Plugin.Services;
 
@@ -13,6 +16,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 
 using Xunit;
+
+using ZuneCommon.Ui;
 
 namespace MasterOfPuppetsTests.Hosting;
 
@@ -28,6 +33,33 @@ public class MopServiceCollectionTests {
         Should.NotThrow(() => {
             using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
         });
+    }
+
+    /// <summary>
+    /// Windows and widgets are created with ActivatorUtilities on first use, which validation does not see:
+    /// every parameter of their public constructor must be a registered service.
+    /// </summary>
+    [Fact]
+    public void WindowAndWidgetConstructorsResolve() {
+        using var provider = CreateServices().BuildServiceProvider();
+        var isService = provider.GetRequiredService<IServiceProviderIsService>();
+
+        var types = typeof(Plugin).Assembly.GetTypes()
+            .Where(t => !t.IsAbstract && (typeof(Window).IsAssignableFrom(t) || typeof(Widget).IsAssignableFrom(t)))
+            .ToList();
+        types.ShouldNotBeEmpty();
+
+        var missing = (
+            from type in types
+            let ctors = type.GetConstructors(BindingFlags.Public | BindingFlags.Instance)
+            from problem in ctors.Length == 1
+                ? ctors[0].GetParameters()
+                    .Where(p => p.ParameterType != typeof(IServiceProvider) && !isService.IsService(p.ParameterType))
+                    .Select(p => $"{type.Name}({p.ParameterType.Name} {p.Name})")
+                : [$"{type.Name}: {ctors.Length} public constructors"]
+            select problem).ToList();
+
+        missing.ShouldBeEmpty();
     }
 
     private static ServiceCollection CreateServices() {

@@ -13,16 +13,16 @@ using MasterOfPuppets.Resources;
 
 namespace MasterOfPuppets;
 
-public class HelpWidget : Widget {
-    private Plugin Plugin { get; }
+internal class HelpWidget : Widget {
+    private readonly WindowManager _windows;
 
     private int SelectedItemIndex = 0;
 
     private string _searchString = string.Empty;
     private readonly List<int> ListSearchedIndexes = new();
 
-    internal HelpWidget(Plugin plugin) {
-        Plugin = plugin;
+    public HelpWidget(WindowManager windows) {
+        _windows = windows;
 
         // SizeCondition = ImGuiCond.Always;
         // Flags = ImGuiWindowFlags.NoResize;
@@ -150,7 +150,7 @@ public class HelpWidget : Widget {
 
         ImGui.SameLine();
         if (ImUi.IconButton(FontAwesomeIcon.Bullhorn, "##ShowChangelogBtn", "What's new (/mop changelog)"))
-            Plugin.Windows.Toggle<ChangelogWindow>();
+            _windows.Toggle<ChangelogWindow>();
 
         ImGui.Spacing();
         ImGui.Separator();

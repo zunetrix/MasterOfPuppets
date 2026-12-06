@@ -14,7 +14,7 @@ using MasterOfPuppets.Resources;
 
 namespace MasterOfPuppets.Actions;
 
-public class ItemsWidget : Widget {
+internal class ItemsWidget : Widget {
     public override string? Subtitle => "Click an icon to broadcast it, right-click to copy the command";
 
     private readonly List<ExecutableAction> UnlockedActions = new();
@@ -26,7 +26,7 @@ public class ItemsWidget : Widget {
     private Configuration Config { get; }
     private ConfigSync ConfigSync { get; }
 
-    internal ItemsWidget(IpcProvider ipcProvider, Configuration config, ConfigSync configSync) {
+    public ItemsWidget(IpcProvider ipcProvider, Configuration config, ConfigSync configSync) {
         IpcProvider = ipcProvider;
         Config = config;
         ConfigSync = configSync;

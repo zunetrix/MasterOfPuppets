@@ -21,8 +21,9 @@ internal static class MopServiceCollectionExtensions {
     /// </para>
     /// <para>
     /// <see cref="Plugin.LoadAsync"/> still resolves the services in a fixed order: some start hooks or
-    /// subscribe to game events in their constructors. The windows still take <see cref="Plugin"/> (they are
-    /// registered with the <see cref="WindowManager"/>, not here).
+    /// subscribe to game events in their constructors. Windows and pages are not registered here: they are
+    /// created with <see cref="ActivatorUtilities"/> from these services (see the window manager registration in
+    /// <see cref="Plugin"/> and <see cref="MainMenuRegistry"/>).
     /// </para>
     /// <para>The container disposes the services in reverse order of creation.</para>
     /// </summary>
@@ -65,6 +66,8 @@ internal static class MopServiceCollectionExtensions {
         services.AddIpcHandler<WindowIpcHandler>();
         services.AddIpcHandler<WindowLayoutIpcHandler>();
         services.AddSingleton<ChatWatcher>();
+        // debug only: created when the Debug window opens its tab, subscribed only while enabled there
+        services.AddSingleton<ChatLogMessageWatcher>();
         services.AddSingleton<ItemMover>();
         services.AddSingleton<MacroManager>();
         services.AddSingleton<FormationManager>();

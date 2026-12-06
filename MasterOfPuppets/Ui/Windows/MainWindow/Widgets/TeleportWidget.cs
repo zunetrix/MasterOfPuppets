@@ -6,21 +6,25 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Utility.Raii;
 
+using MasterOfPuppets.Ipc;
+
 namespace MasterOfPuppets;
 
 /// <summary>House / estate commands, residential and world travel, Lifestream data center travel.</summary>
-public sealed class TeleportWidget : Widget {
-    private Plugin Plugin { get; }
+internal sealed class TeleportWidget : Widget {
+    private readonly IpcProvider _ipcProvider;
+    private readonly WindowManager _windows;
 
-    internal TeleportWidget(Plugin plugin) {
-        Plugin = plugin;
+    public TeleportWidget(IpcProvider ipcProvider, WindowManager windows) {
+        _ipcProvider = ipcProvider;
+        _windows = windows;
     }
 
     public override void Draw() {
         using var scroll = ImRaii.Child("##TeleportSectionScroll", new Vector2(-1, -1), false);
 
         if (ImUi.IconButton(FontAwesomeIcon.Cog, "##TeleportOverlaySettingsBtn", "Overlay settings"))
-            SettingsWidget.Open(Plugin.Windows, OverlaySettingsWidget.TabId);
+            SettingsWidget.Open(_windows, OverlaySettingsWidget.TabId);
         ImGui.SameLine();
         ImGui.TextDisabled("Aetheryte and housing overlay settings");
         ImGui.Spacing();
@@ -28,37 +32,37 @@ public sealed class TeleportWidget : Widget {
         var (cols, btnW) = CmdGrid.Layout();
 
         CmdGrid.Section("HOUSE", cols, btnW, [
-            new(FontAwesomeIcon.HouseCircleCheck, "Enter House", "/mop enterhouse",     Style.Components.ButtonSuccessNormal, () => Plugin.IpcProvider.ExecuteEnterHouse()),
-            new(FontAwesomeIcon.HouseCircleXmark, "Exit House", "/mop exithouse", Style.Components.ButtonDangerNormal,  () => Plugin.IpcProvider.ExecuteExitHouse()),
-            new(FontAwesomeIcon.DoorClosed, "Move To Front Door", "/mop movefrontdoor", Style.Components.ButtonBlueNormal,  () => Plugin.IpcProvider.ExecuteMoveToFrontDoor()),
-            new(FontAwesomeIcon.DoorOpen, "Exit Inn Room", "/mop exitinn", Style.Components.ButtonDangerNormal,  () => Plugin.IpcProvider.ExecuteExitInn()),
+            new(FontAwesomeIcon.HouseCircleCheck, "Enter House", "/mop enterhouse",     Style.Components.ButtonSuccessNormal, () => _ipcProvider.ExecuteEnterHouse()),
+            new(FontAwesomeIcon.HouseCircleXmark, "Exit House", "/mop exithouse", Style.Components.ButtonDangerNormal,  () => _ipcProvider.ExecuteExitHouse()),
+            new(FontAwesomeIcon.DoorClosed, "Move To Front Door", "/mop movefrontdoor", Style.Components.ButtonBlueNormal,  () => _ipcProvider.ExecuteMoveToFrontDoor()),
+            new(FontAwesomeIcon.DoorOpen, "Exit Inn Room", "/mop exitinn", Style.Components.ButtonDangerNormal,  () => _ipcProvider.ExecuteExitInn()),
         ]);
 
         CmdGrid.Section("ESTATE", cols, btnW, [
-            new(FontAwesomeIcon.City, "Free Company Estate", "/mop estate \"Name\" fc",            Style.Components.ButtonBlueNormal, () => Plugin.IpcProvider.ExecuteTeleportToEstate(DalamudApi.PlayerState.CharacterName, "fc")),
-            new(FontAwesomeIcon.Home, "Private Estate",       "/mop estate \"Name\" pe",           Style.Components.ButtonBlueNormal,  () => Plugin.IpcProvider.ExecuteTeleportToEstate(DalamudApi.PlayerState.CharacterName, "pe")),
-            new(FontAwesomeIcon.Building, "Apartments",    "/mop estate \"Name\" ap",         Style.Components.ButtonBlueNormal, () => Plugin.IpcProvider.ExecuteTeleportToEstate(DalamudApi.PlayerState.CharacterName, "ap")),
+            new(FontAwesomeIcon.City, "Free Company Estate", "/mop estate \"Name\" fc",            Style.Components.ButtonBlueNormal, () => _ipcProvider.ExecuteTeleportToEstate(DalamudApi.PlayerState.CharacterName, "fc")),
+            new(FontAwesomeIcon.Home, "Private Estate",       "/mop estate \"Name\" pe",           Style.Components.ButtonBlueNormal,  () => _ipcProvider.ExecuteTeleportToEstate(DalamudApi.PlayerState.CharacterName, "pe")),
+            new(FontAwesomeIcon.Building, "Apartments",    "/mop estate \"Name\" ap",         Style.Components.ButtonBlueNormal, () => _ipcProvider.ExecuteTeleportToEstate(DalamudApi.PlayerState.CharacterName, "ap")),
         ]);
 
         ImGui.Spacing();
 
         using (ImUi.GroupPanel("Residential Travel")) {
             ImUi.ToolTip("/mop ward <1-30>");
-            AetheryteTravelPanel.DrawResidential(Plugin.IpcProvider, 6);
+            AetheryteTravelPanel.DrawResidential(_ipcProvider, 6);
         }
 
         ImGui.Spacing();
 
         using (ImUi.GroupPanel("World Visit")) {
             ImUi.ToolTip("/mop world <WorldName>");
-            AetheryteTravelPanel.DrawWorldVisit(Plugin.IpcProvider);
+            AetheryteTravelPanel.DrawWorldVisit(_ipcProvider);
         }
 
         // ImGui.Spacing();
 
         // using (ImUi.GroupPanel("Aethernet")) {
         //     AethernetCatalog.TryGetContext(out var ctx);
-        //     AetheryteTravelPanel.DrawAethernet(Plugin.IpcProvider, ctx.Object != null ? ctx : null);
+        //     AetheryteTravelPanel.DrawAethernet(_ipcProvider, ctx.Object != null ? ctx : null);
         // }
 
         if (HasTravelPlugin()) {
@@ -107,7 +111,7 @@ public sealed class TeleportWidget : Widget {
 
                     float btnWidth = ImGui.GetContentRegionAvail().X;
                     if (ImGui.Button($"{btnText}##DCWorld{world.RowId}", new Vector2(btnWidth, 0))) {
-                        Plugin.IpcProvider.ExecuteTextCommand($"/li {world.Name}");
+                        _ipcProvider.ExecuteTextCommand($"/li {world.Name}");
                     }
                 }
             }

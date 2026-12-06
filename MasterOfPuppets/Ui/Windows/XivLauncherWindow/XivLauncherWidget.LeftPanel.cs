@@ -9,30 +9,30 @@ using MasterOfPuppets.Resources;
 
 namespace MasterOfPuppets;
 
-public partial class XivLauncherWidget {
+internal partial class XivLauncherWidget {
     private void DrawLeftPanel() {
-        var config = Plugin.Config;
+        var config = _config;
 
         using (ImRaii.Group()) {
-            if (!Plugin.XivLauncherManager.IsLaunching) {
+            if (!_xivLauncherManager.IsLaunching) {
                 if (ImUi.IconButtonStyled(FontAwesomeIcon.Play, ImUiTone.Primary, "##xlplayselected", "Launch selected accounts")) {
                     var selected = config.XivLaunchEntries.FindAll(e => _selectedForLaunch.Contains(e));
                     if (selected.Count > 0)
-                        Plugin.XivLauncherManager.StartQueue(config, selected);
+                        _xivLauncherManager.StartQueue(config, selected);
                 }
                 ImGui.SameLine();
                 if (ImUi.IconButtonStyled(FontAwesomeIcon.Forward, ImUiTone.Success, "##xlplayall", "Launch all enabled accounts")) {
-                    Plugin.XivLauncherManager.StartQueue(config, config.XivLaunchEntries.FindAll(e => e.Enabled));
+                    _xivLauncherManager.StartQueue(config, config.XivLaunchEntries.FindAll(e => e.Enabled));
                 }
             } else {
                 if (ImUi.IconButtonStyled(FontAwesomeIcon.Stop, ImUiTone.Danger, "##xlstop", "Cancel launch queue")) {
-                    Plugin.XivLauncherManager.Cancel();
+                    _xivLauncherManager.Cancel();
                 }
                 ImGui.SameLine();
-                ImGui.TextColored(Style.Colors.Yellow, $"{Plugin.XivLauncherManager.CurrentIndex}/{Plugin.XivLauncherManager.TotalCount}");
+                ImGui.TextColored(Style.Colors.Yellow, $"{_xivLauncherManager.CurrentIndex}/{_xivLauncherManager.TotalCount}");
 
                 ImGui.SameLine();
-                ImUi.HelpMarker(Plugin.XivLauncherManager.Status);
+                ImUi.HelpMarker(_xivLauncherManager.Status);
             }
 
             ImGui.SameLine();
@@ -54,7 +54,7 @@ public partial class XivLauncherWidget {
                     Enabled = true,
                 });
                 _selEntry = config.XivLaunchEntries.Count - 1;
-                Plugin.ConfigSync.Save();
+                _configSync.Save();
             }
 
             ImGui.SameLine();
@@ -148,7 +148,7 @@ public partial class XivLauncherWidget {
                 config.XivLaunchEntries.RemoveAt(i);
                 if (_selEntry == i) _selEntry = -1;
                 else if (_selEntry > i) _selEntry--;
-                Plugin.ConfigSync.Save();
+                _configSync.Save();
                 ImGui.PopID();
                 break;
             }
@@ -156,9 +156,9 @@ public partial class XivLauncherWidget {
             ImGui.SameLine();
 
 
-            using (ImRaii.Disabled(Plugin.XivLauncherManager.IsLaunching)) {
+            using (ImRaii.Disabled(_xivLauncherManager.IsLaunching)) {
                 if (ImUi.IconButtonStyled(FontAwesomeIcon.Play, ImUiTone.Success, $"##xllaunch_{i}", "Launch account")) {
-                    Plugin.XivLauncherManager.StartQueue(config, new[] { entry });
+                    _xivLauncherManager.StartQueue(config, new[] { entry });
                 }
             }
             ImGui.PopID();
@@ -171,7 +171,7 @@ public partial class XivLauncherWidget {
             if (_selEntry == moveFrom) _selEntry = moveTo;
             else if (_selEntry > moveFrom && _selEntry <= moveTo) _selEntry--;
             else if (_selEntry < moveFrom && _selEntry >= moveTo) _selEntry++;
-            Plugin.ConfigSync.Save();
+            _configSync.Save();
         }
 
         ImGui.EndTable();
