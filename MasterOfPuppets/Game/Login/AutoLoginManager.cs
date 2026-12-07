@@ -50,10 +50,17 @@ internal sealed unsafe partial class AutoLoginManager : IDisposable {
     private bool _loggedWaitingWorldListAfterTitleAction;
     private bool _waitingForWorldSelectionSettle;
     private bool _loggedWaitingForWorldSelectionSettle;
+    private int _titleStartAttempts;
     private IActiveNotification? _cancelNotification;
 
     private const int StateTimeoutMs = 30_000;
+    // started on plugin load: the title can take long to show up (several clients booting at once, slow disks)
+    private const int TitleMenuTimeoutMs = 180_000;
     private const int ConfirmingLoginTimeoutMs = 120_000;
+    // the title Start callback can be dropped (title still fading in, lobby error back to title): resend it like Lifestream/AutoRetainer
+    private const string TitleStartThrottleKey = "AutoLogin.TitleStart";
+    private const int TitleStartRetryIntervalMs = 3_000;
+    private const int TitleStartMaxAttempts = 5;
     private const int CharacterSelectDelayMinMs = 2_000;
     private const int CharacterSelectDelayMaxMs = 4_000;
     private const int WorldSelectSettleMs = 1_000;
@@ -92,6 +99,8 @@ internal sealed unsafe partial class AutoLoginManager : IDisposable {
         _loggedWaitingWorldListAfterTitleAction = false;
         _waitingForWorldSelectionSettle = false;
         _loggedWaitingForWorldSelectionSettle = false;
+        _titleStartAttempts = 0;
+        EzThrottler.Reset(TitleStartThrottleKey);
         ClearPendingCharacterSelection();
         DalamudApi.PluginLog.Information(
             $"[AutoLogin] Starting with candidates: {string.Join(", ", _candidates.Select(FormatCandidate))}.");
@@ -123,6 +132,8 @@ internal sealed unsafe partial class AutoLoginManager : IDisposable {
         _loggedWaitingWorldListAfterTitleAction = false;
         _waitingForWorldSelectionSettle = false;
         _loggedWaitingForWorldSelectionSettle = false;
+        _titleStartAttempts = 0;
+        EzThrottler.Reset(TitleStartThrottleKey);
         ClearPendingCharacterSelection();
         if (dismissNotification)
             DismissCancelNotification();
@@ -202,10 +213,46 @@ internal sealed unsafe partial class AutoLoginManager : IDisposable {
         if (!IsTitleMenuReadyForAutoLogin())
             return;
 
-        if (SendTitleAction("_TitleMenu", 3, 4)) {
-            DalamudApi.PluginLog.Debug("[AutoLogin] Sent title menu character select action.");
+        if (TrySendTitleStart())
             SetState(LoginState.WaitingWorldList);
+    }
+
+    /// <summary>Sends the title menu Start action, at most once every <see cref="TitleStartRetryIntervalMs"/>.</summary>
+    private bool TrySendTitleStart() {
+        if (!EzThrottler.Throttle(TitleStartThrottleKey, TitleStartRetryIntervalMs))
+            return false;
+
+        if (!SendTitleAction("_TitleMenu", 3, 4))
+            return false;
+
+        _titleStartAttempts++;
+        DalamudApi.PluginLog.Debug($"[AutoLogin] Sent title menu character select action (attempt {_titleStartAttempts}/{TitleStartMaxAttempts}).");
+        return true;
+    }
+
+    /// <summary>
+    /// The Start action was sent but the title menu is ready again with no character select open:
+    /// the callback was dropped or the lobby went back to title after an error, so send it again.
+    /// </summary>
+    private void RetryTitleStartIfDropped() {
+        if (!IsTitleMenuReadyForAutoLogin() || GameDialogManager.IsAddonVisible(GameDialogManager.AddonName.Dialogue))
+            return;
+
+        if (_titleStartAttempts >= TitleStartMaxAttempts) {
+            if (!_loggedWaitingWorldListAfterTitleAction) {
+                _loggedWaitingWorldListAfterTitleAction = true;
+                DalamudApi.PluginLog.Warning($"[AutoLogin] Title menu still ready after {_titleStartAttempts} Start attempt(s); waiting for the world list without resubmitting.");
+            }
+
+            return;
         }
+
+        if (!EzThrottler.Check(TitleStartThrottleKey))
+            return;
+
+        DalamudApi.PluginLog.Information("[AutoLogin] Title menu is ready again but the world list did not open; resending Start.");
+        if (TrySendTitleStart())
+            _stateTimer.Restart();
     }
 
     private void HandleWaitingWorldList() {
@@ -213,11 +260,7 @@ internal sealed unsafe partial class AutoLoginManager : IDisposable {
             return;
 
         if (!GameDialogManager.IsAddonOpen("_CharaSelectWorldServer")) {
-            if (GameDialogManager.IsAddonVisible("_TitleMenu") && !_loggedWaitingWorldListAfterTitleAction) {
-                _loggedWaitingWorldListAfterTitleAction = true;
-                DalamudApi.PluginLog.Debug("[AutoLogin] Waiting for character select world list after title menu action; not resubmitting while title menu remains visible.");
-            }
-
+            RetryTitleStartIfDropped();
             return;
         }
 
@@ -402,9 +445,11 @@ internal sealed unsafe partial class AutoLoginManager : IDisposable {
         Stop();
     }
 
-    private int GetStateTimeoutMs() => _state == LoginState.ConfirmingLogin
-        ? ConfirmingLoginTimeoutMs
-        : StateTimeoutMs;
+    private int GetStateTimeoutMs() => _state switch {
+        LoginState.WaitingTitleMenu => TitleMenuTimeoutMs,
+        LoginState.ConfirmingLogin => ConfirmingLoginTimeoutMs,
+        _ => StateTimeoutMs,
+    };
 
     private void LogTimeout() {
         if (_state == LoginState.ConfirmingLogin) {
@@ -436,6 +481,7 @@ internal sealed unsafe partial class AutoLoginManager : IDisposable {
             $"characters={characterNames.Count} [{Preview(characterNames)}]; " +
             $"lobbyEntries={lobbyEntries.Count} [{FormatLobbySnapshot(lobbyEntries)}]; " +
             $"worldQueueIndex={_worldIndex}; worldQueue=[{string.Join(", ", _worldQueue)}]; " +
+            $"titleStartAttempts={_titleStartAttempts}; " +
             $"loginConfirmationSubmitted={_loginConfirmationSubmitted}; " +
             $"candidates=[{string.Join(", ", _candidates.Select(FormatCandidate))}]";
     }
@@ -745,17 +791,30 @@ internal sealed unsafe partial class AutoLoginManager : IDisposable {
         if (GameDialogManager.IsAddonOpen("TitleDCWorldMap") || GameDialogManager.IsAddonOpen("TitleConnect"))
             return false;
 
+        if (!IsScreenReady())
+            return false;
+
         var titleAddress = DalamudApi.GameGui.GetAddonByName("_TitleMenu", 1).Address;
         if (titleAddress == 0)
             return false;
 
+        // same checks as AutoRetainer/ECommons (_TitleMenu.IsReady): the menu is drawn before its buttons take input
         var title = (AtkUnitBase*)titleAddress;
         return title->IsVisible
                && title->IsReady
-               && title->UldManager.NodeListCount > 3
+               && GameDialogManager.IsAddonReady(title)
+               && title->UldManager.NodeListCount > 7
                && title->UldManager.NodeList[3] != null
-               && title->UldManager.NodeList[3]->Color.A == 0xFF;
+               && title->UldManager.NodeList[3]->Color.A == 0xFF
+               && title->UldManager.NodeList[7] != null
+               && title->UldManager.NodeList[7]->IsVisible();
     }
+
+    /// <summary>No loading screen or fade running (ECommons GenericHelpers.IsScreenReady).</summary>
+    private static bool IsScreenReady() =>
+        !GameDialogManager.IsAddonVisible("NowLoading")
+        && !GameDialogManager.IsAddonVisible("FadeMiddle")
+        && !GameDialogManager.IsAddonVisible("FadeBack");
 
     private static List<string> GetCurrentLobbyWorlds(IReadOnlyList<AutoLoginLobbyEntry> lobbyEntries) {
         var result = new List<string>();
