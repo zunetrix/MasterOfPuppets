@@ -27,6 +27,7 @@ internal sealed partial class SystemCommands : ISubcommandGroup {
             .Requires(1)
             .Doc(new MopAction {
                 Category = MopActionCategory.PluginCommand,
+                SubCategory = MopActionSubCategory.Settings,
                 TextCommand = "/mop keybroadcast on|off|toggle",
                 SuggestionCommand = "/mop keybroadcast ",
                 Example = """
@@ -38,7 +39,6 @@ internal sealed partial class SystemCommands : ISubcommandGroup {
                 /mopbr /mop keybroadcast on
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
                 Enable or disable keyboard broadcast on this client. Use /mopbr to toggle all clients at once.
                 """
             });
@@ -62,8 +62,7 @@ internal sealed partial class SystemCommands : ISubcommandGroup {
                 /mopbr /mop sound on
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
-                Enable or disable sound. Use /mopbr to toggle all clients at once.
+                Turns the game's master volume on or off on this client. Use /mopbr to change all clients at once.
                 """
             });
 
@@ -87,8 +86,7 @@ internal sealed partial class SystemCommands : ISubcommandGroup {
                 /mopbr /mop objectquantity 3
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
-                Sets the display object limit on all local clients.
+                Sets the game's display object limit (Character Settings > Display Limits) on this client.
                     0 - Automatic
                     1 - Maximum
                     2 - High
@@ -117,8 +115,7 @@ internal sealed partial class SystemCommands : ISubcommandGroup {
                 /mop settingsprofile high
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
-                Changes the game settings according to those saved in the profile.
+                Applies a game settings profile (Game Settings Profile page) on this client.
 
                 When using this command together with "/mop layout", keep in mind that the order in which they're used can affect the screen resolution
                 """
@@ -133,6 +130,7 @@ internal sealed partial class SystemCommands : ISubcommandGroup {
         })
             .Doc(new MopAction {
                 Category = MopActionCategory.PluginCommand,
+                SubCategory = MopActionSubCategory.Settings,
                 TextCommand = "/mop layout \"Layout Name\"",
                 SuggestionCommand = "/mop layout ",
                 Example = """
@@ -140,8 +138,8 @@ internal sealed partial class SystemCommands : ISubcommandGroup {
                 /mop layout minimal
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
-                Manage window size and position layouts for all clients.
+                Moves this client's game window to its slot in the layout (Windows Layout page),
+                matched by character or group. Use /mopbr to apply it on every local client.
                 """
             })
             .Doc(new MopAction {
@@ -152,7 +150,6 @@ internal sealed partial class SystemCommands : ISubcommandGroup {
                 /mop layout
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
                 Toggle layout window
                 """
             });
@@ -171,8 +168,7 @@ internal sealed partial class SystemCommands : ISubcommandGroup {
                 /mop camhack toggle
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
-                Enables or disables high-altitude camera override.
+                Lets the camera zoom out higher than the game normally allows (this client only).
                 """
             });
 
@@ -193,8 +189,8 @@ internal sealed partial class SystemCommands : ISubcommandGroup {
                 /mop renderhack toggle
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
-                Enables or disables game render to save computer resources.
+                Stops the game from drawing the scene on this client to save CPU/GPU.
+                Use on background clients; turn it off to see the game again.
                 """
             });
 
@@ -214,7 +210,6 @@ internal sealed partial class SystemCommands : ISubcommandGroup {
                 /mop vfxhack toggle
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
                 Blocks all new game VFX (spells, abilities, environment effects) to save GPU resources.
                 Effects already playing are not removed.
                 """
@@ -239,7 +234,6 @@ internal sealed partial class SystemCommands : ISubcommandGroup {
                 /mopbrc "Character Name" /mop vfxlist on
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
                 Blocks only the VFX paths configured in Settings > Multibox > VFX block list.
                 The list is shared between clients, each client chooses whether to apply it.
                 """
@@ -258,7 +252,6 @@ internal sealed partial class SystemCommands : ISubcommandGroup {
                 /mopbr /mop logout
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
                 Logs out the character to the character selection screen.
                 """
             });
@@ -276,14 +269,13 @@ internal sealed partial class SystemCommands : ISubcommandGroup {
                 /mopbr /mop shutdown
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
                 Closes the game client.
                 """
             });
 
         r.Add("killxivlauncher", _ => XivLauncherManager.KillXivLauncher())
             .WithUsage("/mop killxivlauncher")
-            .Doc(MopActionSubCategory.Settings, "Kills the running XIVLauncher processes.");
+            .Doc(MopActionSubCategory.Settings, "Closes every running XIVLauncher process on this computer.");
 
         r.Add("remote", ctx => {
             switch (ctx[1].ToLowerInvariant()) {
@@ -295,7 +287,7 @@ internal sealed partial class SystemCommands : ISubcommandGroup {
         })
             .Requires(1)
             .WithUsage("/mop remote <connect|disconnect>")
-            .Doc(MopActionSubCategory.Settings, "Connects or disconnects the remote control client.");
+            .Doc(MopActionSubCategory.Settings, "Turns the remote control client on or off (same as its toggle in the settings).");
 
         r.Add("plugin")
             .WithUsage("/mop plugin <fixload|checkupdate|update \"InternalName\">")
@@ -312,7 +304,6 @@ internal sealed partial class SystemCommands : ISubcommandGroup {
                     /mopbr /mop plugin fixload
                     """,
                     Notes = """
-                    * This is a plugin command (works only on local clients)
                     Resets Dalamud plugins stuck in a load error state (LoadError, UnloadError, DependencyResolutionFailed)
                     so they can be enabled again without restarting the game.
                     """
@@ -330,7 +321,6 @@ internal sealed partial class SystemCommands : ISubcommandGroup {
                     /mopbr /mop plugin checkupdate
                     """,
                     Notes = """
-                    * This is a plugin command (works only on local clients)
                     Reloads the Dalamud plugin repositories and checks for plugin updates,
                     same as opening the Dalamud plugin installer.
                     """
@@ -349,7 +339,6 @@ internal sealed partial class SystemCommands : ISubcommandGroup {
                     /mopbr /mop plugin update "MasterOfPuppets"
                     """,
                     Notes = """
-                    * This is a plugin command (works only on local clients)
                     Updates a Dalamud plugin (matched by internal name or display name) if an update is available,
                     same as the update button in the Dalamud plugin installer. Dev plugins are not updated.
                     """

@@ -22,6 +22,6 @@ internal static class SubcommandDocs {
         TextCommand = command.Usage,
         SuggestionCommand = $"{command.Path} ",
         Example = example ?? command.Usage,
-        Notes = $"* This is a plugin command (works only on local clients)\n{notes}",
+        Notes = notes,
     });
 }

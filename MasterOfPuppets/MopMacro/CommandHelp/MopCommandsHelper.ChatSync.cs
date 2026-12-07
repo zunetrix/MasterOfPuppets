@@ -135,7 +135,7 @@ public static partial class MopCommandsHelper {
             mopstop
             """,
             Notes = """
-            * This is a chat sync command - all local clients reading the chat will stop macro execution
+            * This is a chat sync command - all local clients reading the chat stop their macro queue
             """
         },
     ];

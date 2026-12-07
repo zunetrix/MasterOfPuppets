@@ -14,7 +14,7 @@ public static partial class MopCommandsHelper {
             /fashion "Archangel Wings"
             """,
             Notes = """
-            Equip fashion accessories
+            Game command: equips a fashion accessory (parasol, wings...) by name.
             """
         },
         new MopAction {
@@ -26,7 +26,7 @@ public static partial class MopCommandsHelper {
             /facewear "Pince-nez"
             """,
             Notes = """
-            Equip glasses
+            Game command: equips facewear (glasses) by name.
             """
         },
         new MopAction {
@@ -38,7 +38,7 @@ public static partial class MopCommandsHelper {
             /mount "behemoth"
             """,
             Notes = """
-            Summon a mount by name
+            Game command: summons a mount by name.
             """
         },
         new MopAction {
@@ -50,7 +50,8 @@ public static partial class MopCommandsHelper {
             /action "Peloton"
             """,
             Notes = """
-            Native game command to use skills and actions in macros (/ac and /action are aliases)
+            Game command: uses a skill or action by name (/ac and /action are the same).
+            For actions /ac cannot use, try /mopaction.
             """
         },
         new MopAction {
@@ -62,7 +63,7 @@ public static partial class MopCommandsHelper {
             /gs change 3
             """,
             Notes = """
-            Switch gear sets
+            Game command: equips a gear set by number. To pull its items out of the inventory first, use /mop gs.
             """
         },
     ];

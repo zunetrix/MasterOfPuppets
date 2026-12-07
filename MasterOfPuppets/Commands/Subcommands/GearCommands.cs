@@ -21,7 +21,8 @@ internal sealed partial class GearCommands : ISubcommandGroup {
             .WithUsage("/mop gs <1-100>")
             .Doc(new MopAction {
                 Category = MopActionCategory.PluginCommand,
-                TextCommand = "/mop gs <gearset number>",
+                SubCategory = MopActionSubCategory.GearAndItems,
+                TextCommand = "/mop gs <1-100>",
                 SuggestionCommand = "/mop gs",
                 Example = """
                 /mop gs 1
@@ -31,7 +32,6 @@ internal sealed partial class GearCommands : ISubcommandGroup {
                 /mopbr /mop gs 5
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
                 Equips a gearset using inventory items. It first moves the gearset's items from
                 inventory to the armoury, then equips the gearset. It prefers an empty armoury slot;
                 if none is free it uses the first slot and swaps that item back into inventory.
@@ -53,6 +53,7 @@ internal sealed partial class GearCommands : ISubcommandGroup {
             .Requires(1)
             .Doc(new MopAction {
                 Category = MopActionCategory.PluginCommand,
+                SubCategory = MopActionSubCategory.GearAndItems,
                 TextCommand = "/mop movegearsets <gearset1,gearset2,...>",
                 SuggestionCommand = "/mop movegearsets ",
                 Example = """
@@ -62,7 +63,6 @@ internal sealed partial class GearCommands : ISubcommandGroup {
                 /mopbr /mop movegearsets 12,13,14
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
                 Moves items from the specified gearsets (comma-separated, 1-based) that are in
                 inventory bags up to the armoury chest. It does not equip any gearset.
                 """
@@ -83,12 +83,13 @@ internal sealed partial class GearCommands : ISubcommandGroup {
         })
             .Requires(1)
             .WithUsage("/mop swapgearsets <gearset1,gearset2>")
-            .Doc(MopActionSubCategory.None, "Swaps the positions of two gear sets (1-100).");
+            .Doc(MopActionSubCategory.GearAndItems, "Swaps the positions of two gear sets (1-100) in the gear set list.");
 
         r.Add("equip", ctx => GearsetManager.EquipItem(_itemMover, ctx.Rest(1)))
             .Requires(1)
             .Doc(new MopAction {
                 Category = MopActionCategory.PluginCommand,
+                SubCategory = MopActionSubCategory.GearAndItems,
                 TextCommand = "/mop equip <itemId|\"Item Name\">",
                 SuggestionCommand = "/mop equip ",
                 Example = """
@@ -99,7 +100,6 @@ internal sealed partial class GearCommands : ISubcommandGroup {
                 /mopbr /mop equip "Weathered Cohort Helm"
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
                 Equips a single item by item id or exact name. The item is searched in the
                 armoury chest first, then in the inventory bags. Rings go to the empty ring slot
                 if there is one, otherwise replace the right ring.
@@ -109,6 +109,7 @@ internal sealed partial class GearCommands : ISubcommandGroup {
         r.Add("unequipall", _ => GearsetManager.UnequipAll(_itemMover))
             .Doc(new MopAction {
                 Category = MopActionCategory.PluginCommand,
+                SubCategory = MopActionSubCategory.GearAndItems,
                 TextCommand = "/mop unequipall",
                 SuggestionCommand = "/mop unequipall",
                 Example = """
@@ -118,7 +119,6 @@ internal sealed partial class GearCommands : ISubcommandGroup {
                 /mopbr /mop unequipall
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
                 Moves every equipped item to the armoury chest one at a time, except
                 Main Hand, Off Hand and Soul Crystal.
                 """
@@ -127,7 +127,7 @@ internal sealed partial class GearCommands : ISubcommandGroup {
         r.Add("facewearoff", _ => GameActionManager.UnequipGlasses())
             .Doc(new MopAction {
                 Category = MopActionCategory.PluginCommand,
-                SubCategory = MopActionSubCategory.None,
+                SubCategory = MopActionSubCategory.GearAndItems,
                 TextCommand = "/mop facewearoff",
                 SuggestionCommand = "/mop facewearoff",
                 Example = """
@@ -137,8 +137,7 @@ internal sealed partial class GearCommands : ISubcommandGroup {
                 /mopbr /mop facewearoff
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
-                Unequip facewear (glasses)
+                Removes the equipped facewear (glasses).
                 """
             });
 
@@ -151,7 +150,8 @@ internal sealed partial class GearCommands : ISubcommandGroup {
             .Requires(1)
             .Doc(new MopAction {
                 Category = MopActionCategory.PluginCommand,
-                TextCommand = "/mop item <item id> | \"Item Name\"",
+                SubCategory = MopActionSubCategory.GearAndItems,
+                TextCommand = "/mop item <itemId|\"Item Name\">",
                 SuggestionCommand = "/mop item ",
                 Example = """
                 /mop item "Heavenscracker"
@@ -164,14 +164,14 @@ internal sealed partial class GearCommands : ISubcommandGroup {
                 /mopbr /mop item "Heavenscracker"
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
-                Use items like fireworks, prisms etc
+                Uses an item by item id or name: fireworks, prisms, potions, etc.
                 """
             });
 
         r.Add("repair", _ => _repair.RepairAtNearestMender())
             .Doc(new MopAction {
                 Category = MopActionCategory.PluginCommand,
+                SubCategory = MopActionSubCategory.GearAndItems,
                 TextCommand = "/mop repair",
                 SuggestionCommand = "/mop repair",
                 Example = """
@@ -181,7 +181,6 @@ internal sealed partial class GearCommands : ISubcommandGroup {
                 /mopbr /mop repair
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
                 Repairs all equipped gear at a mender NPC: uses the current target if it is a mender,
                 otherwise the nearest mender within 10 yalms. Dismounts, targets and walks to the NPC,
                 picks the repair option, clicks Repair All and confirms.

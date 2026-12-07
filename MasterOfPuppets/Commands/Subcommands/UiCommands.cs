@@ -22,7 +22,6 @@ internal sealed partial class UiCommands : ISubcommandGroup {
                 /mop queue
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
                 Toggle macro queue window
                 """
             });
@@ -43,7 +42,6 @@ internal sealed partial class UiCommands : ISubcommandGroup {
                 /mop window gamesettings
                 """,
                 Notes = $"""
-                * This is a plugin command (works only on local clients)
                 Toggles a main window page in its own window. The page stays detached from the main window until you dock it back.
                 Pages: {string.Join(", ", PageAliases.Keys)}
                 """
@@ -60,7 +58,6 @@ internal sealed partial class UiCommands : ISubcommandGroup {
                     /mop {name}
                     """,
                     Notes = $"""
-                    * This is a plugin command (works only on local clients)
                     Toggles the {pageId} page in its own window (same as /mop window {name})
                     """
                 });
@@ -76,7 +73,6 @@ internal sealed partial class UiCommands : ISubcommandGroup {
                 /mop changelog
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
                 Toggles the "What's new" window with the plugin changelog
                 """
             });
@@ -90,7 +86,6 @@ internal sealed partial class UiCommands : ISubcommandGroup {
                 /mop settings
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
                 Toggle settings window
                 """
             });
@@ -105,7 +100,6 @@ internal sealed partial class UiCommands : ISubcommandGroup {
                 /mop monitor
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
                 Toggle peer monitor window
                 """
             });
@@ -119,7 +113,6 @@ internal sealed partial class UiCommands : ISubcommandGroup {
                 /mop launcher
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
                 Toggle XIV launcher window
                 """
             });
@@ -133,7 +126,6 @@ internal sealed partial class UiCommands : ISubcommandGroup {
                 /mop gamesettings
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
                 Toggle game settings profile window
                 """
             });
@@ -151,7 +143,6 @@ internal sealed partial class UiCommands : ISubcommandGroup {
                 /mop resetwindow
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
                 Resets window position
                 """
             });
@@ -189,6 +180,9 @@ internal sealed partial class UiCommands : ISubcommandGroup {
         ["plugins"] = Pages.Plugins,
         ["settings"] = Pages.Settings,
         ["help"] = Pages.Help,
+        ["macrocommands"] = Pages.Help,
+        ["slashcommands"] = Pages.SlashCommands,
+        ["slash"] = Pages.SlashCommands,
     };
 
     private static string ResolvePageId(string name) {

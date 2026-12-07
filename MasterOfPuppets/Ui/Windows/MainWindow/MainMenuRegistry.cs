@@ -31,6 +31,8 @@ public static class Pages {
     public const string XivLauncher = "XivLauncher";
     public const string Plugins = "Plugins";
     public const string Settings = "Settings";
+    public const string SlashCommands = "SlashCommands";
+    /// <summary>Macro Commands page (id kept from the former Help page so saved menu order and detach state carry over).</summary>
     public const string Help = "Help";
 }
 
@@ -51,7 +53,7 @@ internal static class MainMenuRegistry {
 
     public static readonly IReadOnlyList<MainMenuItemDef> AllItems = [
         new(Pages.Macros, "Macros", FontAwesomeIcon.Scroll, Page<MacrosWidget>(), new(600, 400)),
-        new(Pages.Commands, "Commands", FontAwesomeIcon.Terminal, Page<CommandsWidget>()),
+        new(Pages.Commands, "Commands", FontAwesomeIcon.GripHorizontal, Page<CommandsWidget>()),
         new(Pages.Teleport, "Teleport", FontAwesomeIcon.MapMarkerAlt, Page<TeleportWidget>()),
         new(Pages.Emotes, "Emotes", FontAwesomeIcon.SmileWink, Page<EmotesWidget>()),
         new(Pages.Mounts, "Mounts", FontAwesomeIcon.Horse, Page<MountsWidget>()),
@@ -68,7 +70,8 @@ internal static class MainMenuRegistry {
         new(Pages.XivLauncher, "XIV Launcher", FontAwesomeIcon.Rocket, Page<XivLauncherWidget>(), new(780, 560)),
         new(Pages.Plugins, "Plugins", FontAwesomeIcon.PuzzlePiece, Page<DalamudPluginsWidget>()),
         new(Pages.Settings, "Settings", FontAwesomeIcon.Cog, Page<SettingsWidget>(), new(650, 500)),
-        new(Pages.Help, "Help", FontAwesomeIcon.QuestionCircle, Page<HelpWidget>(), new(550, 450)),
+        new(Pages.SlashCommands, "Slash Commands", FontAwesomeIcon.Terminal, Page<SlashCommandsWidget>(), new(750, 500)),
+        new(Pages.Help, "Macro Commands", FontAwesomeIcon.BookOpen, Page<MacroCommandsWidget>(), new(750, 500)),
     ];
 
     private static readonly Dictionary<string, MainMenuItemDef> _itemsById =

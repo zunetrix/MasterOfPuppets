@@ -25,7 +25,6 @@ internal sealed partial class TravelCommands : ISubcommandGroup {
                 /mopbr /mop enterhouse
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
                 Walks to the nearest house entrance (dismounting if needed), interacts and confirms entry.
                 """
             });
@@ -43,7 +42,6 @@ internal sealed partial class TravelCommands : ISubcommandGroup {
                 /mopbr /mop exithouse
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
                 Interacts with the nearest house exit and confirms.
                 If the exit is not in range, moves to the front door first.
                 """
@@ -62,7 +60,6 @@ internal sealed partial class TravelCommands : ISubcommandGroup {
                 /mopbr /mop exitinn
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
                 Walks to the Inn Room exit door (Limsa, Gridania, Ul'dah), interacts and confirms.
                 """
             });
@@ -80,7 +77,6 @@ internal sealed partial class TravelCommands : ISubcommandGroup {
                 /mopbr /mop movefrontdoor
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
                 Teleports to the estate front door via the housing menu (/housing).
                 Must be inside a house.
                 """
@@ -107,7 +103,6 @@ internal sealed partial class TravelCommands : ISubcommandGroup {
                 /mopbr /mop estate "Character Name" ap
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
                 Teleports to a friend's estate.
                 Friend name supports partial match (case-insensitive).
                 Options:
@@ -139,9 +134,9 @@ internal sealed partial class TravelCommands : ISubcommandGroup {
                 /mopbr /mop ward 5
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
-                Teleports all instances to the specified residential ward (1-30) via the aetheryte menu.
-                Requires the player to be near a main-city residential district aetheryte.
+                Teleports this client to the residential ward (1-30) of the current city via the aetheryte menu.
+                Requires the character to be near a main-city aetheryte.
+                Use /mopbr to send every local client.
                 """
             });
 
@@ -161,9 +156,10 @@ internal sealed partial class TravelCommands : ISubcommandGroup {
                 /mopbr /mop world Excalibur
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
-                Travels all instances to the specified world via the aetheryte world travel menu.
-                Requires the player to be near a main-city aetheryte. World must be in the same data center.
+                Travels this client to the world via the aetheryte "Visit Another World Server" menu.
+                Leaves the party first. Requires the character to be near a main-city aetheryte.
+                The world must be in the same data center; partial names work ("tonb" -> Tonberry).
+                Use /mopbr to send every local client.
                 """
             });
 
@@ -183,7 +179,6 @@ internal sealed partial class TravelCommands : ISubcommandGroup {
                 /mopbr /mop aethernet "The Aftcastle"
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
                 Teleports to the specified aethernet destination of the current city via the aetheryte menu.
                 Destination name uses the client language and supports partial match (case-insensitive).
                 Requires the player to be near an aetheryte or aethernet shard of the same city.

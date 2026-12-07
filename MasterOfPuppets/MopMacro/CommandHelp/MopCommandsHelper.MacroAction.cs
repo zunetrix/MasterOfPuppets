@@ -118,7 +118,7 @@ public static partial class MopCommandsHelper {
             /mopmacro "My macro 2"
             """,
             Notes = """
-            Use this to call another macro inside a macro
+            Runs another macro (by name or by its number in the macro list) as part of this one.
             """
         },
         new MopAction {
@@ -431,7 +431,7 @@ public static partial class MopCommandsHelper {
                 /moptargetclear
             """,
             Notes = """
-            Remove the target so that your head is not turned towards the target
+            Clears the target, so the character stops turning its head towards it.
             """
         },
         new MopAction {
@@ -443,7 +443,7 @@ public static partial class MopCommandsHelper {
                 /moptargetmyminion
             """,
             Notes = """
-            Target your current minion
+            Targets your own summoned minion.
             """
         },
 
@@ -548,7 +548,7 @@ public static partial class MopCommandsHelper {
             /mopstopmove
             """,
             Notes = """
-            Stops all movements
+            Stops every movement in progress (move, follow, formation).
             """
         },
         new MopAction {
@@ -615,7 +615,7 @@ public static partial class MopCommandsHelper {
             /mopmovetotarget
             """,
             Notes = """
-            Moves to target position
+            Moves to the current target's position.
             """
         },
         new MopAction {
@@ -640,7 +640,7 @@ public static partial class MopCommandsHelper {
             /mopwalkon
             """,
             Notes = """
-            Enable walking
+            Turns walk mode on.
             """
         },
         new MopAction {
@@ -652,7 +652,7 @@ public static partial class MopCommandsHelper {
             /mopwalkoff
             """,
             Notes = """
-            Disable walking
+            Turns walk mode off (back to running).
             """
         },
         new MopAction {
@@ -664,7 +664,7 @@ public static partial class MopCommandsHelper {
             /mopwalktoggle
             """,
             Notes = """
-            Toggle walking
+            Switches between walking and running.
             """
         },
         new MopAction {
@@ -838,7 +838,7 @@ public static partial class MopCommandsHelper {
             /mopitem 8214
             """,
             Notes = """
-            Uses items like fireworks and prisms.
+            Uses an item by item id or name: fireworks, prisms, potions, etc.
             You can set each character to use a different item.
             """
         },

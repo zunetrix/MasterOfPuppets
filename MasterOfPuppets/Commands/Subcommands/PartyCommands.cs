@@ -44,7 +44,7 @@ internal sealed partial class PartyCommands : ISubcommandGroup {
             .Doc(new MopAction {
                 Category = MopActionCategory.PluginCommand,
                 SubCategory = MopActionSubCategory.Party,
-                TextCommand = "/mop invite",
+                TextCommand = "/mop invite [\"Character Name@World\"]",
                 SuggestionCommand = "/mop invite \"Character Name@World\"",
                 Example = """
                 /mop invite "Character Name@World"
@@ -53,8 +53,8 @@ internal sealed partial class PartyCommands : ISubcommandGroup {
                 /mop invite
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
-                Invites a character by Name@World to your party
+                With a name: invites that character (Name@World) to your party.
+                Without arguments: invites every character on your local clients to your party.
                 """
             });
 
@@ -68,8 +68,7 @@ internal sealed partial class PartyCommands : ISubcommandGroup {
                 /mop disband
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
-                Disbands the current party.
+                Every local client leaves its party (/leave).
                 """
             });
 
@@ -83,8 +82,8 @@ internal sealed partial class PartyCommands : ISubcommandGroup {
                 /mop getleader
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
-                Promotes the main client to party leader.
+                Asks the current party leader (a local client) to promote this client to party leader.
+                Does nothing if this client already leads the party.
                 """
             });
 
@@ -100,8 +99,10 @@ internal sealed partial class PartyCommands : ISubcommandGroup {
                 /mop ad
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
-                Leave the current duty instance.
+                Leaves the current duty instance (this client only).
+
+                Broadcast:
+                /mopbr /mop abandonduty
                 """
             });
     }

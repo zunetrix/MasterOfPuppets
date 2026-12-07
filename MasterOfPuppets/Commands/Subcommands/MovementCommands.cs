@@ -26,8 +26,7 @@ internal sealed partial class MovementCommands : ISubcommandGroup {
                 /mop follow
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
-                Enables follow mode.
+                The other local clients start following this character.
                 """
             });
 
@@ -42,8 +41,7 @@ internal sealed partial class MovementCommands : ISubcommandGroup {
                 /mop stopfollow
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
-                Disables follow mode.
+                The other local clients stop following.
                 """
             });
 
@@ -68,7 +66,6 @@ internal sealed partial class MovementCommands : ISubcommandGroup {
                 /mop move "4 0 0"
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
                 Moves to a position relative to your current position (the origin).
                 X: +left / -right
                 Y: +fly up / -fly down (not currently active)
@@ -99,8 +96,7 @@ internal sealed partial class MovementCommands : ISubcommandGroup {
                 /mop stopmove
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
-                Stops all movements
+                Stops every movement in progress on this client (move, follow, formation).
                 """
             });
 
@@ -118,8 +114,7 @@ internal sealed partial class MovementCommands : ISubcommandGroup {
                 /mop mtt
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
-                Moves to target position
+                Moves this client to its current target's position.
                 """
             });
 
@@ -137,7 +132,6 @@ internal sealed partial class MovementCommands : ISubcommandGroup {
                 /mop som
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
                 All local clients move to your current position
                 """
             });
@@ -157,7 +151,6 @@ internal sealed partial class MovementCommands : ISubcommandGroup {
                 /mop mtc "Character Name"
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
                 Moves to the position of the given character.
                 Also works with NPCs, minions, etc.
                 """
@@ -177,7 +170,6 @@ internal sealed partial class MovementCommands : ISubcommandGroup {
                 /mop mtmt
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
                 Broadcasts to all local clients (except yourself) to move to your current target's position
                 """
             });
@@ -224,8 +216,7 @@ internal sealed partial class MovementCommands : ISubcommandGroup {
                 /mopbr /mop walk on
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
-                Switch walking mode
+                Turns walk mode on or off on this client (same as the game's walk toggle).
                 """
             });
 
@@ -244,6 +235,7 @@ internal sealed partial class MovementCommands : ISubcommandGroup {
         })
             .Doc(new MopAction {
                 Category = MopActionCategory.PluginCommand,
+                SubCategory = MopActionSubCategory.Movement,
                 TextCommand = "/mop formation \"Formation Name\" [self|target|ftarget] [continuous|precise|natural]",
                 SuggestionCommand = "/mop formation ",
                 Example = """
@@ -254,7 +246,6 @@ internal sealed partial class MovementCommands : ISubcommandGroup {
                 /mop formation "My Formation" target precise
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
                 Broadcasts formation execution to all local clients.
                 Each client moves to the formation point assigned to it (by its cids or group).
                 Add target to place your assigned formation point at your current target.
@@ -272,7 +263,6 @@ internal sealed partial class MovementCommands : ISubcommandGroup {
                 /mop formation
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
                 Toggle formation window
                 """
             });

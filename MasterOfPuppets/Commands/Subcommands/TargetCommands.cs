@@ -11,7 +11,7 @@ internal sealed partial class TargetCommands : ISubcommandGroup {
         r.Add("target", ctx => GameTargetManager.TargetObject(ctx[1]))
             .Requires(1)
             .WithUsage("/mop target \"Name\"")
-            .Doc(MopActionSubCategory.Target, "Targets the nearest object with that name.");
+            .Doc(MopActionSubCategory.Target, "Targets the nearest object with that name (this client only).");
 
         r.Add("targetmytarget", _ => _ipcProvider.ExecuteTargetMyTarget())
             .Alias("tmt")
@@ -27,7 +27,6 @@ internal sealed partial class TargetCommands : ISubcommandGroup {
                 /mop tmt
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
                 All local clients will target whatever your main client is currently targeting.
                 Useful for syncing targets during event quests
                 """
@@ -47,7 +46,6 @@ internal sealed partial class TargetCommands : ISubcommandGroup {
                 /mop iwmt
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
                 All local clients interact with the main client's current target.
                 Useful to complete event quests where all characters must interact with the same object
                 """
@@ -67,7 +65,6 @@ internal sealed partial class TargetCommands : ISubcommandGroup {
                 /mop iwt
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
                 Each local client interacts with their own current target.
                 Useful for event quests where each character must interact with their own nearby object
                 """
@@ -87,8 +84,7 @@ internal sealed partial class TargetCommands : ISubcommandGroup {
                 /mop tc
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
-                Remove the target
+                Clears the target of every local client.
                 """
             });
     }

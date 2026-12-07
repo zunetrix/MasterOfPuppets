@@ -27,6 +27,7 @@ internal sealed partial class MacroCommands : ISubcommandGroup {
             .Requires(1)
             .Doc(new MopAction {
                 Category = MopActionCategory.PluginCommand,
+                SubCategory = MopActionSubCategory.Macros,
                 TextCommand = "/mop run <\"Macro Name\" | macro number> [-var=$name=value;...]",
                 SuggestionCommand = "/mop run ",
                 Example = """
@@ -38,8 +39,7 @@ internal sealed partial class MacroCommands : ISubcommandGroup {
                 /mop run "My macro" -var=$emote=/clap;$delay=0.5;$target="Warrior of Light"
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
-                Broadcasts macro execution to all local clients via IPC.
+                Runs a macro (by name or by its number in the macro list) on every local client.
 
                 Inline variables (-var=) override the macro's variables at runtime.
                 Format: -var=$name=value;$name2="value with spaces";$name3=/command
@@ -56,6 +56,7 @@ internal sealed partial class MacroCommands : ISubcommandGroup {
             .Requires(1)
             .Doc(new MopAction {
                 Category = MopActionCategory.PluginCommand,
+                SubCategory = MopActionSubCategory.Macros,
                 TextCommand = "/mop gamemacro <index|\"Game Macro Name\"> [individual|i|shared|share|s]",
                 SuggestionCommand = "/mop gamemacro ",
                 Example = """
@@ -68,7 +69,6 @@ internal sealed partial class MacroCommands : ISubcommandGroup {
                 /mopbr /mop gamemacro "Buff Opener" i
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
                 Executes an in-game FFXIV macro from the individual or shared macro set.
 
                 Numeric indexes map directly to the game macro index (0-99).
@@ -83,28 +83,28 @@ internal sealed partial class MacroCommands : ISubcommandGroup {
         })
             .Doc(new MopAction {
                 Category = MopActionCategory.PluginCommand,
+                SubCategory = MopActionSubCategory.Macros,
                 TextCommand = "/mop stop",
                 SuggestionCommand = "/mop stop",
                 Example = """
                 /mop stop
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
-                Stops all actions: macro execution and movement
+                Stops this client's macro queue and any movement in progress.
                 """
             });
 
         r.Add("stopmacro", _ => _macroHandler.StopMacroQueueExecution())
             .Doc(new MopAction {
                 Category = MopActionCategory.PluginCommand,
+                SubCategory = MopActionSubCategory.Macros,
                 TextCommand = "/mop stopmacro",
                 SuggestionCommand = "/mop stopmacro",
                 Example = """
                 /mop stopmacro
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
-                Stops all macro execution
+                Stops this client's macro queue. Movement already in progress continues (use /mop stop for both).
                 """
             });
 
@@ -120,6 +120,7 @@ internal sealed partial class MacroCommands : ISubcommandGroup {
             .Requires(1)
             .Doc(new MopAction {
                 Category = MopActionCategory.PluginCommand,
+                SubCategory = MopActionSubCategory.Macros,
                 TextCommand = "/mop setvar -var=$name=value[;$other=value]",
                 SuggestionCommand = "/mop setvar -var=",
                 Example = """
@@ -127,7 +128,6 @@ internal sealed partial class MacroCommands : ISubcommandGroup {
                 /mop setvar -var=$speed=1.25;$target="Warrior of Light"
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
                 Broadcasts variable updates to active macros on all local clients.
 
                 Updates take effect when the next action is resolved. The action currently executing,
@@ -150,8 +150,9 @@ internal sealed partial class MacroCommands : ISubcommandGroup {
             .WithUsage("/mop globaldelay <0.00 - 60.00>")
             .Doc(new MopAction {
                 Category = MopActionCategory.PluginCommand,
-                TextCommand = "/mop globaldelay",
-                SuggestionCommand = "/mop globaldelay",
+                SubCategory = MopActionSubCategory.Settings,
+                TextCommand = "/mop globaldelay <0.00 - 60.00>",
+                SuggestionCommand = "/mop globaldelay ",
                 Example = """
                 /mop globaldelay 0.5
                 /mop globaldelay 0
@@ -159,8 +160,8 @@ internal sealed partial class MacroCommands : ISubcommandGroup {
                 /mop globaldelay 3
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
-                Change global delay between actions
+                Sets the delay in seconds between macro actions on this client (0 to 60, two decimals).
+                Same as the "delay between actions" setting.
                 """
             });
 

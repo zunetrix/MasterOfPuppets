@@ -33,7 +33,6 @@ internal class PluginCommandManager : IDisposable {
                 /mop
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
                 Toggle main window
                 """
             }),
@@ -47,7 +46,6 @@ internal class PluginCommandManager : IDisposable {
                 /mopbr /clap
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
                 Broadcast a command to all local clients
                 """
             }),
@@ -61,7 +59,6 @@ internal class PluginCommandManager : IDisposable {
                 /mopbrn /clap
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
                 Broadcast a command to local clients except yourself
                 """
             }),
@@ -75,7 +72,6 @@ internal class PluginCommandManager : IDisposable {
                 /mopbrc "Character Name" /clap
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
                 Broadcast a command to a specific local client by character name
                 """
             }),
@@ -89,7 +85,6 @@ internal class PluginCommandManager : IDisposable {
                 /mopbrg "Group Name" /clap
                 """,
                 Notes = """
-                * This is a plugin command (works only on local clients)
                 Broadcast a command to a specific group
                 """
             }),
@@ -177,7 +172,7 @@ internal class PluginCommandManager : IDisposable {
 
     private static SubcommandRegistry BuildSubcommands(IEnumerable<ISubcommandGroup> groups) {
         var registry = new SubcommandRegistry("/mop") {
-            Texts = { HelpHint = "{0} help <subcommand> for its usage. Full reference: Help page." },
+            Texts = { HelpHint = "{0} help <subcommand> for its usage. Full reference: Slash Commands page (/mop window slash)." },
         };
         foreach (var group in groups)
             group.Register(registry);
