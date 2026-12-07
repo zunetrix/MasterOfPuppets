@@ -20,11 +20,13 @@ internal class RemoteControlSettingsWidget : Widget {
     private readonly Configuration _config;
     private readonly ConfigSync _configSync;
     private readonly RemoteControlHost _remoteControlHost;
+    private readonly FileDialogService _fileDialogs;
 
-    public RemoteControlSettingsWidget(Configuration config, ConfigSync configSync, RemoteControlHost remoteControlHost) {
+    public RemoteControlSettingsWidget(Configuration config, ConfigSync configSync, RemoteControlHost remoteControlHost, FileDialogService fileDialogs) {
         _config = config;
         _configSync = configSync;
         _remoteControlHost = remoteControlHost;
+        _fileDialogs = fileDialogs;
     }
 
     public override void Draw() {
@@ -123,7 +125,7 @@ internal class RemoteControlSettingsWidget : Widget {
         if (!card.Open) return;
 
         var tunnelCmd = cfg.TunnelCommand ?? string.Empty;
-        var committed = RemoteControlUi.TunnelCommandEditor(ref tunnelCmd);
+        var committed = RemoteControlUi.TunnelCommandEditor(ref tunnelCmd, fileDialog: _fileDialogs.FileDialogManager);
         cfg.TunnelCommand = tunnelCmd;
         if (committed) {
             cfg.Save();
