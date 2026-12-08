@@ -228,11 +228,9 @@ internal class BroadcastSettingsWidget : Widget {
                             ImGui.Text(senderName);
 
                             ImGui.TableNextColumn();
-                            if (ImUi.IconButton(FontAwesomeIcon.Trash, "##RemoveSender", Language.CtrlGuardProceedInstructionTooltip)) {
-                                if (ImGui.GetIO().KeyCtrl) {
-                                    _config.ChatCommandSenderWhitelist.Remove(senderName);
-                                    _configSync.Save();
-                                }
+                            if (ImUi.GuardIconButton(FontAwesomeIcon.Trash, "##RemoveSender")) {
+                                _config.ChatCommandSenderWhitelist.Remove(senderName);
+                                _configSync.Save();
                             }
                         }
                     }

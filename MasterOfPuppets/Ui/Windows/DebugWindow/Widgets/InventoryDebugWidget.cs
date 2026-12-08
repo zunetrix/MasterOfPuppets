@@ -11,6 +11,7 @@ namespace MasterOfPuppets.Debug;
 
 internal sealed class InventoryDebugWidget : Widget {
     private static int _gearsetIndex = 0;
+    private static bool _onlyInBags = true;
     private readonly ItemMover _itemMover;
 
     public InventoryDebugWidget(ItemMover itemMover) {
@@ -32,6 +33,21 @@ internal sealed class InventoryDebugWidget : Widget {
         var raptureGearSetModule = RaptureGearsetModule.Instance();
         var gearsetCount = InventoryManager.Instance()->GetPermittedGearsetCount();
         var iconSize = ImGuiHelpers.ScaledVector2(30, 30);
+
+        // what the game holds for the logged-in character, to tell "no data" from "nothing in the bags"
+        int validGearsets = 0, gearsetItems = 0, itemsInBags = 0;
+        for (var i = 0; i < gearsetCount; i++) {
+            if (!raptureGearSetModule->IsValidGearset(i)) continue;
+            validGearsets++;
+            foreach (var item in raptureGearSetModule->GetGearset(i)->Items) {
+                if (item.ItemId == 0) continue;
+                gearsetItems++;
+                if (InventoryHelper.FindGearsetItemInInventory(item) != null) itemsInBags++;
+            }
+        }
+        ImGui.TextUnformatted($"{DalamudApi.ObjectTable.LocalPlayer?.Name.TextValue ?? "(not logged in)"}: " +
+            $"{validGearsets} gearsets ({gearsetCount} permitted), {gearsetItems} gearset items, {itemsInBags} of them in the bags");
+        ImGui.Checkbox("Only gearset items in the bags (Move to Armoury)##onlyInBags", ref _onlyInBags);
 
         if (ImGui.BeginTable($"##GearSetItems", 6, ImGuiTableFlags.Borders | ImGuiTableFlags.RowBg)) {
             ImGui.TableSetupColumn("N", ImGuiTableColumnFlags.WidthFixed);
@@ -55,7 +71,7 @@ internal sealed class InventoryDebugWidget : Widget {
 
                     var inventoryItem = InventoryHelper.FindGearsetItemInInventory(gearsetItem);
                     bool isGearsetItemInInvenotry = inventoryItem != null;
-                    if (!isGearsetItemInInvenotry) continue;
+                    if (_onlyInBags && !isGearsetItemInInvenotry) continue;
 
                     var emptyInventorySlot = InventoryHelper.FindFirstEmptyInventorySlot();
 
@@ -84,7 +100,7 @@ internal sealed class InventoryDebugWidget : Widget {
                     ImGui.Text(isGearsetItemInInvenotry ? "Yes" : "No");
 
                     ImGui.TableNextColumn();
-                    if (ImGui.Button($"Move to Armoury##{gearsetIndex}_{gearsetItem.ItemId}")) {
+                    if (isGearsetItemInInvenotry && ImGui.Button($"Move to Armoury##{gearsetIndex}_{gearsetItem.ItemId}")) {
                         if (emptyInventorySlot != null && isGearsetItemInInvenotry) {
                             InventoryType inventoryType = gearsetItem.GetInventoryType();
                             DalamudApi.PluginLog.Warning($"Moving Item: {itemName} ({inventoryItem.Value.Slot}) -> Armoury: {inventoryType} (0)");

@@ -14,7 +14,7 @@ using MasterOfPuppets.Util.ImGuiExt.AutoComplete;
 
 namespace MasterOfPuppets.Debug;
 
-internal sealed class UiElementDebugWidget : Widget {
+internal sealed partial class UiElementDebugWidget : Widget {
     private uint _macroIconId = 60042;
 
     private readonly TextAnimator _textAnimator = new TextAnimator();
@@ -50,6 +50,7 @@ internal sealed class UiElementDebugWidget : Widget {
     public override void Draw() {
         // drawn outside the cards: popups and the content that opens them must share an ID scope
         _dialog.Draw();
+        DrawExtraOverlays();
 
         DrawButtonsGallery();
         DrawTogglesGallery();
@@ -58,6 +59,7 @@ internal sealed class UiElementDebugWidget : Widget {
         DrawSectionsGallery();
         DrawFeedbackGallery();
         DrawCombosAndDialogsGallery();
+        DrawExtraGalleries();
 
         using (var misc = ImUi.CollapsibleCard("Misc (legacy demos)", FontAwesomeIcon.Flask, defaultOpen: false)) {
             if (misc.Open) DrawMisc();

@@ -42,6 +42,7 @@ public sealed class Plugin : IAsyncDalamudPlugin {
         pluginInterface.Create<DalamudApi>();
         ZuneCommonServices.Initialize(pluginInterface);
         Chat.PrintPrefix = "[MoP]";
+        ImUi.GuardHint = key => key == ImUiGuardKey.Ctrl ? Language.CtrlGuardProceedInstructionTooltip : ImUi.DefaultGuardHint(key);
         _config = pluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
         _config.Initialize(pluginInterface);
         ThemeManager.Initialize(_config);

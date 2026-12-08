@@ -165,7 +165,7 @@ internal partial class FormationWidget {
                             _selPoint = i;
 
                         ImGui.SameLine();
-                        if (ImUi.IconButtonStyled(FontAwesomeIcon.Trash, ImUiTone.Danger, $"##fidp{i}", Language.CtrlGuardProceedInstructionTooltip) && ImGui.GetIO().KeyCtrl)
+                        if (ImUi.GuardIconButton(FontAwesomeIcon.Trash, $"##fidp{i}", tone: ImUiTone.Danger))
                             delIdx = i;
 
                         ImGui.PopID();
@@ -180,12 +180,11 @@ internal partial class FormationWidget {
                 }
             }
             ImGui.Spacing();
-            if (ImUi.ButtonStyled("Clear All##ficlear", ImUiTone.Danger, new Vector2(-1, 0)) && ImGui.GetIO().KeyCtrl) {
+            if (ImUi.GuardButton("Clear All##ficlear", "Clear all points", ImUiTone.Danger, new Vector2(-1, 0))) {
                 formation.Points.Clear();
                 _selPoint = -1;
                 _configSync.Save();
             }
-            if (ImGui.IsItemHovered()) ImGui.SetTooltip("Ctrl+Click to clear all points");
         }
 
         // Characters
@@ -232,7 +231,7 @@ internal partial class FormationWidget {
                         ImGui.TableNextColumn(); ImGui.Text($"{i + 1}");
                         ImGui.TableNextColumn(); ImGui.Text(cn);
                         ImGui.TableNextColumn();
-                        if (ImUi.IconButtonStyled(FontAwesomeIcon.Trash, ImUiTone.Danger, $"##fidc{i}", Language.CtrlGuardProceedInstructionTooltip) && ImGui.GetIO().KeyCtrl)
+                        if (ImUi.GuardIconButton(FontAwesomeIcon.Trash, $"##fidc{i}", tone: ImUiTone.Danger))
                             delIdx = i;
                     }
                     ImGui.EndTable();
@@ -295,7 +294,7 @@ internal partial class FormationWidget {
                         ImGui.TableNextColumn(); ImGui.Text($"{i + 1}");
                         ImGui.TableNextColumn(); ImGui.Text(gn);
                         ImGui.TableNextColumn();
-                        if (ImUi.IconButtonStyled(FontAwesomeIcon.Trash, ImUiTone.Danger, $"##fidg{i}", Language.CtrlGuardProceedInstructionTooltip) && ImGui.GetIO().KeyCtrl)
+                        if (ImUi.GuardIconButton(FontAwesomeIcon.Trash, $"##fidg{i}", tone: ImUiTone.Danger))
                             delIdx = i;
                     }
                     ImGui.EndTable();

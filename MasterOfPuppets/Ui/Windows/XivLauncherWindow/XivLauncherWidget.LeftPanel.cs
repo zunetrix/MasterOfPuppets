@@ -143,8 +143,7 @@ internal partial class XivLauncherWidget {
             // Col 2: Actions
             ImGui.TableNextColumn();
 
-            if (ImUi.IconButtonStyled(FontAwesomeIcon.Trash, ImUiTone.Danger, $"##xldel{i}", Language.CtrlGuardProceedInstructionTooltip)
-                && ImGui.GetIO().KeyCtrl) {
+            if (ImUi.GuardIconButton(FontAwesomeIcon.Trash, $"##xldel{i}", tone: ImUiTone.Danger)) {
                 config.XivLaunchEntries.RemoveAt(i);
                 if (_selEntry == i) _selEntry = -1;
                 else if (_selEntry > i) _selEntry--;

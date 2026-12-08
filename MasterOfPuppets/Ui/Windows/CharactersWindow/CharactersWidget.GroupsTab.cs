@@ -194,8 +194,7 @@ internal partial class CharactersWidget {
 
             // Col 2: actions
             ImGui.TableNextColumn();
-            if (ImUi.IconButtonStyled(FontAwesomeIcon.Trash, ImUiTone.Danger, $"##grpdel{i}", Language.CtrlGuardProceedInstructionTooltip)
-                && ImGui.GetIO().KeyCtrl) {
+            if (ImUi.GuardIconButton(FontAwesomeIcon.Trash, $"##grpdel{i}", tone: ImUiTone.Danger)) {
                 DeleteGroupAt(i);
                 ImGui.PopID();
                 break;

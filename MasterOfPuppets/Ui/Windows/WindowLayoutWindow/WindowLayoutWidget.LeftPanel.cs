@@ -169,8 +169,7 @@ internal partial class WindowLayoutWidget {
 
             // Col 2: actions - Delete | Rename | Apply
             ImGui.TableNextColumn();
-            if (ImUi.IconButtonStyled(FontAwesomeIcon.Trash, ImUiTone.Danger, $"##wldel{i}", Language.CtrlGuardProceedInstructionTooltip)
-                && ImGui.GetIO().KeyCtrl) {
+            if (ImUi.GuardIconButton(FontAwesomeIcon.Trash, $"##wldel{i}", tone: ImUiTone.Danger)) {
                 _config.WindowLayouts.RemoveAt(i);
                 if (_selLayout == i)
                     _selLayout = layouts.Count > 0 ? Math.Min(i, layouts.Count - 1) : -1;

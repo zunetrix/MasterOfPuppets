@@ -53,9 +53,13 @@ public static class CmdGrid {
             ImGui.TableSetColumnIndex(i % cols);
 
             var entry = entries[i];
-            var tooltip = entry.CtrlGuard ? $"{entry.Tooltip}\n{Language.CtrlGuardProceedInstructionTooltip}" : entry.Tooltip;
-            if (ImUi.DrawCmdButton(entry.Icon, entry.Label, tooltip, entry.IconColor, btnW)
-                && (!entry.CtrlGuard || ImGui.GetIO().KeyCtrl))
+            // CTRL-guarded entries look disabled until CTRL is held (like ImUi.GuardButton)
+            var locked = entry.CtrlGuard && !ImUi.IsGuardHeld();
+            var tooltip = locked ? $"{entry.Tooltip}\n{ImUi.GuardHint(ImUiGuardKey.Ctrl)}" : entry.Tooltip;
+            bool clicked;
+            using (ImRaii.Disabled(locked))
+                clicked = ImUi.DrawCmdButton(entry.Icon, entry.Label, tooltip, entry.IconColor, btnW);
+            if (clicked && !locked)
                 entry.OnClick();
         }
     }

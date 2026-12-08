@@ -574,9 +574,8 @@ internal partial class MacroEditorWindow : ThemedWindow {
         int removeIndex = -1, duplicateIndex = -1;
 
         for (var commandIndex = 0; commandIndex < MacroItem.Commands.Count; commandIndex++) {
-            if (ImUi.IconButton(FontAwesomeIcon.Trash, $"##RemoveCommand_{commandIndex}", Language.CtrlGuardProceedInstructionTooltip)) {
-                if (ImGui.GetIO().KeyCtrl)
-                    removeIndex = commandIndex;
+            if (ImUi.GuardIconButton(FontAwesomeIcon.Trash, $"##RemoveCommand_{commandIndex}")) {
+                removeIndex = commandIndex;
             }
 
             ImGui.SameLine();

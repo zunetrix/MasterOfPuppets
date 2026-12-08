@@ -215,8 +215,7 @@ internal partial class FormationWidget {
 
             // Col 2: actions
             ImGui.TableNextColumn();
-            if (ImUi.IconButtonStyled(FontAwesomeIcon.Trash, ImUiTone.Danger, $"##fidel{i}", Language.CtrlGuardProceedInstructionTooltip)
-                && ImGui.GetIO().KeyCtrl) {
+            if (ImUi.GuardIconButton(FontAwesomeIcon.Trash, $"##fidel{i}", tone: ImUiTone.Danger)) {
                 _config.Formations.RemoveAt(i);
                 if (_selFormation == i)
                     _selFormation = formations.Count > 0 ? Math.Min(i, formations.Count - 1) : -1;

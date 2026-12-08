@@ -95,7 +95,7 @@ internal class MacrosSettingsWidget : Widget {
 
             ImGui.SameLine();
             using (ImRaii.Disabled(macro.Commands.Count == 0)) {
-                if (ImUi.IconButton(FontAwesomeIcon.Trash, "##ClearLoginMacro", $"Clear login macro. {Language.CtrlGuardProceedInstructionTooltip}") && ImGui.GetIO().KeyCtrl) {
+                if (ImUi.GuardIconButton(FontAwesomeIcon.Trash, "##ClearLoginMacro", "Clear login macro.")) {
                     _config.OnLoginMacro = new Macro { Name = Configuration.OnLoginMacroName };
                     _configSync.Save();
                 }
@@ -168,11 +168,9 @@ internal class MacrosSettingsWidget : Widget {
                     ImGui.TextUnformatted(command);
 
                     ImGui.TableNextColumn();
-                    if (ImUi.IconButton(FontAwesomeIcon.Trash, $"##RemoveExclusion_{i}", Language.CtrlGuardProceedInstructionTooltip)) {
-                        if (ImGui.GetIO().KeyCtrl) {
-                            _config.GlobalDelayExcludedCommands.Remove(command);
-                            _configSync.Save();
-                        }
+                    if (ImUi.GuardIconButton(FontAwesomeIcon.Trash, $"##RemoveExclusion_{i}")) {
+                        _config.GlobalDelayExcludedCommands.Remove(command);
+                        _configSync.Save();
                     }
 
                     ImGui.PopID();

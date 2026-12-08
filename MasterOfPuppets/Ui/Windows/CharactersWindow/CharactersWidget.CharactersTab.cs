@@ -225,11 +225,9 @@ internal partial class CharactersWidget {
                 DalamudApi.ShowNotification(Language.ClipboardCopyMessage, NotificationType.Info, 5000);
             }
             ImGui.SameLine();
-            if (ImUi.IconButton(FontAwesomeIcon.Trash, $"##RemoveCharacter_{allCharacters[i].Cid}", Language.CtrlGuardProceedInstructionTooltip)) {
-                if (ImGui.GetIO().KeyCtrl) {
-                    _config.RemoveCharacter(allCharacters[i].Cid);
-                    _configSync.Save();
-                }
+            if (ImUi.GuardIconButton(FontAwesomeIcon.Trash, $"##RemoveCharacter_{allCharacters[i].Cid}")) {
+                _config.RemoveCharacter(allCharacters[i].Cid);
+                _configSync.Save();
             }
 
             ImGui.PopID();

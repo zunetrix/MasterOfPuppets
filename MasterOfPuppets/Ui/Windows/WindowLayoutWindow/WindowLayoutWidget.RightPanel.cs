@@ -143,8 +143,7 @@ internal partial class WindowLayoutWidget {
 
                         // Col 5: Delete
                         ImGui.TableNextColumn();
-                        if (ImUi.IconButtonStyled(FontAwesomeIcon.Trash, ImUiTone.Danger, $"##wldslt{i}", Language.CtrlGuardProceedInstructionTooltip)
-                            && ImGui.GetIO().KeyCtrl)
+                        if (ImUi.GuardIconButton(FontAwesomeIcon.Trash, $"##wldslt{i}", tone: ImUiTone.Danger))
                             delIdx = i;
 
                         ImGui.PopID();
@@ -161,12 +160,11 @@ internal partial class WindowLayoutWidget {
             }
 
             ImGui.Spacing();
-            if (ImUi.ButtonStyled("Clear All##wlclearslots", ImUiTone.Danger, new Vector2(-1, 0)) && ImGui.GetIO().KeyCtrl) {
+            if (ImUi.GuardButton("Clear All##wlclearslots", "Clear all slots", ImUiTone.Danger, new Vector2(-1, 0))) {
                 layout.Slots.Clear();
                 _selSlot = -1;
                 _configSync.Save();
             }
-            if (ImGui.IsItemHovered()) ImGui.SetTooltip("Ctrl+Click to clear all slots");
         }
 
         // Selected slot detail
@@ -215,8 +213,7 @@ internal partial class WindowLayoutWidget {
                     ImGui.TableNextColumn(); ImGui.Text($"{i + 1}");
                     ImGui.TableNextColumn(); ImGui.Text(cn);
                     ImGui.TableNextColumn();
-                    if (ImUi.IconButtonStyled(FontAwesomeIcon.Trash, ImUiTone.Danger, $"##wldc{i}", Language.CtrlGuardProceedInstructionTooltip)
-                        && ImGui.GetIO().KeyCtrl)
+                    if (ImUi.GuardIconButton(FontAwesomeIcon.Trash, $"##wldc{i}", tone: ImUiTone.Danger))
                         delIdx = i;
                 }
                 ImGui.EndTable();
@@ -262,8 +259,7 @@ internal partial class WindowLayoutWidget {
                     ImGui.TableNextColumn(); ImGui.Text($"{i + 1}");
                     ImGui.TableNextColumn(); ImGui.Text(gn);
                     ImGui.TableNextColumn();
-                    if (ImUi.IconButtonStyled(FontAwesomeIcon.Trash, ImUiTone.Danger, $"##wldg{i}", Language.CtrlGuardProceedInstructionTooltip)
-                        && ImGui.GetIO().KeyCtrl)
+                    if (ImUi.GuardIconButton(FontAwesomeIcon.Trash, $"##wldg{i}", tone: ImUiTone.Danger))
                         delIdx = i;
                 }
                 ImGui.EndTable();

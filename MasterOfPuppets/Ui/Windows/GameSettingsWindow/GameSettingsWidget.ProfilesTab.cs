@@ -183,8 +183,7 @@ internal partial class GameSettingsWidget {
             // Col 2: action buttons
             ImGui.TableNextColumn();
 
-            if (ImUi.IconButtonStyled(FontAwesomeIcon.Trash, ImUiTone.Danger,
-                    "##GscPDel", Language.CtrlGuardProceedInstructionTooltip) && ImGui.GetIO().KeyCtrl) {
+            if (ImUi.GuardIconButton(FontAwesomeIcon.Trash, "##GscPDel", tone: ImUiTone.Danger)) {
                 profiles.RemoveAt(i);
                 if (_renamingProfileIdx == i) _renamingProfileIdx = -1;
                 else if (_renamingProfileIdx > i) _renamingProfileIdx--;
