@@ -260,7 +260,7 @@ internal partial class MacroHandler : IDisposable {
                 if (command != null && command.Equals("mopif", StringComparison.OrdinalIgnoreCase)) {
                     if (TryParseInlineIf(args, out var inlineCond, out var inlineAction)) {
                         bool parentActive = condStack.Count == 0 || condStack.Peek().IsActive;
-                        if (parentActive && await MacroConditionEvaluator.EvaluateAsync(inlineCond)) {
+                        if (parentActive && await MacroConditionEvaluator.EvaluateAsync(inlineCond, _config.CidsGroups)) {
                             await ExecuteSingleAction(macroId, inlineAction, delayBetweenActions, token, phaseClock);
                         }
                         continue;
@@ -269,7 +269,7 @@ internal partial class MacroHandler : IDisposable {
                     // Block /mopif <condition>
                     bool parentIsActive = condStack.Count == 0 || condStack.Peek().IsActive;
                     if (parentIsActive) {
-                        bool cond = await MacroConditionEvaluator.EvaluateAsync(args ?? string.Empty);
+                        bool cond = await MacroConditionEvaluator.EvaluateAsync(args ?? string.Empty, _config.CidsGroups);
                         condStack.Push(new ConditionalFrame {
                             ParentActive = true,
                             BranchTaken = cond,
@@ -294,7 +294,7 @@ internal partial class MacroHandler : IDisposable {
                         if (!frame.ParentActive || frame.BranchTaken) {
                             frame.IsActive = false;
                         } else {
-                            bool cond = await MacroConditionEvaluator.EvaluateAsync(args ?? string.Empty);
+                            bool cond = await MacroConditionEvaluator.EvaluateAsync(args ?? string.Empty, _config.CidsGroups);
                             frame.IsActive = cond;
                             if (cond) frame.BranchTaken = true;
                         }

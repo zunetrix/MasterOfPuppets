@@ -72,7 +72,27 @@ If the condition is met, the single action following the slash is executed immed
 | `isleader`, `leader` | Local character is the leader of the current party. |
 | `inparty` | Local character is in a party. |
 
-### 2.3 Object Table Queries
+### 2.3 Local Character
+
+These conditions check which character this client is logged in as. Each client evaluates them for itself, so one macro sent to every client can branch per character.
+
+| Expression | True When |
+| :--- | :--- |
+| `char == "Name@World"` | The local character has this name and home world. |
+| `char == "Name"` | The local character has this name, on any world. |
+| `char != "Name@World"` | The local character is not this one. |
+| `ingroup "Group Name"` | The local character is a member of this character group (Characters window, Groups tab). |
+
+`character` is an alias for `char`. Unlike the other comparisons, `char ==` is an exact match (case-insensitive): `char == "Ann"` does not match "Anna". Group names are matched exactly, case-insensitive.
+
+```text
+/mopif char == "Alpha Tester@Twintania" /say I am Alpha
+/mopif ingroup "Healers" and incombat
+    /ac "Medica"
+/mopendif
+```
+
+### 2.4 Object Table Queries
 
 | Expression | True When |
 | :--- | :--- |
@@ -81,7 +101,7 @@ If the condition is met, the single action following the slash is executed immed
 
 *Note: The name query is case-insensitive and supports substring matching.*
 
-### 2.4 Value Comparisons (`==` and `!=`)
+### 2.5 Value Comparisons (`==` and `!=`)
 
 You can compare special game variables, target names, player jobs, or custom macro variables using equality (`==`) or inequality (`!=`):
 
@@ -101,13 +121,15 @@ You can compare special game variables, target names, player jobs, or custom mac
 
 *Note: String comparisons are case-insensitive and allow substring containment unless comparing against an empty string `""`.*
 
-### 2.5 Logical Operators & Grouping
+### 2.6 Logical Operators & Grouping
 
 Expressions can be combined with boolean logic:
 * **Conjunction (AND)**: `&&` or ` and `
 * **Disjunction (OR)**: `||` or ` or `
 * **Negation (NOT)**: `!` or `not `
 * **Grouping**: Enclosing sub-expressions in parentheses `( ... )`
+
+Text in double quotes is never split by these operators, so `ingroup "Tanks and Healers"` reads as one group name.
 
 ---
 

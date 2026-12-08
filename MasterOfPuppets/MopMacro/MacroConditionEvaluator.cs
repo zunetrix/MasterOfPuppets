@@ -11,18 +11,42 @@ using MasterOfPuppets.Extensions.Dalamud;
 
 namespace MasterOfPuppets;
 
+/// <summary>
+/// Who the local client is, for the conditions that depend on it (<c>char == "Name@World"</c>, <c>ingroup "Group"</c>).
+/// </summary>
+/// <param name="Cid">Content id of the logged-in character, or 0 when none.</param>
+/// <param name="Name">Character name, without the world.</param>
+/// <param name="World">Home world name, or empty when unknown.</param>
+/// <param name="Groups">Character groups that <c>ingroup</c> looks up.</param>
+public sealed record ConditionContext(ulong Cid, string Name, string World, IReadOnlyList<CidGroup> Groups) {
+    public static readonly ConditionContext Empty = new(0, string.Empty, string.Empty, []);
+
+    /// <summary>The logged-in character. Call on the framework thread.</summary>
+    public static ConditionContext FromLocalPlayer(IReadOnlyList<CidGroup>? groups) {
+        var player = DalamudApi.ObjectTable?.LocalPlayer;
+        var cid = DalamudApi.PlayerState != null && DalamudApi.PlayerState.IsLoaded ? DalamudApi.PlayerState.ContentId : 0;
+        return new ConditionContext(
+            cid,
+            player?.Name.TextValue ?? string.Empty,
+            player?.HomeWorld.ValueNullable?.Name.ToString() ?? string.Empty,
+            groups ?? []);
+    }
+}
+
 public static class MacroConditionEvaluator {
     private static readonly Regex BinaryOpRegex = new(@"^\s*(.*?)\s*(==|!=)\s*(.*?)\s*$", RegexOptions.Compiled);
     private static readonly Regex ExistsRegex = new(@"^(?:visible|exists)\s+(.+)$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+    private static readonly Regex InGroupRegex = new(@"^ingroup\s+(.+)$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
     /// <summary>
     /// Evaluates a condition asynchronously on the main framework thread to ensure safe access to game objects and Dalamud services.
     /// </summary>
-    public static async Task<bool> EvaluateAsync(string condition) {
+    /// <param name="groups">Character groups for <c>ingroup</c>; without them <c>ingroup</c> is always false.</param>
+    public static async Task<bool> EvaluateAsync(string condition, IReadOnlyList<CidGroup>? groups = null) {
         if (string.IsNullOrWhiteSpace(condition))
             return true;
 
-        return await DalamudApi.Framework.RunOnFrameworkThread(() => Evaluate(condition));
+        return await DalamudApi.Framework.RunOnFrameworkThread(() => Evaluate(condition, ConditionContext.FromLocalPlayer(groups)));
     }
 
     /// <summary>
@@ -30,48 +54,53 @@ public static class MacroConditionEvaluator {
     /// Supports:
     /// - Logical operators: &amp;&amp;, and, ||, or
     /// - Unary negation: !, not
-    /// - Targeting: hastarget, notarget, targetisplayer, targetisnpc, hasfocustarget, nofocustarget
+    /// - Targeting: target/hastarget, notarget, targetispc/targetisplayer, targetisnpc, focustarget/hasfocustarget, nofocustarget
     /// - Comparisons: target == "Name", "$var" == "val", "$var" != "", etc.
-    /// - Player state: incombat, outcombat, isperforming, isalive, isdead, isleader, inparty
+    /// - Player state: incombat, outcombat, isperforming, notperforming, isalive, isdead, isleader, inparty
+    ///   (aliases are listed in docs/macro-conditionals.md)
     /// - Object queries: visible "Name", exists "Name"
+    /// - Local character: char == "Name@World" (exact match), ingroup "Group"
     /// </summary>
-    public static bool Evaluate(string condition) {
+    /// <param name="context">The local character and groups; when null, the logged-in character with no groups.</param>
+    public static bool Evaluate(string condition, ConditionContext? context = null) {
         if (string.IsNullOrWhiteSpace(condition))
             return true;
+
+        context ??= ConditionContext.FromLocalPlayer(null);
 
         condition = condition.Trim();
 
         // Check top-level OR
         var orParts = SplitTopLevel(condition, ["||", " or "]);
         if (orParts.Count > 1) {
-            return orParts.Any(part => Evaluate(part));
+            return orParts.Any(part => Evaluate(part, context));
         }
 
         // Check top-level AND
         var andParts = SplitTopLevel(condition, ["&&", " and "]);
         if (andParts.Count > 1) {
-            return andParts.All(part => Evaluate(part));
+            return andParts.All(part => Evaluate(part, context));
         }
 
-        return EvaluateSingle(condition);
+        return EvaluateSingle(condition, context);
     }
 
-    private static bool EvaluateSingle(string expr) {
+    private static bool EvaluateSingle(string expr, ConditionContext context) {
         expr = expr.Trim();
         if (string.IsNullOrEmpty(expr))
             return true;
 
         // Unary NOT
         if (expr.StartsWith("!", StringComparison.Ordinal))
-            return !EvaluateSingle(expr[1..]);
+            return !EvaluateSingle(expr[1..], context);
         if (expr.StartsWith("not ", StringComparison.OrdinalIgnoreCase))
-            return !EvaluateSingle(expr[4..]);
+            return !EvaluateSingle(expr[4..], context);
 
         // Strip enclosing parentheses if present
         if (expr.StartsWith('(') && expr.EndsWith(')')) {
             var inner = expr[1..^1].Trim();
             if (!string.IsNullOrEmpty(inner))
-                return Evaluate(inner);
+                return Evaluate(inner, context);
         }
 
         // Check binary comparison (==, !=)
@@ -81,7 +110,21 @@ public static class MacroConditionEvaluator {
             var op = match.Groups[2].Value;
             var right = match.Groups[3].Value.Trim();
 
+            if (IsCharacterToken(left) || IsCharacterToken(right)) {
+                var other = IsCharacterToken(left) ? right : left;
+                var matches = CharacterMatches(context, CleanQuotes(other));
+                return op == "==" ? matches : !matches;
+            }
+
             return EvaluateComparison(left, op, right);
+        }
+
+        // ingroup "Group Name"
+        var inGroupMatch = InGroupRegex.Match(expr);
+        if (inGroupMatch.Success) {
+            var groupName = CleanQuotes(inGroupMatch.Groups[1].Value.Trim());
+            return context.Cid != 0 && context.Groups.Any(g =>
+                g.Name.Equals(groupName, StringComparison.OrdinalIgnoreCase) && g.Cids.Contains(context.Cid));
         }
 
         // Check visible/exists "Name"
@@ -97,12 +140,17 @@ public static class MacroConditionEvaluator {
         // Built-in keywords
         var localPlayer = DalamudApi.ObjectTable?.LocalPlayer;
         switch (expr.ToLowerInvariant()) {
+            case "target":
             case "hastarget":
+            case "has_target":
+            case "hast":
                 return localPlayer?.TargetObject != null;
 
             case "notarget":
+            case "no_target":
                 return localPlayer == null || localPlayer.TargetObject == null;
 
+            case "targetispc":
             case "targetisplayer":
                 return localPlayer?.TargetObject?.ObjectKind == ObjectKind.Pc;
 
@@ -111,28 +159,41 @@ public static class MacroConditionEvaluator {
                        (localPlayer.TargetObject.ObjectKind == ObjectKind.BattleNpc ||
                         localPlayer.TargetObject.ObjectKind == ObjectKind.EventNpc);
 
+            case "focustarget":
             case "hasfocustarget":
+            case "has_focustarget":
                 return DalamudApi.TargetManager?.FocusTarget != null;
 
             case "nofocustarget":
+            case "no_focustarget":
                 return DalamudApi.TargetManager == null || DalamudApi.TargetManager.FocusTarget == null;
 
             case "incombat":
+            case "inbattle":
                 return DalamudApi.Condition != null && DalamudApi.Condition[ConditionFlag.InCombat];
 
             case "outcombat":
+            case "notincombat":
+            case "outofcombat":
                 return DalamudApi.Condition != null && !DalamudApi.Condition[ConditionFlag.InCombat];
 
             case "isperforming":
+            case "performing":
                 return DalamudApi.Condition != null && DalamudApi.Condition[ConditionFlag.Performing];
 
+            case "notperforming":
+                return DalamudApi.Condition == null || !DalamudApi.Condition[ConditionFlag.Performing];
+
             case "isdead":
+            case "dead":
                 return (localPlayer?.CurrentHp ?? 0) == 0 || (DalamudApi.Condition != null && DalamudApi.Condition[ConditionFlag.Unconscious]);
 
             case "isalive":
+            case "alive":
                 return (localPlayer?.CurrentHp ?? 0) > 0 && (DalamudApi.Condition == null || !DalamudApi.Condition[ConditionFlag.Unconscious]);
 
             case "isleader":
+            case "leader":
                 return DalamudApi.PartyList != null && DalamudApi.PartyList.IsPartyLeader();
 
             case "inparty":
@@ -208,6 +269,30 @@ public static class MacroConditionEvaluator {
         return CleanQuotes(trimmed);
     }
 
+    private static bool IsCharacterToken(string token) =>
+        token.Trim().ToLowerInvariant() is "char" or "character";
+
+    /// <summary>
+    /// Exact, case-insensitive match of the local character. "Name@World" compares name and home world;
+    /// "Name" alone compares only the name. Unlike the other comparisons, there is no substring match,
+    /// so "Ann" does not match "Anna".
+    /// </summary>
+    private static bool CharacterMatches(ConditionContext context, string expected) {
+        if (string.IsNullOrEmpty(context.Name) || string.IsNullOrWhiteSpace(expected))
+            return false;
+
+        var at = expected.IndexOf('@');
+        var name = (at >= 0 ? expected[..at] : expected).Trim();
+        if (!name.Equals(context.Name, StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        if (at < 0)
+            return true;
+
+        var world = expected[(at + 1)..].Trim();
+        return world.Equals(context.World, StringComparison.OrdinalIgnoreCase);
+    }
+
     private static string CleanQuotes(string s) {
         s = s.Trim();
         if (s.Length >= 2 && ((s.StartsWith('"') && s.EndsWith('"')) || (s.StartsWith('\'') && s.EndsWith('\'')))) {
@@ -221,8 +306,14 @@ public static class MacroConditionEvaluator {
         int depth = 0;
         int lastIndex = 0;
 
+        // Delimiters inside double quotes are text ("Tanks and Healers"). Single quotes are not tracked,
+        // because names such as Y'shtola contain them.
+        bool inQuotes = false;
+
         for (int i = 0; i < text.Length; i++) {
             char c = text[i];
+            if (c == '"') { inQuotes = !inQuotes; continue; }
+            if (inQuotes) continue;
             if (c == '(') depth++;
             else if (c == ')') depth--;
             else if (depth == 0) {
