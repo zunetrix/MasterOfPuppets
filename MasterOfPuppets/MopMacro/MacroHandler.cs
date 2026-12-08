@@ -21,58 +21,14 @@ internal partial class MacroHandler : IDisposable {
     private readonly IpcProvider _ipcProvider;
     private readonly FormationLocalMovementExecutor _formationExecutor;
 
-    private sealed class MacroQueueState : IDisposable {
-        public List<string> PendingMacros { get; } = new();  // macro names waiting in queue
-        public string? CurrentMacroId { get; set; }           // name of macro being executed
-        public List<string> CurrentActions { get; } = new(); // actions of current macro
-        public int ActionIndex { get; set; } = -1;
-        public volatile MacroExecutionPlan? CurrentPlan;
-
-        public ManualResetEventSlim PauseGate { get; } = new(initialState: true);
-        public CancellationTokenSource StopCts { get; private set; } = new();
-
-        public bool IsPaused => !PauseGate.IsSet;
-
-        public void Pause() => PauseGate.Reset();
-        public void Resume() => PauseGate.Set();
-
-        public void RequestStop() {
-            PauseGate.Set();
-            var old = StopCts;
-            StopCts = new CancellationTokenSource();
-            old.Cancel();
-            old.Dispose();
-        }
-
-        public void Clear() {
-            CurrentMacroId = null;
-            CurrentActions.Clear();
-            ActionIndex = -1;
-            CurrentPlan = null;
-        }
-
-        public void Dispose() {
-            PauseGate.Dispose();
-            StopCts.Dispose();
-        }
-    }
-
-    private readonly MacroQueueState _macroState = new();
-    private readonly MacroQueueState _loopState = new();
+    private readonly MacroQueueState _macroState = new(MacroQueueKind.Macro);
+    private readonly MacroQueueState _loopState = new(MacroQueueKind.Loop);
     // Broadcast commands (/mopbr, /mopbrn, /mopbrc, /mopbrg). Their own queue, so a client that is
     // running a macro (the one that sent the broadcast, too) does not hold them until the macro ends.
-    private readonly MacroQueueState _inlineState = new();
+    private readonly MacroQueueState _inlineState = new(MacroQueueKind.Broadcast);
 
-    // Public surface used by MacroQueueWindow
-    public List<string> MacroPendingQueue => _macroState.PendingMacros;
+    /// <summary>The macro the macro queue runs now (Remote Control status). The queue window reads <see cref="GetQueueSnapshot"/>.</summary>
     public string? MacroCurrentId => _macroState.CurrentMacroId;
-    public List<string> MacroCurrentActions => _macroState.CurrentActions;
-    public int MacroCurrentIndex => _macroState.ActionIndex;
-
-    public List<string> LoopPendingQueue => _loopState.PendingMacros;
-    public string? LoopCurrentId => _loopState.CurrentMacroId;
-    public List<string> LoopCurrentActions => _loopState.CurrentActions;
-    public int LoopCurrentIndex => _loopState.ActionIndex;
 
     private readonly Channel<(string macroId, MacroExecutionPlan plan, double delay)> _macroChannel =
         Channel.CreateUnbounded<(string, MacroExecutionPlan, double)>(new UnboundedChannelOptions { SingleReader = true });
@@ -84,17 +40,9 @@ internal partial class MacroHandler : IDisposable {
     private readonly CancellationTokenSource _cts = new();
 
     // Global pause/resume (IPC broadcast path)
-    public bool IsPaused => _macroState.IsPaused || _loopState.IsPaused;
+    public bool IsPaused => _macroState.IsPaused || _loopState.IsPaused || _inlineState.IsPaused;
     public void Pause() { _macroState.Pause(); _loopState.Pause(); _inlineState.Pause(); }
     public void Resume() { _macroState.Resume(); _loopState.Resume(); _inlineState.Resume(); }
-
-    // Per-queue pause/resume
-    public bool IsMacroQueuePaused => _macroState.IsPaused;
-    public bool IsLoopQueuePaused => _loopState.IsPaused;
-    public void PauseMacroQueue() => _macroState.Pause();
-    public void ResumeMacroQueue() => _macroState.Resume();
-    public void PauseLoopQueue() => _loopState.Pause();
-    public void ResumeLoopQueue() => _loopState.Resume();
 
     private static readonly Regex ActionRegex = new(@"^\/(\w+)\s*(.*)$", RegexOptions.Compiled);
 
@@ -206,7 +154,7 @@ internal partial class MacroHandler : IDisposable {
     /// the other broadcast commands, without waiting for a macro or loop this client is running.
     /// </summary>
     public void EnqueueBroadcastAction(string macroId, string action) {
-        _inlineState.PendingMacros.Add(macroId);
+        _inlineState.AddPending(action); // the command reads better than the internal "#mopbr-inline-macro" id
         _inlineChannel.Writer.TryWrite((macroId, new MacroExecutionPlan([action]), 0));
     }
 
@@ -218,7 +166,7 @@ internal partial class MacroHandler : IDisposable {
         var state = hasLoop ? _loopState : _macroState;
         var channel = hasLoop ? _loopChannel : _macroChannel;
 
-        state.PendingMacros.Add(macroId);
+        state.AddPending(macroId);
         channel.Writer.TryWrite((macroId, plan, delayBetweenActions));
     }
 
@@ -244,17 +192,12 @@ internal partial class MacroHandler : IDisposable {
         Channel<(string macroId, MacroExecutionPlan plan, double delay)> channel,
         MacroQueueState state,
         CancellationToken lifetimeCt) {
+        _runningQueue.Value = state;
         try {
             await foreach (var (macroId, plan, delay) in channel.Reader.ReadAllAsync(lifetimeCt)) {
-                var actions = plan.ActionTemplates;
-                if (state.PendingMacros.Count > 0) state.PendingMacros.RemoveAt(0);
-                state.CurrentMacroId = macroId;
-                state.CurrentActions.Clear();
-                state.CurrentActions.AddRange(actions);
-                state.ActionIndex = -1;
-                state.CurrentPlan = plan;
+                state.Begin(macroId, plan);
 
-                using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(lifetimeCt, state.StopCts.Token);
+                using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(lifetimeCt, state.StopToken);
                 try {
                     await ExecuteActions(macroId, plan, delay, linkedCts.Token, state);
                 } catch (OperationCanceledException) when (lifetimeCt.IsCancellationRequested) {
@@ -287,8 +230,11 @@ internal partial class MacroHandler : IDisposable {
         int? loopsLeft = null;
         var phaseClock = new MacroPhaseClock();
         var condStack = new Stack<ConditionalFrame>();
+        int pass = 0;
+        int? passTotal = null; // set by /moploop N; null for an endless /moploop or no loop
 
         do {
+            state.SetPass(++pass, passTotal);
             shouldLoop = false;
             state.ActionIndex = -1;
             condStack.Clear();
@@ -395,6 +341,7 @@ internal partial class MacroHandler : IDisposable {
                         if (loopsLeft == null) loopsLeft = (int)count - 1;
                         else loopsLeft--;
                         shouldLoop = loopsLeft > 0;
+                        passTotal = (int)count;
                     } else {
                         DalamudApi.PluginLog.Warning($"[moploop] invalid argument: \"{args}\"");
                     }
@@ -451,7 +398,7 @@ internal partial class MacroHandler : IDisposable {
                         $"[mopphasewait] phase +{secondsRound:F2}s; remaining " +
                         $"{remaining.TotalMinutes:00}:{remaining.Seconds:00}.{remaining.Milliseconds:000}...");
                     if (remaining > TimeSpan.Zero)
-                        await Task.Delay(remaining, token);
+                        await WaitReported(remaining, token);
                     continue;
                 }
 
@@ -498,7 +445,7 @@ internal partial class MacroHandler : IDisposable {
                 var secondsRound = Math.Round(seconds, 2, MidpointRounding.AwayFromZero);
                 var remaining = phaseClock.Advance(secondsRound);
                 if (remaining > TimeSpan.Zero)
-                    await Task.Delay(remaining, token);
+                    await WaitReported(remaining, token);
             }
             return;
         }
@@ -606,33 +553,11 @@ internal partial class MacroHandler : IDisposable {
         return true;
     }
 
-    // Per-queue stop
-    public void StopMacroQueue() {
-        _macroState.RequestStop();
-        while (_macroChannel.Reader.TryRead(out _)) { }
-        _macroState.PendingMacros.Clear();
-        _macroState.Clear();
-    }
-
-    public void StopLoopQueue() {
-        _loopState.RequestStop();
-        while (_loopChannel.Reader.TryRead(out _)) { }
-        _loopState.PendingMacros.Clear();
-        _loopState.Clear();
-    }
-
-    private void StopBroadcastQueue() {
-        _inlineState.RequestStop();
-        while (_inlineChannel.Reader.TryRead(out _)) { }
-        _inlineState.PendingMacros.Clear();
-        _inlineState.Clear();
-    }
-
     // Global stop (IPC broadcast path)
     public void StopMacroQueueExecution() {
-        StopMacroQueue();
-        StopLoopQueue();
-        StopBroadcastQueue();
+        StopQueue(MacroQueueKind.Macro);
+        StopQueue(MacroQueueKind.Loop);
+        StopQueue(MacroQueueKind.Broadcast);
     }
 
     private bool _disposed;

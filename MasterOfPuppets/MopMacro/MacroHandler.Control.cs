@@ -16,7 +16,7 @@ internal partial class MacroHandler {
         var delayMs = TimeSpan.FromSeconds(secondsRound);
 
         DalamudApi.PluginLog.Debug($"[mopwait] {delayMs.TotalMinutes:00}:{delayMs.Seconds:00}.{delayMs.Milliseconds:00}...");
-        await Task.Delay(delayMs, token);
+        await WaitReported(delayMs, token);
     }
 
     private async Task HandleMopMacro(string macroId, string args, CancellationToken token) {
