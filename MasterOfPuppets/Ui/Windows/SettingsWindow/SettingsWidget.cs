@@ -22,6 +22,13 @@ internal class SettingsWidget : Widget {
 
     private readonly SidebarNav _nav = new("Settings", 150f) { MinWidth = 80f, MaxWidth = 250f, Searchable = false };
 
+    // sidebar groups, in tab order
+    private static string GroupOf(string tabId) => tabId switch {
+        "Multibox" or "Broadcast" => "Multibox",
+        "Macros" or "Commands" or "RemoteControl" => "Automation",
+        _ => "General",
+    };
+
     public SettingsWidget(IServiceProvider services) {
 
         // no WindowManager: the tabs are not detachable (the whole Settings page is, from the main window)
@@ -48,7 +55,11 @@ internal class SettingsWidget : Widget {
             _pendingTab = null;
         }
 
-        var clicked = _nav.Draw(_widgetManager.ToNavItems(), _widgetManager.CurrentId);
+        var items = _widgetManager.ToNavItems();
+        for (var i = 0; i < items.Count; i++)
+            items[i] = items[i] with { Group = GroupOf(items[i].Id) };
+
+        var clicked = _nav.Draw(items, _widgetManager.CurrentId);
         if (clicked != null)
             _widgetManager.Show(clicked);
 
