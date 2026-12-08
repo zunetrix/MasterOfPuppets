@@ -35,7 +35,7 @@ internal sealed partial class MacroIpcHandler : IIpcHandler {
 
     [IpcHandle(IpcMessageType.EnqueueMacroActions)]
     private void HandleEnqueueMacroActions(IpcMessage message) {
-        _macroHandler.EnqueueMacroActions("#mop-inline-macro", actions: [message.StringData[0]], delayBetweenActions: 0);
+        _macroHandler.EnqueueBroadcastAction("#mop-inline-macro", message.StringData[0]);
     }
 
     [IpcHandle(IpcMessageType.EnqueueCharacterMacroActions)]
@@ -46,7 +46,7 @@ internal sealed partial class MacroIpcHandler : IIpcHandler {
         DalamudApi.Framework.RunOnTick(() => {
             var localPlayerName = $"{DalamudApi.PlayerState.CharacterName}@{DalamudApi.PlayerState.HomeWorld.Value.Name}";
             if (!localPlayerName.Contains(characterName, StringComparison.InvariantCultureIgnoreCase)) return;
-            _macroHandler.EnqueueMacroActions("#mop-inline-macro-char", actions: [textCommand], delayBetweenActions: 0);
+            _macroHandler.EnqueueBroadcastAction("#mop-inline-macro-char", textCommand);
         });
     }
 
@@ -62,7 +62,7 @@ internal sealed partial class MacroIpcHandler : IIpcHandler {
                 group.Cids.Contains(DalamudApi.PlayerState.ContentId)
             );
             if (!groupHasCid) return;
-            _macroHandler.EnqueueMacroActions("#mop-inline-macro-group", actions: [textCommand], delayBetweenActions: 0);
+            _macroHandler.EnqueueBroadcastAction("#mop-inline-macro-group", textCommand);
         });
     }
 

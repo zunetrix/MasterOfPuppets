@@ -122,7 +122,7 @@ internal class ChatWatcher : IDisposable {
         var textCommand = string.Join(" ", args);
         if (TryHandleImmediateMacroVariableUpdate(textCommand))
             return;
-        _macroHandler.EnqueueMacroActions("#mopbr-inline-macro", actions: [textCommand], delayBetweenActions: 0);
+        _macroHandler.EnqueueBroadcastAction("#mopbr-inline-macro", textCommand);
     }
 
     private void HandleBroadcastNotMeCommandExecution(string[] args, string senderName) {
@@ -137,7 +137,7 @@ internal class ChatWatcher : IDisposable {
         var textCommand = string.Join(" ", args);
         if (TryHandleImmediateMacroVariableUpdate(textCommand))
             return;
-        _macroHandler.EnqueueMacroActions("#mopbrn-inline-macro", actions: [textCommand], delayBetweenActions: 0);
+        _macroHandler.EnqueueBroadcastAction("#mopbrn-inline-macro", textCommand);
     }
 
     private void HandleBroadcastCharacterCommandExecution(string[] args, string senderName) {
@@ -153,7 +153,7 @@ internal class ChatWatcher : IDisposable {
 
         if (TryHandleImmediateMacroVariableUpdate(textCommand))
             return;
-        _macroHandler.EnqueueMacroActions("#mopbrc-inline-macro", actions: [textCommand], delayBetweenActions: 0);
+        _macroHandler.EnqueueBroadcastAction("#mopbrc-inline-macro", textCommand);
     }
 
     private void HandleBroadcastGroupCommandExecution(string[] args, string senderName) {
@@ -171,7 +171,7 @@ internal class ChatWatcher : IDisposable {
         if (!groupHasCid) return;
         if (TryHandleImmediateMacroVariableUpdate(textCommand))
             return;
-        _macroHandler.EnqueueMacroActions("#mop-inline-macro-group", actions: [textCommand], delayBetweenActions: 0);
+        _macroHandler.EnqueueBroadcastAction("#mop-inline-macro-group", textCommand);
     }
 
     /// <summary>
