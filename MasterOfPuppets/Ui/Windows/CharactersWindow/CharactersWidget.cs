@@ -22,6 +22,8 @@ internal partial class CharactersWidget : Widget {
     private int _editGroupNameLastIndex = -1;
     private int _selectedCidGroupIndex { get; set; } = 0;
     private string _groupSearchFilter = string.Empty;
+    private string _groupMembersFilter = string.Empty;
+    private bool _groupMembersFirst;
     private string _newGroupName = string.Empty;
     private int _groupRenamingIdx = -1;
     private string _groupRenameBuffer = string.Empty;

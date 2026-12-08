@@ -234,105 +234,154 @@ internal partial class CharactersWidget {
 
         ImGui.Spacing();
 
-        // add-character combo
-        var availableCharacters = _config.Characters
-            .Where(c => !cidGroup.Cids.Contains(c.Cid))
-            .ToList();
+        DrawGroupMembersTable(cidGroup);
+    }
 
-        using (ImRaii.Disabled(availableCharacters.Count == 0)) {
-            ImGui.SetNextItemWidth(-1);
-            var charNames = availableCharacters.Select(c => c.Name).ToList();
-            var picked = string.Empty;
-            if (ImUi.SearchCombo($"##AddCharToGroup_{_selectedCidGroupIndex}", charNames, ref picked, "Add character to group")) {
-                var index = charNames.IndexOf(picked);
-                if (index >= 0) {
-                    cidGroup.Cids.Add(availableCharacters[index].Cid);
-                    _configSync.Save();
-                }
+    /// <summary>
+    /// One table of every character, checked when it is in the group, with its position in the group. Rows keep the
+    /// character list order, so checking does not move them; "Members first" shows the members on top in the group's
+    /// order, where they can be dragged to reorder. Checking adds a character to the end of the group, unchecking
+    /// removes it.
+    /// The checkbox in the header checks or unchecks every shown character. The filter hides rows; reordering works on
+    /// the shown members.
+    /// </summary>
+    private void DrawGroupMembersTable(CidGroup cidGroup) {
+        var scale = ImGuiHelpers.GlobalScale;
+
+        ImGui.SetNextItemWidth(MathF.Min(240 * scale, ImGui.GetContentRegionAvail().X));
+        ImGui.InputTextWithHint("##GroupMembersFilter", "Filter characters", ref _groupMembersFilter, 64);
+        ImGui.SameLine();
+        ImGui.Checkbox("Members first##GroupMembersFirst", ref _groupMembersFirst);
+        ImUi.ToolTip("Show the group's members on top, in the group's order. Drag them to change the order");
+        ImGui.Spacing();
+
+        var filter = _groupMembersFilter.Trim();
+        bool Shown(string name) => filter.Length == 0 || name.Contains(filter, StringComparison.OrdinalIgnoreCase);
+
+        var rows = new List<(ulong Cid, string Name, int Position)>();
+        if (_groupMembersFirst) {
+            // members in group order (unknown CIDs included, so they can be removed), then everyone else
+            for (var i = 0; i < cidGroup.Cids.Count; i++) {
+                var cid = cidGroup.Cids[i];
+                var name = _config.Characters.FirstOrDefault(c => c.Cid == cid)?.Name ?? $"Unknown ({cid})";
+                if (Shown(name)) rows.Add((cid, name, i));
+            }
+            foreach (var character in _config.Characters) {
+                if (!cidGroup.Cids.Contains(character.Cid) && Shown(character.Name))
+                    rows.Add((character.Cid, character.Name, -1));
+            }
+        } else {
+            // character list order, so rows stay put when checked; unknown CIDs at the end
+            foreach (var character in _config.Characters) {
+                if (Shown(character.Name))
+                    rows.Add((character.Cid, character.Name, cidGroup.Cids.IndexOf(character.Cid)));
+            }
+            for (var i = 0; i < cidGroup.Cids.Count; i++) {
+                var cid = cidGroup.Cids[i];
+                var name = $"Unknown ({cid})";
+                if (_config.Characters.All(c => c.Cid != cid) && Shown(name)) rows.Add((cid, name, i));
             }
         }
 
-        ImGui.Spacing();
-        ImGui.Separator();
-        ImGui.Spacing();
+        if (rows.Count == 0) {
+            ImUi.TextMuted(filter.Length > 0 ? "No match" : "No character yet");
+            return;
+        }
 
-        DrawCidGroupCharactersTable(cidGroup);
-    }
-
-    private void DrawCidGroupCharactersTable(CidGroup cidGroup) {
-        float deleteColWidth = ImGui.GetFrameHeight() + ImGui.GetStyle().FramePadding.X;
-
-        if (!ImGui.BeginTable($"##CidGroupTable_{_selectedCidGroupIndex}", 3,
+        if (!ImGui.BeginTable($"##GroupMembersTable_{_selectedCidGroupIndex}", 3,
             ImGuiTableFlags.RowBg | ImGuiTableFlags.PadOuterX | ImGuiTableFlags.ScrollY |
             ImGuiTableFlags.NoSavedSettings | ImGuiTableFlags.BordersInnerV))
             return;
 
         ImGui.TableSetupScrollFreeze(0, 1);
-        ImGui.TableSetupColumn("#", ImGuiTableColumnFlags.WidthFixed, 28 * ImGuiHelpers.GlobalScale);
+        ImGui.TableSetupColumn("##in", ImGuiTableColumnFlags.WidthFixed, ImGui.GetFrameHeight());
+        ImGui.TableSetupColumn("#", ImGuiTableColumnFlags.WidthFixed, 28 * scale);
         ImGui.TableSetupColumn("Name", ImGuiTableColumnFlags.WidthStretch);
-        ImGui.TableSetupColumn("", ImGuiTableColumnFlags.WidthFixed, deleteColWidth);
-        ImGui.TableHeadersRow();
 
-        int deleteIndex = -1;
+        // header row with a checkbox that checks every shown character, or unchecks them when they all are
+        var shownMembers = rows.Count(r => r.Position >= 0);
+        bool? checkAll = null;
+        ImGui.TableNextRow(ImGuiTableRowFlags.Headers);
+        ImGui.TableNextColumn();
+        var allOn = shownMembers == rows.Count;
+        if (ImGui.Checkbox("##GroupMembersAll", ref allOn))
+            checkAll = allOn;
+        ImUi.ToolTip(allOn ? "Uncheck all shown characters" : "Check all shown characters");
+        ImGui.TableNextColumn();
+        ImGui.TableHeader("#");
+        ImGui.TableNextColumn();
+        ImGui.TableHeader($"Name ({shownMembers}/{rows.Count})");
 
-        for (int i = 0; i < cidGroup.Cids.Count; i++) {
-            var targetCid = cidGroup.Cids[i];
-            var character = _config.Characters.FirstOrDefault(c => c.Cid == targetCid)
-                ?? new Character { Cid = targetCid, Name = $"Unknown ({targetCid})" };
+        ulong? toggleCid = null;
+        int moveFrom = -1, moveTo = -1;
 
-            ImGui.PushID(i);
+        foreach (var (cid, name, position) in rows) {
+            var isMember = position >= 0;
+            ImGui.PushID(cid.ToString());
             ImGui.TableNextRow();
 
-            // col 0: index
+            // col 0: in the group
             ImGui.TableNextColumn();
-            ImGui.Text($"{i + 1:00}");
+            var on = isMember;
+            if (ImGui.Checkbox("##in", ref on))
+                toggleCid = cid;
 
-            // col 1: name + drag-drop
+            // col 1: position in the group
             ImGui.TableNextColumn();
-            ImGui.Selectable($"{character.Name}##cgsel");
-            ImUi.ToolTip("Drag to reorder");
+            if (isMember) ImGui.Text($"{position + 1:00}");
 
-            if (ImGui.BeginDragDropSource()) {
-                unsafe {
-                    ImGui.SetDragDropPayload("DND_CIDGROUP_CHARS", new ReadOnlySpan<byte>(&i, sizeof(int)), ImGuiCond.None);
-                    ImGui.Text($"({i + 1}) {character.Name}");
-                }
-                ImGui.EndDragDropSource();
-            }
+            // col 2: name; with "Members first", members can be dragged to reorder
+            ImGui.TableNextColumn();
+            if (!isMember) {
+                ImUi.TextMuted(name);
+            } else if (!_groupMembersFirst) {
+                ImGui.Text(name);
+            } else {
+                ImGui.Selectable($"{name}##cgsel");
+                ImUi.ToolTip("Drag to reorder");
 
-            using (ImRaii.PushColor(ImGuiCol.DragDropTarget, Style.Components.DragDropTarget)) {
-                if (ImGui.BeginDragDropTarget()) {
-                    var payload = ImGui.AcceptDragDropPayload("DND_CIDGROUP_CHARS");
-                    bool isDropping = false;
-                    unsafe { isDropping = !payload.IsNull; }
-                    if (isDropping && payload.IsDelivery()) {
-                        unsafe {
-                            int from = *(int*)payload.Data;
-                            if (from != i) {
-                                var cid = cidGroup.Cids[from];
-                                cidGroup.Cids.RemoveAt(from);
-                                cidGroup.Cids.Insert(i, cid);
-                                _configSync.Save();
-                            }
-                        }
+                if (ImGui.BeginDragDropSource()) {
+                    unsafe {
+                        var from = position;
+                        ImGui.SetDragDropPayload("DND_CIDGROUP_CHARS", new ReadOnlySpan<byte>(&from, sizeof(int)), ImGuiCond.None);
                     }
-                    ImGui.EndDragDropTarget();
+                    ImGui.Text($"({position + 1}) {name}");
+                    ImGui.EndDragDropSource();
+                }
+
+                using (ImRaii.PushColor(ImGuiCol.DragDropTarget, Style.Components.DragDropTarget)) {
+                    if (ImGui.BeginDragDropTarget()) {
+                        var payload = ImGui.AcceptDragDropPayload("DND_CIDGROUP_CHARS");
+                        bool isDropping;
+                        unsafe { isDropping = !payload.IsNull; }
+                        if (isDropping && payload.IsDelivery()) {
+                            unsafe { moveFrom = *(int*)payload.Data; }
+                            moveTo = position;
+                        }
+                        ImGui.EndDragDropTarget();
+                    }
                 }
             }
-
-            // col 2: delete button
-            ImGui.TableNextColumn();
-            if (ImUi.IconButtonStyled(FontAwesomeIcon.Trash, ImUiTone.Danger, $"##del_{i}", Language.CtrlGuardProceedInstructionTooltip))
-                deleteIndex = i;
 
             ImGui.PopID();
         }
 
         ImGui.EndTable();
 
-        // deferred delete to avoid modifying list mid-loop
-        if (deleteIndex >= 0) {
-            cidGroup.Cids.RemoveAt(deleteIndex);
+        // deferred changes, so the list is not modified mid-loop
+        if (checkAll is { } check) {
+            foreach (var row in rows) {
+                if (check && row.Position < 0) cidGroup.Cids.Add(row.Cid);
+                else if (!check && row.Position >= 0) cidGroup.Cids.Remove(row.Cid);
+            }
+            _configSync.Save();
+        } else if (toggleCid is { } toggled) {
+            if (!cidGroup.Cids.Remove(toggled)) cidGroup.Cids.Add(toggled);
+            _configSync.Save();
+        } else if (moveFrom >= 0 && moveTo >= 0 && moveFrom != moveTo && moveFrom < cidGroup.Cids.Count) {
+            var moved = cidGroup.Cids[moveFrom];
+            cidGroup.Cids.RemoveAt(moveFrom);
+            cidGroup.Cids.Insert(moveTo, moved);
             _configSync.Save();
         }
     }
