@@ -23,13 +23,22 @@ internal partial class MacroEditorWindow : ThemedWindow {
     private readonly ConfigSync _configSync;
     private readonly IpcProvider _ipcProvider;
     private readonly MacroManager _macroManager;
+    private readonly MacroHandler _macroHandler;
     private readonly WindowManager _windows;
     private WindowManager Windows { get; }
     private Macro MacroItem = new();
     private bool _skipAutoSave = false;
-    private int MacroIndex;
+    // the list's macro being edited, by reference (its position changes when the list changes while editing);
+    // null for a new macro. _originalName finds it again after a config sync replaced the list's objects.
+    private Macro? _original;
+    private string _originalName = string.Empty;
     private int SelectedCommandIndex = 0;
     private bool EditingExistingMacro = false;
+    // unsaved changes: the macro as last loaded or saved, compared a few times per second
+    private string _savedSnapshot = string.Empty;
+    private bool _isDirty;
+    private long _dirtyCheckedAtMs;
+    private bool _closeConfirmed;
     // standalone macro (login macro): not in the macro list, saved through this callback; name is fixed
     private Action<Macro>? _standaloneSave;
     private string TagName = string.Empty;
@@ -49,11 +58,14 @@ internal partial class MacroEditorWindow : ThemedWindow {
         MacrosTags = _macroManager.GetAllTags().ToList();
     }
 
-    public MacroEditorWindow(Configuration config, ConfigSync configSync, IpcProvider ipcProvider, MacroManager macroManager, CompletionIndex completionIndex, WindowManager windows) : base($"{Plugin.Name} {Language.MacroEditorTitle}###MacroEditorWindow") {
+    private static readonly string BaseTitle = $"{Plugin.Name} {Language.MacroEditorTitle}";
+
+    public MacroEditorWindow(Configuration config, ConfigSync configSync, IpcProvider ipcProvider, MacroManager macroManager, MacroHandler macroHandler, CompletionIndex completionIndex, WindowManager windows) : base($"{BaseTitle}###MacroEditorWindow") {
         _config = config;
         _configSync = configSync;
         _ipcProvider = ipcProvider;
         _macroManager = macroManager;
+        _macroHandler = macroHandler;
         _windows = windows;
         Windows = windows;
         InputTextMultiline = new ImGuiInputTextMultiline(completionIndex);
@@ -64,20 +76,65 @@ internal partial class MacroEditorWindow : ThemedWindow {
         // Flags = ImGuiWindowFlags.NoResize;
     }
 
+    /// <summary>The list's macro open in the editor (null when closed or for a new macro): the Macros page locks it.</summary>
+    public Macro? EditingMacro => IsOpen ? _original : null;
+
     public override void PreDraw() {
         base.PreDraw();
         RefreshMacrosTags();
+        UpdateDirty();
+        WindowName = $"{BaseTitle}{(_isDirty ? " *" : string.Empty)}###MacroEditorWindow";
+    }
+
+    private void UpdateDirty() {
+        var now = Environment.TickCount64;
+        if (now - _dirtyCheckedAtMs < 300) return; // serializing every frame is wasteful; 300 ms is plenty for a "*"
+        _dirtyCheckedAtMs = now;
+        _isDirty = Snapshot(MacroItem) != _savedSnapshot;
+    }
+
+    private static string Snapshot(Macro macro) => macro.JsonSerialize();
+
+    private void MarkSaved() {
+        _savedSnapshot = Snapshot(MacroItem);
+        _isDirty = false;
     }
 
     public override void OnClose() {
+        if (_closeConfirmed) {
+            Close();
+            return;
+        }
+
         if (!_skipAutoSave && _config.AutoSaveMacro && EditingExistingMacro) {
-            bool isMacroSaved = SaveMacro();
-            if (!isMacroSaved) {
+            if (!SaveMacro()) {
                 IsOpen = true;
                 return;
             }
+            Close();
+            return;
         }
 
+        if (Snapshot(MacroItem) != _savedSnapshot) {
+            // closed by the X, Escape or Cancel with unsaved changes: ask first
+            IsOpen = true;
+            _skipAutoSave = false;
+            _dialog.Show("Unsaved changes", $"\"{MacroItem.Name}\" has changes that are not saved.", ImUiTone.Warning,
+                new ImUi.DialogButton("Save", () => TrySave(ConfirmClose), ImUiTone.Success),
+                new ImUi.DialogButton("Discard", ConfirmClose, ImUiTone.Danger),
+                new ImUi.DialogButton("Keep editing"));
+            return;
+        }
+
+        Close();
+    }
+
+    private void ConfirmClose() {
+        _closeConfirmed = true;
+        IsOpen = false;
+    }
+
+    private void Close() {
         RessetState();
         base.OnClose();
     }
@@ -87,22 +144,41 @@ internal partial class MacroEditorWindow : ThemedWindow {
         EditingExistingMacro = false;
         _standaloneSave = null;
         _skipAutoSave = false;
-        MacroIndex = _macroManager.GetMacrosCount();
+        _closeConfirmed = false;
+        _original = null;
+        _originalName = string.Empty;
         SelectedCommandIndex = 0;
         TagName = string.Empty;
         TagSelected = string.Empty;
         CharSelected = string.Empty;
         GroupSelected = string.Empty;
+        MarkSaved();
     }
 
+    /// <summary>
+    /// True (and the editor comes to the front) when the open macro has unsaved changes: opening another
+    /// one would lose them.
+    /// </summary>
+    private bool BlockedByUnsavedChanges() {
+        if (!IsOpen || Snapshot(MacroItem) == _savedSnapshot) return false;
+        BringToFront();
+        DalamudApi.ShowNotification($"Save or discard the changes to \"{MacroItem.Name}\" first", NotificationType.Warning, 4000);
+        return true;
+    }
+
+    /// <summary>Opens the macro at <paramref name="macroIndex"/>, unless the open one has unsaved changes.</summary>
     public void EditMacro(int macroIndex) {
+        if (BlockedByUnsavedChanges()) return;
         RessetState();
 
-        MacroItem = _macroManager.GetMacroByIndex(macroIndex).Clone();
-        MacroIndex = macroIndex;
+        _original = _macroManager.GetMacroByIndex(macroIndex);
+        _originalName = _original.Name;
+        MacroItem = _original.Clone();
         EditingExistingMacro = true;
+        MarkSaved();
 
-        this.Toggle();
+        IsOpen = true;
+        BringToFront();
     }
 
     /// <summary>Edits a macro that is not part of the macro list (e.g. the login macro). Saving calls <paramref name="onSave"/> with a copy.</summary>
@@ -112,51 +188,93 @@ internal partial class MacroEditorWindow : ThemedWindow {
         MacroItem = macro.Clone();
         _standaloneSave = onSave;
         EditingExistingMacro = true;
+        MarkSaved();
 
         IsOpen = true;
         BringToFront();
     }
 
     public void AddNewMacro() {
+        if (BlockedByUnsavedChanges()) return;
         RessetState();
-        this.Toggle();
+        IsOpen = true;
+        BringToFront();
     }
+
+    /// <summary>
+    /// Saves after checking the macro (<see cref="MacroValidator"/>). With problems, asks first; runs
+    /// <paramref name="onSaved"/> once saved.
+    /// </summary>
+    private void TrySave(Action? onSaved = null) {
+        var problems = MacroValidator.Validate(MacroItem, IsKnownCommand);
+        if (problems.Count == 0) {
+            if (SaveMacro()) onSaved?.Invoke();
+            return;
+        }
+
+        var shown = string.Join("\n", problems.Take(10)) + (problems.Count > 10 ? $"\n... and {problems.Count - 10} more" : string.Empty);
+        _dialog.Show("Check the macro", shown, ImUiTone.Warning,
+            new ImUi.DialogButton("Save anyway", () => { if (SaveMacro()) onSaved?.Invoke(); }, ImUiTone.Warning),
+            new ImUi.DialogButton("Keep editing"));
+    }
+
+    private bool IsKnownCommand(string name) =>
+        _macroHandler.IsMacroCommand(name) || DalamudApi.CommandManager.Commands.ContainsKey($"/{name}");
 
     private bool SaveMacro() {
         if (_standaloneSave != null) {
             MacroItem.SanitizeMacroVariablesText();
             _standaloneSave(MacroItem.Clone());
             DalamudApi.ShowNotification($"{MacroItem.Name} macro saved", NotificationType.Success, 5000);
+            MarkSaved();
             return true;
         }
 
-        var isNewMacro = MacroIndex == _macroManager.GetMacrosCount();
+        // find the macro again: by reference, or by its name if a config sync replaced the list's objects
+        var index = _original == null ? -1 : _macroManager.IndexOf(_original);
+        if (index < 0 && _original != null) {
+            index = _macroManager.ContainsMacroName(_originalName) ? _macroManager.FindMacroIndex(_originalName) : -1;
+        }
 
         try {
-            if (isNewMacro) {
+            if (index < 0) {
                 _macroManager.AddMacro(MacroItem);
-                DalamudApi.ShowNotification($"Macro saved", NotificationType.Success, 5000);
-                return true;
+                DalamudApi.ShowNotification(_original == null ? "Macro saved" : "The macro was deleted meanwhile: saved as a new macro",
+                    _original == null ? NotificationType.Success : NotificationType.Warning, 5000);
             } else {
-                _macroManager.UpdateMacro(MacroIndex, MacroItem);
-                DalamudApi.ShowNotification($"Macro updated", NotificationType.Success, 5000);
-                return true;
+                _macroManager.UpdateMacro(index, MacroItem);
+                DalamudApi.ShowNotification("Macro updated", NotificationType.Success, 5000);
             }
-
         } catch (Exception error) {
             _dialog.Show("Error", error.Message, ImUiTone.Danger);
             return false;
         }
+
+        // the saved object now lives in the list: keep editing a copy of it
+        _original = MacroItem;
+        _originalName = MacroItem.Name;
+        MacroItem = _original.Clone();
+        EditingExistingMacro = true;
+        MarkSaved();
+        return true;
     }
 
     public override void Draw() {
         _dialog.Draw();
+        HandleShortcuts();
 
         ImGui.BeginGroup();
         DrawHeader();
         ImGui.EndGroup();
 
         DrawMainArea();
+    }
+
+    private void HandleShortcuts() {
+        if (_dialog.IsOpen || !ImGui.IsWindowFocused(ImGuiFocusedFlags.RootAndChildWindows)) return;
+        var io = ImGui.GetIO();
+        if (io.KeyCtrl && ImGui.IsKeyPressed(ImGuiKey.S, false))
+            TrySave(); // keeps the editor open
     }
 
     private void DrawMainArea() {
@@ -199,31 +317,35 @@ internal partial class MacroEditorWindow : ThemedWindow {
 
         var hasValidCommand = MacroItem.Commands != null && MacroItem.Commands.IndexExists(SelectedCommandIndex);
 
-        if (ImGui.CollapsingHeader("Character Assignments")) {
+        var command = hasValidCommand ? MacroItem.Commands![SelectedCommandIndex] : null;
+
+        var charsOpen = ImUi.Section("Character Assignments##MacroEditorChars", command?.Cids.Count, defaultOpen: false);
+        ImUi.ToolTip("Assign characters to perform this command's actions");
+        if (charsOpen) {
             if (hasValidCommand)
                 DrawCharacterAssignList(SelectedCommandIndex);
             else
-                ImGui.TextDisabled("Select a command");
+                ImUi.TextMuted("Select a command");
         }
-        ImUi.ToolTip("Assign characters to perform this command's actions");
 
-        if (ImGui.CollapsingHeader("Group Assignments")) {
+        var groupsOpen = ImUi.Section("Group Assignments##MacroEditorGroups", command?.GroupIds.Count, defaultOpen: false);
+        ImUi.ToolTip("Assign a group of characters to execute this command's actions. Group assignment is more flexible, adding or removing a character updates all macros bound to that group");
+        if (groupsOpen) {
             if (hasValidCommand)
                 DrawGroupAssignList(SelectedCommandIndex);
             else
-                ImGui.TextDisabled("Select a command");
+                ImUi.TextMuted("Select a command");
         }
-        ImUi.ToolTip("Assign a group of characters to execute this command's actions. Group assignment is more flexible, adding or removing a character updates all macros bound to that group");
 
-        if (ImGui.CollapsingHeader("Appearance")) {
+        if (ImUi.Section("Appearance##MacroEditorAppearance", defaultOpen: false)) {
             DrawIconColorPicker();
         }
 
-        if (_standaloneSave == null && ImGui.CollapsingHeader("Tags")) {
+        if (_standaloneSave == null && ImUi.Section("Tags##MacroEditorTags", MacroItem.Tags.Count, defaultOpen: false)) {
             DrawTagsSelector();
         }
 
-        if (ImGui.CollapsingHeader("Macro Variables")) {
+        if (ImUi.Section("Macro Variables##MacroEditorVariables", defaultOpen: false)) {
             DrawMacroVariables();
         }
     }
@@ -362,19 +484,17 @@ internal partial class MacroEditorWindow : ThemedWindow {
         using (ImRaii.PushColor(ImGuiCol.Button, Style.Components.ButtonSuccessNormal)
         .Push(ImGuiCol.ButtonHovered, Style.Components.ButtonSuccessHovered)
         .Push(ImGuiCol.ButtonActive, Style.Components.ButtonSuccessActive)) {
-            if (ImUi.IconButton(FontAwesomeIcon.Save, $"##SaveMacroBtn", Language.SaveMacroBtn)) {
-                if (SaveMacro()) {
-                    _skipAutoSave = true; // already saved: OnClose must not save (and notify) again
-                    this.IsOpen = false;
-                }
+            if (ImUi.IconButton(FontAwesomeIcon.Save, $"##SaveMacroBtn", $"{Language.SaveMacroBtn} and close (Ctrl+S saves and keeps editing)")) {
+                TrySave(ConfirmClose); // ConfirmClose: already saved, OnClose must not save (and notify) again
             }
         }
 
         ImGui.SameLine();
         if (ImUi.ButtonStyled("Cancel##CancelSaveBtn", ImUiTone.Danger)) {
-            _skipAutoSave = true;
+            _skipAutoSave = true; // no auto save: OnClose asks when there are unsaved changes
             this.IsOpen = false;
         }
+        ImUi.ToolTip("Close without saving (asks when there are unsaved changes)");
 
         ImGui.SameLine();
         var autoSaveMacro = _config.AutoSaveMacro;
@@ -388,8 +508,7 @@ internal partial class MacroEditorWindow : ThemedWindow {
         ImGui.Spacing();
 
         if (ImUi.IconButton(FontAwesomeIcon.Plus, $"##AddCommandBtn", "Add Command")) {
-            var newCommand = new Command { Cids = new(), Actions = "" };
-            MacroItem.Commands.Add(newCommand);
+            AddCommand();
         }
 
         ImGui.SameLine();
@@ -432,28 +551,49 @@ internal partial class MacroEditorWindow : ThemedWindow {
     private unsafe void DrawCommandList() {
         // https://github.com/ocornut/imgui/blob/master/imgui_demo.cpp
 
-        // new macro dont have any command
-        if (MacroItem.Commands == null || MacroItem.Commands.Count == 0) return;
+        // new macro: nothing to edit yet
+        if (MacroItem.Commands == null || MacroItem.Commands.Count == 0) {
+            ImGui.Spacing();
+            ImUi.TextMuted("This macro has no command yet.");
+            ImUi.TextMuted("A command is a list of actions run by the characters or groups assigned to it.");
+            ImGui.Spacing();
+            if (ImUi.ButtonStyled("Add a command##EmptyAddCommand", ImUiTone.Success))
+                AddCommand();
+            ImUi.TextMuted("Or generate several from a formation with the walking-person button above.");
+            return;
+        }
+
+        // removals and duplicates wait for the end of the loop: changing the list mid-loop skipped the next item
+        int removeIndex = -1, duplicateIndex = -1;
 
         // left pane
-        ImGui.BeginChild("##CommandList", ImGuiHelpers.ScaledVector2(150, 0), true);
+        ImGui.BeginChild("##CommandList", ImGuiHelpers.ScaledVector2(170, 0), true);
         for (var commandIndex = 0; commandIndex < MacroItem.Commands.Count; commandIndex++) {
             if (ImUi.IconButton(FontAwesomeIcon.Trash, $"##RemoveCommand_{commandIndex}", Language.CtrlGuardProceedInstructionTooltip)) {
-                if (ImGui.GetIO().KeyCtrl) {
-                    MacroItem.Commands.RemoveAt(commandIndex);
-                }
+                if (ImGui.GetIO().KeyCtrl)
+                    removeIndex = commandIndex;
             }
 
             ImGui.SameLine();
 
             bool isSelected = SelectedCommandIndex == commandIndex;
 
-            string label = $"Command {commandIndex + 1}";
+            string label = CommandLabel(commandIndex);
             using (ThemeManager.PushSelectionColors(isSelected)) {
-                if (ImGui.Selectable(label, isSelected)) {
+                if (ImGui.Selectable($"{label}##Command_{commandIndex}", isSelected)) {
                     SelectedCommandIndex = commandIndex;
                 }
-                ImUi.ToolTip($"Drag to reorder");
+                ImUi.ToolTip($"{CommandTooltip(commandIndex)}\n\nDrag to reorder, right click for more");
+            }
+
+            // same bordered look as the other context menus (Macros page)
+            using (ImRaii.PushColor(ImGuiCol.Border, Style.Components.TooltipBorderColor))
+            using (ImRaii.PushStyle(ImGuiStyleVar.PopupBorderSize, 1)) {
+                if (ImGui.BeginPopupContextItem($"##CommandContext_{commandIndex}")) {
+                    if (ImGui.MenuItem("Duplicate")) duplicateIndex = commandIndex;
+                    if (ImGui.MenuItem("Run on this client")) RunCommandHere(commandIndex);
+                    ImGui.EndPopup();
+                }
             }
 
             if (ImGui.BeginDragDropSource()) {
@@ -485,10 +625,64 @@ internal partial class MacroEditorWindow : ThemedWindow {
         }
         ImGui.EndChild();
 
+        if (duplicateIndex >= 0) {
+            MacroItem.Commands.Insert(duplicateIndex + 1, MacroItem.Commands[duplicateIndex].Clone());
+            SelectedCommandIndex = duplicateIndex + 1;
+        }
+        if (removeIndex >= 0) {
+            MacroItem.Commands.RemoveAt(removeIndex);
+            // keep the same command selected, or the one now at its place
+            if (SelectedCommandIndex > removeIndex || SelectedCommandIndex >= MacroItem.Commands.Count)
+                SelectedCommandIndex = Math.Max(0, SelectedCommandIndex - 1);
+        }
+
         // prevent render if all commands removed
         if (!MacroItem.Commands.IndexExists(SelectedCommandIndex)) return;
         ImGui.SameLine();
         DrawCommandEditor(SelectedCommandIndex);
+    }
+
+    private void AddCommand() {
+        MacroItem.Commands.Add(new Command { Cids = new(), Actions = "" });
+        SelectedCommandIndex = MacroItem.Commands.Count - 1;
+    }
+
+    /// <summary>"1 · Name", "2 · Group", "3 · Name +2" or "4 · (nobody)": who runs the command.</summary>
+    private string CommandLabel(int commandIndex) {
+        var command = MacroItem.Commands[commandIndex];
+        var names = command.Cids
+            .Select(cid => _config.Characters.FirstOrDefault(c => c.Cid == cid)?.Name ?? "?")
+            .Concat(command.GroupIds)
+            .ToList();
+        var who = names.Count switch {
+            0 => "(nobody)",
+            1 => names[0],
+            _ => $"{names[0]} +{names.Count - 1}",
+        };
+        return $"{commandIndex + 1} · {who}";
+    }
+
+    private string CommandTooltip(int commandIndex) {
+        var command = MacroItem.Commands[commandIndex];
+        var lines = Command.PreprocessLines(command.Actions ?? string.Empty);
+        var actions = lines.Count == 0
+            ? "(no actions)"
+            : string.Join("\n", lines.Take(5)) + (lines.Count > 5 ? $"\n... {lines.Count - 5} more" : string.Empty);
+        return $"Characters: {command.Cids.Count}, groups: {command.GroupIds.Count}\n{actions}";
+    }
+
+    /// <summary>Runs one command of the macro being edited on this client only, as this character, with the macro's variables.</summary>
+    private void RunCommandHere(int commandIndex) {
+        var command = MacroItem.Commands[commandIndex].Clone();
+        command.Cids = [DalamudApi.PlayerState.ContentId];
+        command.GroupIds = [];
+        var test = new Macro {
+            Name = $"{MacroItem.Name} · command {commandIndex + 1} (test)",
+            Variables = MacroItem.Variables,
+            Commands = [command],
+        };
+        if (!_macroHandler.ExecuteMacro(test))
+            DalamudApi.ShowNotification("This command has no actions to run", NotificationType.Warning, 4000);
     }
 
     private void DrawCharacterAssignList(int commandIndex) {
@@ -656,6 +850,10 @@ internal partial class MacroEditorWindow : ThemedWindow {
                         string commandPosition = $"{offset.X.ToString(CultureInfo.InvariantCulture)} {offset.Y.ToString(CultureInfo.InvariantCulture)} {offset.Z.ToString(CultureInfo.InvariantCulture)}";
                         ImGui.SetClipboardText(commandPosition);
                     }
+
+                    ImGui.SameLine();
+                    if (ImUi.IconButton(FontAwesomeIcon.Play, $"##RunCommandHereBtn", "Run this command on this client (test). Stop it in the Macro Queue window"))
+                        RunCommandHere(commandIndex);
 
                     ImGui.SameLine();
                     ImGuiHelpers.ScaledDummy(20, 0);

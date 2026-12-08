@@ -195,6 +195,8 @@ internal class Configuration : IPluginConfiguration, IDetachedPageStore, IEditab
     public bool IncludeCidOnExport { get; set; } = false;
     public bool IncludeCidOnImport { get; set; } = true;
     public bool BackupBeforeImport { get; set; } = true;
+    /// <summary>Macro backups kept in the config folder; older ones are deleted after each backup. 0 keeps all.</summary>
+    public int MacroBackupKeep { get; set; } = 20;
 
     public Dictionary<string, List<string>> EnabledCommandAliases { get; set; } = new();
     // commandKey → { defaultAlias → customAlias }

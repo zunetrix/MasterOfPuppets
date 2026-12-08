@@ -31,7 +31,7 @@ internal class MacroCommandsWidget : Widget {
     }
 
     private void DrawStopButton() {
-        if (ImUi.IconButton(FontAwesomeIcon.Stop, "##TryStop", "Stop this client's macro queue (/mop stopmacro)"))
+        if (ImUi.IconButton(FontAwesomeIcon.Stop, "##TryStop", "Stop this client's macro, loop and broadcast queues (/mop stopmacro)"))
             _macroHandler.StopMacroQueueExecution();
     }
 

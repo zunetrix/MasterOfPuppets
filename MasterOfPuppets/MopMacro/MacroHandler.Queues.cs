@@ -170,6 +170,15 @@ internal partial class MacroHandler {
 
     public MacroQueueSnapshot GetQueueSnapshot(MacroQueueKind kind) => StateOf(kind).Snapshot();
 
+    // handled inside the action loop (ExecuteActions), not through _commands
+    private static readonly HashSet<string> FlowCommands = new(StringComparer.OrdinalIgnoreCase) {
+        "mopif", "mopelseif", "mopelif", "mopelse", "mopendif", "mopfi",
+        "moploop", "moploopstart", "moploopend", "mopphasewait",
+    };
+
+    /// <summary>Whether the macro handler runs <c>/name</c> itself (without the slash), instead of sending it to chat.</summary>
+    public bool IsMacroCommand(string name) => _commands.ContainsKey(name) || FlowCommands.Contains(name);
+
     public bool IsQueuePaused(MacroQueueKind kind) => StateOf(kind).IsPaused;
     public void PauseQueue(MacroQueueKind kind) => StateOf(kind).Pause();
     public void ResumeQueue(MacroQueueKind kind) => StateOf(kind).Resume();
