@@ -11,6 +11,23 @@ namespace MasterOfPuppets;
 
 public static class GameTargetManager {
 
+    /// <summary>
+    /// The targeted player's content id and "Name@HomeWorld" (the format of the character list), or null when the
+    /// target is not a player or its content id is not loaded. Call on the framework thread.
+    /// </summary>
+    public static unsafe (ulong Cid, string FullName)? GetTargetPlayerInfo() {
+        if (DalamudApi.TargetManager.Target is not Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter player)
+            return null;
+
+        // Dalamud's IPlayerCharacter has no content id; the client struct does
+        var cid = ((FFXIVClientStructs.FFXIV.Client.Game.Character.Character*)player.Address)->ContentId;
+        if (cid == 0) return null;
+
+        var world = player.HomeWorld.ValueNullable?.Name.ToString() ?? string.Empty;
+        var name = player.Name.TextValue;
+        return (cid, world.Length > 0 ? $"{name}@{world}" : name);
+    }
+
     internal static void TargetNearestObjectInternal(Func<IGameObject, bool> match) {
         DalamudApi.Framework.RunOnFrameworkThread(() => {
             var player = DalamudApi.ObjectTable.LocalPlayer;

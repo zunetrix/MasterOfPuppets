@@ -36,11 +36,12 @@ internal partial class CharactersWidget {
         if (ImUi.IconButton(FontAwesomeIcon.Undo, "##ResetCopiedCidsBtn", "Reset Copied"))
             ResetCopiedCids();
 
-        // row 2: add party member combo + help marker
+        // row 2: add party member combo + add target button + help marker
         ImGui.Text("Add From Party:");
+        float targetBtnWidth = ImUi.GetIconButtonWidth(FontAwesomeIcon.Crosshairs) + ImGui.GetStyle().ItemSpacing.X;
         using (ImRaii.Disabled(availablePartyMembers.Count == 0)) {
             float helpBtnWidth = ImGui.GetFrameHeight() + ImGui.GetStyle().ItemSpacing.X;
-            ImGui.SetNextItemWidth(-helpBtnWidth);
+            ImGui.SetNextItemWidth(-helpBtnWidth - targetBtnWidth);
             var partyNames = availablePartyMembers.Select(pm => pm.Name).ToList();
             if (ImUi.SearchCombo("##PartyMemberSelectList", partyNames, ref _addCharSelected, "Select a party member...")) {
                 var found = availablePartyMembers.FirstOrDefault(pm => pm.Name == _addCharSelected);
@@ -52,13 +53,9 @@ internal partial class CharactersWidget {
             }
         }
 
-        // ImGui.SameLine();
-        // if (ImUi.IconButton(FontAwesomeIcon.Crosshairs, $"##AddFromTargetBtn", "Add From Target")) {
-        //     if (GameTargetManager.GetTargetPlayerInfo() is { } target) {
-        //         _config.AddCharacter(new Character { Cid = target.Cid, Name = target.FullName });
-        //         _configSync.Save();
-        //     }
-        // }
+        ImGui.SameLine();
+        if (ImUi.IconButton(FontAwesomeIcon.Crosshairs, "##AddFromTargetBtn", "Add the targeted player"))
+            AddTargetedCharacter();
 
         ImGui.SameLine();
         ImUi.HelpMarker(
@@ -69,6 +66,21 @@ internal partial class CharactersWidget {
         ImGui.Spacing();
         ImGui.Separator();
         ImGuiHelpers.ScaledDummy(0, 5);
+    }
+
+    private void AddTargetedCharacter() {
+        if (GameTargetManager.GetTargetPlayerInfo() is not { } target) {
+            DalamudApi.ShowNotification("Target a player first", NotificationType.Warning, 4000);
+            return;
+        }
+        if (_config.Characters.Any(c => c.Cid == target.Cid)) {
+            DalamudApi.ShowNotification($"{target.FullName} is already in the list", NotificationType.Info, 4000);
+            return;
+        }
+
+        _config.AddCharacter(new Character { Cid = target.Cid, Name = target.FullName });
+        _configSync.Save();
+        DalamudApi.ShowNotification($"{target.FullName} added", NotificationType.Success, 4000);
     }
 
     private List<Character> GetAvailablePartyMembers() {
@@ -108,6 +120,8 @@ internal partial class CharactersWidget {
         ImGui.TableSetupColumn("Overlay", ImGuiTableColumnFlags.WidthFixed, CheckColWidth("Overlay"));
         ImGui.TableSetupColumn("Actions", ImGuiTableColumnFlags.WidthFixed, actionsColWidth);
         ImGui.TableHeadersRow();
+
+        DrawToggleAllRow(filteredIndices.Select(i => allCharacters[i]).ToList());
 
         for (int fi = 0; fi < filteredIndices.Count; fi++) {
             int i = filteredIndices[fi];
@@ -157,10 +171,7 @@ internal partial class CharactersWidget {
             if (ImGui.Checkbox($"##Login_{allCharacters[i].Cid}", ref loginEnabled)) {
                 allCharacters[i].AutoLoginEnabled = loginEnabled;
                 _configSync.Save();
-                if (loginEnabled && !DalamudApi.ClientState.IsLoggedIn)
-                    _autoLoginManager.Start();
-                else if (!AutoLoginPlanner.HasEnabledCandidates(_config.Characters))
-                    _autoLoginManager.Stop();
+                OnAutoLoginChanged(loginEnabled);
             }
             ImUi.ToolTip("Use this character for title-screen auto-login.");
 
@@ -227,6 +238,55 @@ internal partial class CharactersWidget {
         ImGui.EndTable();
         ImGui.Spacing();
         ImGui.Spacing();
+    }
+
+    private void OnAutoLoginChanged(bool enabled) {
+        if (enabled && !DalamudApi.ClientState.IsLoggedIn)
+            _autoLoginManager.Start();
+        else if (!AutoLoginPlanner.HasEnabledCandidates(_config.Characters))
+            _autoLoginManager.Stop();
+    }
+
+    /// <summary>
+    /// First row of the table: one checkbox per toggle column that turns the whole column on or off, for the rows
+    /// the search shows. It is checked when every shown row is on.
+    /// </summary>
+    private void DrawToggleAllRow(List<Character> shown) {
+        ImGui.TableNextRow();
+        ImGui.TableSetBgColor(ImGuiTableBgTarget.RowBg0, ImGui.GetColorU32(ImGuiCol.TableHeaderBg, 0.5f));
+
+        ImGui.TableNextColumn();
+        ImGui.TableNextColumn();
+        ImGui.AlignTextToFramePadding();
+        ImUi.TextMuted(string.IsNullOrEmpty(_charSearchFilter) ? "All" : "All shown");
+
+        if (DrawColumnToggle("Login", "auto-login", shown, c => c.AutoLoginEnabled, (c, v) => c.AutoLoginEnabled = v, out var login))
+            OnAutoLoginChanged(login);
+        DrawColumnToggle("KB", "keyboard broadcast", shown, c => c.KeyboardBroadcastEnabled, (c, v) => c.KeyboardBroadcastEnabled = v, out _);
+        DrawColumnToggle("Party", "auto-accept party invites", shown, c => c.AutoAcceptPartyInvite, (c, v) => c.AutoAcceptPartyInvite = v, out _);
+        DrawColumnToggle("TP", "auto-accept teleport", shown, c => c.AutoAcceptTeleport, (c, v) => c.AutoAcceptTeleport = v, out _);
+        DrawColumnToggle("Overlay", "travel overlays", shown, c => c.ShowTeleportOverlay, (c, v) => c.ShowTeleportOverlay = v, out _);
+
+        ImGui.TableNextColumn();
+    }
+
+    private bool DrawColumnToggle(string id, string what, List<Character> shown,
+        Func<Character, bool> get, Action<Character, bool> set, out bool value) {
+        ImGui.TableNextColumn();
+        var on = shown.Count(get);
+        value = shown.Count > 0 && on == shown.Count;
+
+        CenterCheckboxInCell();
+        bool changed;
+        using (ImRaii.Disabled(shown.Count == 0))
+            changed = ImGui.Checkbox($"##All_{id}", ref value);
+        ImUi.ToolTip($"{on}/{shown.Count} on. {(value ? "Turn off" : "Turn on")} {what} for every {(string.IsNullOrEmpty(_charSearchFilter) ? "" : "shown ")}character");
+
+        if (!changed) return false;
+        foreach (var character in shown)
+            set(character, value);
+        _configSync.Save();
+        return true;
     }
 
     private static void CenterCheckboxInCell() {
