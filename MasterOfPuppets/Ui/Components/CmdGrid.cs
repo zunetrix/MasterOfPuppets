@@ -7,8 +7,6 @@ using Dalamud.Interface;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
-using MasterOfPuppets.Resources;
-
 namespace MasterOfPuppets;
 
 /// <summary>Titled grid of command buttons (Commands / Teleport pages).</summary>

@@ -6,8 +6,6 @@ using Dalamud.Interface.ImGuiNotification;
 
 using FFXIVClientStructs.FFXIV.Client.UI.Misc;
 
-using MasterOfPuppets.Ipc;
-
 namespace MasterOfPuppets.Debug;
 
 internal sealed class GeneralDebugWidget : Widget {

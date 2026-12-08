@@ -1,0 +1,128 @@
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.Json;
+
+using ZuneCommon.Bars;
+
+using Xunit;
+
+namespace MasterOfPuppetsTests;
+
+public class BarsModuleTests {
+    private sealed class Store : IBarStore {
+        public IList<BarConfig> Bars { get; } = new List<BarConfig>();
+        public void Save() { }
+    }
+
+    private sealed class RecordingRunner : IBarCommandRunner {
+        public List<string> Runs { get; } = [];
+        public void Run(string text, BarItem source) => Runs.Add(text);
+    }
+
+    private sealed class CountingEvaluator : IBarConditionEvaluator {
+        public int Calls;
+        public bool Result = true;
+        public bool Evaluate(string condition) { Calls++; return Result; }
+    }
+
+    // Run never touches textures, so the service is built without one
+    private static (BarsService Service, RecordingRunner Runner) CreateService(IBarConditionEvaluator? evaluator = null) {
+        var runner = new RecordingRunner();
+        return (new BarsService(new Store(), null!, runner, evaluator), runner);
+    }
+
+    [Fact]
+    public void Lines_Skip_Blank_Lines_And_Comments() {
+        var lines = BarCommandText.Lines("/echo a\r\n\n   \n// comment\n  // indented comment\n    /echo b");
+        Assert.Equal(["/echo a", "    /echo b"], lines);
+    }
+
+    [Fact]
+    public void Mode_All_Runs_Every_Line_At_Once() {
+        var (service, runner) = CreateService();
+        var item = new BarItem { Command = "/echo a\n// skip\n/echo b" };
+        service.Run(new BarConfig(), item);
+        Assert.Equal(["/echo a\n/echo b"], runner.Runs);
+    }
+
+    [Fact]
+    public void Mode_Cycle_Runs_One_Line_Per_Click_And_Wraps() {
+        var (service, runner) = CreateService();
+        var item = new BarItem { Mode = BarCommandMode.Cycle, Command = "/echo 1\n/echo 2\n/echo 3" };
+        for (var i = 0; i < 4; i++)
+            service.Run(new BarConfig(), item);
+        Assert.Equal(["/echo 1", "/echo 2", "/echo 3", "/echo 1"], runner.Runs);
+    }
+
+    [Fact]
+    public void Mode_Random_Runs_One_Of_The_Lines() {
+        var (service, runner) = CreateService();
+        var item = new BarItem { Mode = BarCommandMode.Random, Command = "/echo a\n/echo b" };
+        for (var i = 0; i < 20; i++)
+            service.Run(new BarConfig(), item);
+        Assert.All(runner.Runs, run => Assert.Contains(run, new[] { "/echo a", "/echo b" }));
+    }
+
+    [Fact]
+    public void Empty_Command_Does_Not_Run() {
+        var (service, runner) = CreateService();
+        service.Run(new BarConfig(), new BarItem { Command = "// only a comment\n" });
+        Assert.Empty(runner.Runs);
+    }
+
+    [Fact]
+    public void Without_Evaluator_Everything_Is_Shown_Except_Disabled_Bars() {
+        var (service, _) = CreateService();
+        Assert.True(service.IsShown(new BarConfig { Condition = "anything" }));
+        Assert.True(service.IsShown(new BarItem { Condition = "anything" }));
+        Assert.False(service.IsShown(new BarConfig { Enabled = false }));
+    }
+
+    [Fact]
+    public void Condition_Cache_Reuses_Results_And_Skips_Empty_Conditions() {
+        var evaluator = new CountingEvaluator();
+        var cache = new ConditionCache(evaluator) { MaxAge = System.TimeSpan.FromMinutes(1) };
+
+        Assert.True(cache.Evaluate(""));
+        Assert.Equal(0, evaluator.Calls);
+
+        cache.Evaluate("incombat");
+        cache.Evaluate("incombat");
+        Assert.Equal(1, evaluator.Calls);
+
+        evaluator.Result = false;
+        cache.Clear();
+        Assert.False(cache.Evaluate("incombat"));
+        Assert.Equal(2, evaluator.Calls);
+    }
+
+    [Fact]
+    public void Model_Round_Trips_Through_System_Text_Json() {
+        var bar = new BarConfig {
+            Name = "Test",
+            Condition = "cid == 1001",
+            Placement = new BarPlacement { Position = new BarPoint(12.5f, 40) },
+            Layout = new BarLayout { Columns = 3, Spacing = new BarPoint(2, 6) },
+            Items = [
+                new BarItem { Label = "A", Mode = BarCommandMode.Cycle, Icon = new BarIcon { IconId = 60042, Zoom = 1.5f, Offset = new BarPoint(0.1f, 0) } },
+                new BarItem { Kind = BarItemKind.Submenu, Submenu = new BarSubmenu { StayOpen = true, Items = [new BarItem { Label = "B" }] } },
+            ],
+        };
+
+        var json = JsonSerializer.Serialize(bar);
+        var copy = JsonSerializer.Deserialize<BarConfig>(json)!;
+
+        Assert.Contains("\"mode\":\"Cycle\"", json);
+        Assert.Equal(bar.Id, copy.Id);
+        Assert.Equal("cid == 1001", copy.Condition);
+        Assert.Equal(new BarPoint(12.5f, 40), copy.Placement.Position);
+        Assert.Equal(new BarPoint(2, 6), copy.Layout.Spacing);
+        Assert.Equal(3, copy.Layout.Columns);
+        Assert.Equal(BarCommandMode.Cycle, copy.Items[0].Mode);
+        Assert.Equal(1.5f, copy.Items[0].Icon!.Zoom);
+        Assert.Equal(new BarPoint(0.1f, 0), copy.Items[0].Icon!.Offset);
+        Assert.Equal(BarItemKind.Submenu, copy.Items[1].Kind);
+        Assert.True(copy.Items[1].Submenu!.StayOpen);
+        Assert.Equal("B", copy.Items[1].Submenu!.Items.Single().Label);
+    }
+}

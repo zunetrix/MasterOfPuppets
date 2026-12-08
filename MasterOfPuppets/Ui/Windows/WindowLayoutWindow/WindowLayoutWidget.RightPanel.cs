@@ -6,8 +6,6 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Utility.Raii;
 
-using MasterOfPuppets.Resources;
-
 namespace MasterOfPuppets;
 
 internal partial class WindowLayoutWidget {

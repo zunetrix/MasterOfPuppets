@@ -10,9 +10,9 @@ using FFXIVClientStructs.FFXIV.Client.Game;
 
 using Lumina.Excel.Sheets;
 
-using ObjectKind = Dalamud.Game.ClientState.Objects.Enums.ObjectKind;
-
 using MasterOfPuppets.Movement;
+
+using ObjectKind = Dalamud.Game.ClientState.Objects.Enums.ObjectKind;
 
 namespace MasterOfPuppets;
 

@@ -29,6 +29,7 @@ internal class DebugWindow : ThemedWindow {
         _widgetManager.Add("UiElement", "Ui Element", FontAwesomeIcon.Shapes, () => ActivatorUtilities.CreateInstance<UiElementDebugWidget>(services));
         _widgetManager.Add("UiAnimation", "Ui Animation", FontAwesomeIcon.Film, () => ActivatorUtilities.CreateInstance<UiAnimationDebugWidget>(services));
         _widgetManager.Add("GameUi", "Game Ui Debug", FontAwesomeIcon.Gamepad, () => ActivatorUtilities.CreateInstance<GameUiDebugWidget>(services));
+        _widgetManager.Add("Bars", "Bars", FontAwesomeIcon.GripHorizontal, () => ActivatorUtilities.CreateInstance<BarsDebugWidget>(services));
         _widgetManager.Add("DragAndDrop", "Drag And Drop", FontAwesomeIcon.HandPaper, () => ActivatorUtilities.CreateInstance<DragAndDropDebugWidget>(services));
         _widgetManager.Add("ConflictingPlugin", "Conflicting Plugin", FontAwesomeIcon.ExclamationTriangle, () => ActivatorUtilities.CreateInstance<ConflictingPluginDebugWidget>(services));
         _widgetManager.Add("FontAwesome", "Font Awesome", FontAwesomeIcon.Font, () => ActivatorUtilities.CreateInstance<FontAwesomeDebugWidget>(services));

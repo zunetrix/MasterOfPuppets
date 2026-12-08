@@ -1,6 +1,7 @@
 ﻿using System;
 
 using Dalamud.Bindings.ImGui;
+
 using MasterOfPuppets.Ipc;
 
 namespace MasterOfPuppets;
