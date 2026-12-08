@@ -42,11 +42,10 @@ internal partial class MacroEditorWindow : ThemedWindow {
     // standalone macro (login macro): not in the macro list, saved through this callback; name is fixed
     private Action<Macro>? _standaloneSave;
     private string TagName = string.Empty;
-    private string TagSelected = string.Empty;
-    private string CharSelected = string.Empty;
-    private string GroupSelected = string.Empty;
-    private uint _inputLines = 15;
-    private float _rightPanelWidth = 320f;
+    // tags created while editing: stay in the tag combo when unchecked, until the editor closes
+    private readonly List<string> _createdTags = new();
+    // assignments as a checklist instead of combos; every macro opens in the combos
+    private bool _assignChecklist;
 
 
     private List<string> MacrosTags = new();
@@ -70,7 +69,7 @@ internal partial class MacroEditorWindow : ThemedWindow {
         Windows = windows;
         InputTextMultiline = new ImGuiInputTextMultiline(completionIndex);
 
-        Size = ImGuiHelpers.ScaledVector2(650, 730);
+        Size = ImGuiHelpers.ScaledVector2(980, 720);
         SizeCondition = ImGuiCond.FirstUseEver;
         // SizeCondition = ImGuiCond.Always;
         // Flags = ImGuiWindowFlags.NoResize;
@@ -149,9 +148,8 @@ internal partial class MacroEditorWindow : ThemedWindow {
         _originalName = string.Empty;
         SelectedCommandIndex = 0;
         TagName = string.Empty;
-        TagSelected = string.Empty;
-        CharSelected = string.Empty;
-        GroupSelected = string.Empty;
+        _createdTags.Clear();
+        _assignChecklist = false;
         MarkSaved();
     }
 
@@ -263,11 +261,15 @@ internal partial class MacroEditorWindow : ThemedWindow {
         _dialog.Draw();
         HandleShortcuts();
 
-        ImGui.BeginGroup();
         DrawHeader();
-        ImGui.EndGroup();
-
         DrawMainArea();
+
+        // opened from the sidebar or the empty state (child windows): the popup must open in this ID scope
+        if (_openGenerator) {
+            ImGui.OpenPopup("Generate Commands##MacroCommandGenerator");
+            _openGenerator = false;
+        }
+        DrawMacroCommandGeneratorModal();
     }
 
     private void HandleShortcuts() {
@@ -277,71 +279,114 @@ internal partial class MacroEditorWindow : ThemedWindow {
             TrySave(); // keeps the editor open
     }
 
+    // Layout: [commands sidebar] | [selected command] | [macro sidebar]. Both sidebars resize with a
+    // splitter and collapse to a narrow strip; widths and collapsed state are this client's (NoSync).
+    private const float MinCommandsWidth = 140f, MinDetailsWidth = 220f, MinCenterWidth = 260f;
+
+    private static float Scale => ImGuiHelpers.GlobalScale;
+
+    private static float CollapsedStripWidth => ImGui.GetFrameHeight() * 1.4f + ImGui.GetStyle().WindowPadding.X * 2;
+
     private void DrawMainArea() {
-        var contentAvail = ImGui.GetContentRegionAvail();
-        var splitterWidth = 6f * ImGuiHelpers.GlobalScale;
+        var avail = ImGui.GetContentRegionAvail();
         var spacing = ImGui.GetStyle().ItemSpacing.X;
-        var minRightPx = 250f * ImGuiHelpers.GlobalScale;
-        var maxRightPx = MathF.Max(minRightPx, contentAvail.X - 200f * ImGuiHelpers.GlobalScale);
-        _rightPanelWidth = MathF.Max(minRightPx, MathF.Min(_rightPanelWidth, maxRightPx));
-        var leftPanelWidth = contentAvail.X - _rightPanelWidth - splitterWidth - spacing * 2f;
+        var splitterWidth = 6f * Scale;
 
-        using (ImRaii.Child("##MacroEditorMain", new Vector2(0, 0), false)) {
+        var leftCollapsed = _config.MacroEditorCommandsCollapsed;
+        var rightCollapsed = _config.MacroEditorDetailsCollapsed;
+        var leftWidth = leftCollapsed ? CollapsedStripWidth : _config.MacroEditorCommandsWidth * Scale;
+        var rightWidth = rightCollapsed ? CollapsedStripWidth : _config.MacroEditorDetailsWidth * Scale;
 
-            using (ImRaii.Child("##MacroEditorLeftPanel", new Vector2(leftPanelWidth, 0), false)) {
-                DrawCommandList();
-            }
+        // keep room for the center on a narrow window: shrink the sidebars, not below their minimum
+        var fixedParts = (leftCollapsed ? 0 : splitterWidth + spacing) + (rightCollapsed ? 0 : splitterWidth + spacing) + spacing * 2;
+        var overflow = leftWidth + rightWidth + MinCenterWidth * Scale + fixedParts - avail.X;
+        if (overflow > 0 && !rightCollapsed) {
+            var cut = MathF.Max(0, MathF.Min(overflow, rightWidth - MinDetailsWidth * Scale));
+            rightWidth -= cut;
+            overflow -= cut;
+        }
+        if (overflow > 0 && !leftCollapsed)
+            leftWidth -= MathF.Max(0, MathF.Min(overflow, leftWidth - MinCommandsWidth * Scale));
 
+        using (ImRaii.Child("##MacroEditorCommands", new Vector2(leftWidth, 0), true)) {
+            if (leftCollapsed) DrawCommandsStrip();
+            else DrawCommandsSidebar();
+        }
+
+        ImGui.SameLine();
+        if (!leftCollapsed) {
+            if (Splitter("##CommandsSplitter", splitterWidth, ImGui.GetIO().MouseDelta.X, out var delta))
+                _config.MacroEditorCommandsWidth = MathF.Max(MinCommandsWidth, leftWidth / Scale + delta / Scale);
             ImGui.SameLine();
-            using (ImRaii.PushStyle(ImGuiStyleVar.FramePadding, new Vector2(0, 0))) {
-                ImGui.InvisibleButton("##MacroEditorSplitter", new Vector2(splitterWidth, -1));
-                if (ImGui.IsItemHovered())
-                    ImGui.SetMouseCursor(ImGuiMouseCursor.ResizeEw);
+        }
 
-                if (ImGui.IsItemActive() && ImGui.IsMouseDragging(ImGuiMouseButton.Left)) {
-                    _rightPanelWidth -= ImGui.GetIO().MouseDelta.X;
-                    _rightPanelWidth = MathF.Max(minRightPx, MathF.Min(_rightPanelWidth, maxRightPx));
-                }
-            }
+        var centerWidth = ImGui.GetContentRegionAvail().X - rightWidth - (rightCollapsed ? 0 : splitterWidth + spacing) - spacing;
+        using (ImRaii.Child("##MacroEditorCommand", new Vector2(MathF.Max(1, centerWidth), 0), false)) {
+            DrawSelectedCommand();
+        }
 
+        ImGui.SameLine();
+        if (!rightCollapsed) {
+            if (Splitter("##DetailsSplitter", splitterWidth, -ImGui.GetIO().MouseDelta.X, out var delta))
+                _config.MacroEditorDetailsWidth = MathF.Max(MinDetailsWidth, rightWidth / Scale + delta / Scale);
             ImGui.SameLine();
-            using (ImRaii.Child("##MacroEditorRightPanel", new Vector2(_rightPanelWidth, 0), true)) {
-                DrawDetailsPanel();
-            }
+        }
+
+        using (ImRaii.Child("##MacroEditorMacro", new Vector2(rightWidth, 0), true)) {
+            if (rightCollapsed) DrawDetailsStrip();
+            else DrawDetailsSidebar();
         }
     }
 
-    private void DrawDetailsPanel() {
-        ImGui.Text("Details");
+    /// <summary>Vertical drag handle. True while dragged (<paramref name="delta"/> = width change); saves the layout on release.</summary>
+    private bool Splitter(string id, float width, float dragDelta, out float delta) {
+        delta = 0;
+        using (ImRaii.PushStyle(ImGuiStyleVar.FramePadding, Vector2.Zero))
+            ImGui.InvisibleButton(id, new Vector2(width, -1));
+        if (ImGui.IsItemHovered() || ImGui.IsItemActive())
+            ImGui.SetMouseCursor(ImGuiMouseCursor.ResizeEw);
+        if (ImGui.IsItemDeactivated())
+            _configSync.Save(); // once per drag, not every frame
+        if (!ImGui.IsItemActive() || !ImGui.IsMouseDragging(ImGuiMouseButton.Left)) return false;
+        delta = dragDelta;
+        return delta != 0;
+    }
+
+    private void SetCommandsCollapsed(bool collapsed) {
+        _config.MacroEditorCommandsCollapsed = collapsed;
+        _configSync.Save();
+    }
+
+    private void SetDetailsCollapsed(bool collapsed) {
+        _config.MacroEditorDetailsCollapsed = collapsed;
+        _configSync.Save();
+    }
+
+    /// <summary>Muted upper-case title with a button aligned to the right of the panel.</summary>
+    private static bool PanelHeader(string title, FontAwesomeIcon icon, string id, string tooltip) {
+        ImGui.AlignTextToFramePadding();
+        ImUi.TextMuted(title);
+        ImGui.SameLine(MathF.Max(ImGui.GetCursorPosX(), ImGui.GetContentRegionMax().X - ImUi.GetIconButtonWidth(icon)));
+        return ImUi.IconButton(icon, id, tooltip);
+    }
+
+    #region Macro sidebar (right)
+
+    private void DrawDetailsStrip() {
+        if (ImUi.IconButton(FontAwesomeIcon.ChevronLeft, "##ExpandDetails", "Show the macro panel (appearance, tags, variables)"))
+            SetDetailsCollapsed(false);
+    }
+
+    private void DrawDetailsSidebar() {
+        if (PanelHeader("MACRO", FontAwesomeIcon.ChevronRight, "##CollapseDetails", "Hide this panel"))
+            SetDetailsCollapsed(true);
         ImGui.Separator();
 
-        var hasValidCommand = MacroItem.Commands != null && MacroItem.Commands.IndexExists(SelectedCommandIndex);
-
-        var command = hasValidCommand ? MacroItem.Commands![SelectedCommandIndex] : null;
-
-        var charsOpen = ImUi.Section("Character Assignments##MacroEditorChars", command?.Cids.Count, defaultOpen: false);
-        ImUi.ToolTip("Assign characters to perform this command's actions");
-        if (charsOpen) {
-            if (hasValidCommand)
-                DrawCharacterAssignList(SelectedCommandIndex);
-            else
-                ImUi.TextMuted("Select a command");
-        }
-
-        var groupsOpen = ImUi.Section("Group Assignments##MacroEditorGroups", command?.GroupIds.Count, defaultOpen: false);
-        ImUi.ToolTip("Assign a group of characters to execute this command's actions. Group assignment is more flexible, adding or removing a character updates all macros bound to that group");
-        if (groupsOpen) {
-            if (hasValidCommand)
-                DrawGroupAssignList(SelectedCommandIndex);
-            else
-                ImUi.TextMuted("Select a command");
-        }
-
-        if (ImUi.Section("Appearance##MacroEditorAppearance", defaultOpen: false)) {
+        if (ImUi.Section("Appearance##MacroEditorAppearance", defaultOpen: true)) {
             DrawIconColorPicker();
         }
 
-        if (_standaloneSave == null && ImUi.Section("Tags##MacroEditorTags", MacroItem.Tags.Count, defaultOpen: false)) {
+        if (_standaloneSave == null && ImUi.Section("Tags##MacroEditorTags", MacroItem.Tags.Count, defaultOpen: true)) {
             DrawTagsSelector();
         }
 
@@ -349,6 +394,8 @@ internal partial class MacroEditorWindow : ThemedWindow {
             DrawMacroVariables();
         }
     }
+
+    #endregion
 
     private void DrawMacroVariables() {
         ImGui.Text(Language.MacroVariablesLabel);
@@ -408,85 +455,47 @@ internal partial class MacroEditorWindow : ThemedWindow {
         ImGui.Spacing();
     }
 
+    /// <summary>
+    /// Create a tag with the name field (Enter or the button; it is checked right away), and check or uncheck any
+    /// tag with the multi-select combo: the tags of every macro, the ones created here and the macro's own.
+    /// </summary>
     private void DrawTagsSelector() {
-        ImGui.BeginGroup();
-        {
-            ImGui.Text("Tag Name");
-            ImGui.InputText("##TagNameInput", ref TagName);
-
-            ImGui.SameLine();
-            if (ImGui.Button("Add Tag##AddTagBtn")) {
-                if (!string.IsNullOrWhiteSpace(TagName)) {
-                    MacroItem.Tags.AddUnique(TagName.Trim());
-                    TagName = string.Empty;
-                    RefreshMacrosTags();
-                }
-            }
-
-            ImGui.Spacing();
-            ImGui.Spacing();
-
-            using (ImRaii.PushColor(ImGuiCol.Border, Style.Components.TooltipBorderColor)) {
-                using (ImRaii.PushStyle(ImGuiStyleVar.PopupBorderSize, 1)) {
-                    ImGui.SetNextItemWidth(-1);
-                    var availableTags = MacrosTags.Except(MacroItem.Tags).ToList();
-                    if (ImUi.SearchCombo("##MacroTagsSelectList", availableTags, ref TagSelected)) {
-                        MacroItem.Tags.AddUnique(TagSelected);
-                        TagSelected = string.Empty;
-                        RefreshMacrosTags();
-                    }
-                }
+        ImGui.SetNextItemWidth(-ImGui.CalcTextSize("Add").X - ImGui.GetStyle().FramePadding.X * 2 - ImGui.GetStyle().ItemSpacing.X);
+        var enter = ImGui.InputTextWithHint("##TagNameInput", "New tag", ref TagName, 64, ImGuiInputTextFlags.EnterReturnsTrue);
+        ImGui.SameLine();
+        using (ImRaii.Disabled(string.IsNullOrWhiteSpace(TagName))) {
+            if ((ImGui.Button("Add##AddTagBtn") || enter) && !string.IsNullOrWhiteSpace(TagName)) {
+                var tag = TagName.Trim();
+                MacroItem.Tags.AddUnique(tag);
+                if (!MacrosTags.Contains(tag)) _createdTags.AddUnique(tag);
+                TagName = string.Empty;
+                if (enter) ImGui.SetKeyboardFocusHere(-1);
             }
         }
-        ImGui.EndGroup();
+        ImUi.ToolTip("Create a tag and add it to this macro");
 
-        ImGuiHelpers.ScaledDummy(0, 10);
-
-        {
-            float deleteColWidth = ImGui.GetFrameHeight();
-            int deleteTagIndex = -1;
-
-            if (ImGui.BeginTable("##MacroTagsTable", 2,
-                ImGuiTableFlags.RowBg | ImGuiTableFlags.ScrollY | ImGuiTableFlags.NoSavedSettings,
-                new Vector2(-1, 150))) {
-                ImGui.TableSetupScrollFreeze(0, 1);
-                ImGui.TableSetupColumn("Tag", ImGuiTableColumnFlags.WidthStretch);
-                ImGui.TableSetupColumn("", ImGuiTableColumnFlags.WidthFixed, deleteColWidth);
-                ImGui.TableHeadersRow();
-
-                for (var i = 0; i < MacroItem.Tags.Count; i++) {
-                    ImGui.TableNextRow();
-                    ImGui.TableNextColumn();
-                    ImGui.Text(MacroItem.Tags[i]);
-                    ImGui.TableNextColumn();
-                    if (ImUi.IconButtonStyled(FontAwesomeIcon.Trash, ImUiTone.Danger, $"##DeleteTag_{i}", Language.CtrlGuardProceedInstructionTooltip) && ImGui.GetIO().KeyCtrl)
-                        deleteTagIndex = i;
-                }
-
-                ImGui.EndTable();
-            }
-
-            if (deleteTagIndex >= 0) {
-                MacroItem.Tags.RemoveAt(deleteTagIndex);
-                RefreshMacrosTags();
-            }
+        var tags = MacrosTags.Concat(_createdTags).Concat(MacroItem.Tags).Distinct().ToList();
+        var options = tags.Select(tag => new ImUi.MultiComboOption(tag, MacroItem.Tags.Contains(tag))).ToList();
+        ImGui.SetNextItemWidth(-1);
+        foreach (var index in ImUi.MultiSearchCombo("##MacroTagsSelectList", options,
+                     tags.Count == 0 ? "No tag yet" : "No tag", searchHint: "Search tags...", showAll: false)) {
+            if (options[index].Checked) MacroItem.Tags.Remove(tags[index]);
+            else MacroItem.Tags.AddUnique(tags[index]);
         }
-        ImGui.Spacing();
         ImGui.Spacing();
     }
 
     private void DrawHeader() {
+        ImGui.AlignTextToFramePadding();
         ImGui.Text(Language.MacroNameLabel);
+        ImGui.SameLine();
+        ImGui.SetNextItemWidth(260 * Scale);
         using (ImRaii.Disabled(_standaloneSave != null))
             ImGui.InputText("##MacroNameInput", ref MacroItem.Name);
 
         ImGui.SameLine();
-        using (ImRaii.PushColor(ImGuiCol.Button, Style.Components.ButtonSuccessNormal)
-        .Push(ImGuiCol.ButtonHovered, Style.Components.ButtonSuccessHovered)
-        .Push(ImGuiCol.ButtonActive, Style.Components.ButtonSuccessActive)) {
-            if (ImUi.IconButton(FontAwesomeIcon.Save, $"##SaveMacroBtn", $"{Language.SaveMacroBtn} and close (Ctrl+S saves and keeps editing)")) {
-                TrySave(ConfirmClose); // ConfirmClose: already saved, OnClose must not save (and notify) again
-            }
+        if (ImUi.IconButtonStyled(FontAwesomeIcon.Save, ImUiTone.Success, "##SaveMacroBtn", $"{Language.SaveMacroBtn} and close (Ctrl+S saves and keeps editing)")) {
+            TrySave(ConfirmClose); // ConfirmClose: already saved, OnClose must not save (and notify) again
         }
 
         ImGui.SameLine();
@@ -503,71 +512,67 @@ internal partial class MacroEditorWindow : ThemedWindow {
             _configSync.Save();
         }
 
-        ImGui.Spacing();
-        ImGui.Separator();
-        ImGui.Spacing();
-
-        if (ImUi.IconButton(FontAwesomeIcon.Plus, $"##AddCommandBtn", "Add Command")) {
-            AddCommand();
-        }
-
+        // right: help and characters pages
+        var spacing = ImGui.GetStyle().ItemSpacing.X;
+        var rightWidth = ImUi.GetIconButtonWidth(FontAwesomeIcon.Question) + ImUi.GetIconButtonWidth(FontAwesomeIcon.Users) + spacing;
         ImGui.SameLine();
-        if (ImUi.IconButton(FontAwesomeIcon.PersonWalkingArrowRight, $"##GenerateCommandsBtn", "Generate Commands")) {
-            ImGui.OpenPopup("Generate Commands##MacroCommandGenerator");
-        }
-        DrawMacroCommandGeneratorModal();
-
-        ImGui.SameLine();
-        ImGui.Text("Commands");
-        ImUi.HelpMarker("""
-        Start by adding characters to the list, then add commands and assign them to the characters or groups.
-        After that, set the actions they should perform
-        """);
-
-        // align right
-        float spacing = ImGui.GetStyle().ItemSpacing.X;
-        float buttonWidth = ImGui.GetFrameHeight();
-        int buttonCount = 2;
-        float marginRight = 15f * ImGuiHelpers.GlobalScale;
-        float totalButtonsWidth = (buttonWidth * buttonCount) + (spacing * (buttonCount - 1)) + marginRight;
-
-        ImGui.SameLine(ImGui.GetWindowContentRegionMax().X - totalButtonsWidth);
-        if (ImUi.IconButton(FontAwesomeIcon.Question, $"##ShowHelpWindowBtn", Language.ShowMacroHelpBtn)) {
+        ImGui.SetCursorPosX(MathF.Max(ImGui.GetCursorPosX(), ImGui.GetCursorPosX() + ImGui.GetContentRegionAvail().X - rightWidth));
+        if (ImUi.IconButton(FontAwesomeIcon.Question, "##ShowHelpWindowBtn", Language.ShowMacroHelpBtn)) {
             _windows.OpenPage(Pages.Help);
         }
-
         ImGui.SameLine();
-        if (ImUi.IconButton(FontAwesomeIcon.Users, $"##ShowCharactersBtn", Language.ShowCharactersBtn)) {
+        if (ImUi.IconButton(FontAwesomeIcon.Users, "##ShowCharactersBtn", Language.ShowCharactersBtn)) {
             _windows.OpenPage(Pages.Characters);
         }
 
         ImGui.Spacing();
-        ImGui.Spacing();
-        ImGui.Separator();
-        ImGui.Spacing();
-        ImGui.Spacing();
     }
 
-    private unsafe void DrawCommandList() {
-        // https://github.com/ocornut/imgui/blob/master/imgui_demo.cpp
+    #region Commands sidebar (left)
+
+    // the generator modal lives in the window's ID scope (Draw); the sidebar is a child window, so it only asks
+    private bool _openGenerator;
+
+    private void DrawCommandsStrip() {
+        if (ImUi.IconButton(FontAwesomeIcon.ChevronRight, "##ExpandCommands", "Show the command list"))
+            SetCommandsCollapsed(false);
+
+        // command numbers only, to switch command while collapsed
+        for (var i = 0; i < MacroItem.Commands.Count; i++) {
+            using (ThemeManager.PushSelectionColors(i == SelectedCommandIndex)) {
+                if (ImGui.Selectable($"{i + 1}##StripCommand_{i}", i == SelectedCommandIndex))
+                    SelectedCommandIndex = i;
+            }
+            ImUi.ToolTip(CommandLabel(i));
+        }
+    }
+
+    private unsafe void DrawCommandsSidebar() {
+        if (PanelHeader("COMMANDS", FontAwesomeIcon.ChevronLeft, "##CollapseCommands", "Hide this panel"))
+            SetCommandsCollapsed(true);
+
+        if (ImUi.IconButtonStyled(FontAwesomeIcon.Plus, ImUiTone.Success, "##AddCommandBtn", "Add Command"))
+            AddCommand();
+        ImGui.SameLine();
+        if (ImUi.IconButton(FontAwesomeIcon.PersonWalkingArrowRight, "##GenerateCommandsBtn", "Generate Commands"))
+            _openGenerator = true;
+        ImGui.SameLine();
+        ImUi.HelpMarker("""
+        Start by adding characters to the list, then add commands and assign them to the characters or groups.
+        After that, set the actions they should perform.
+        Drag to reorder, right click a command for more.
+        """);
+        ImGui.Separator();
 
         // new macro: nothing to edit yet
         if (MacroItem.Commands == null || MacroItem.Commands.Count == 0) {
-            ImGui.Spacing();
-            ImUi.TextMuted("This macro has no command yet.");
-            ImUi.TextMuted("A command is a list of actions run by the characters or groups assigned to it.");
-            ImGui.Spacing();
-            if (ImUi.ButtonStyled("Add a command##EmptyAddCommand", ImUiTone.Success))
-                AddCommand();
-            ImUi.TextMuted("Or generate several from a formation with the walking-person button above.");
+            ImUi.TextMuted("No command yet.");
             return;
         }
 
         // removals and duplicates wait for the end of the loop: changing the list mid-loop skipped the next item
         int removeIndex = -1, duplicateIndex = -1;
 
-        // left pane
-        ImGui.BeginChild("##CommandList", ImGuiHelpers.ScaledVector2(170, 0), true);
         for (var commandIndex = 0; commandIndex < MacroItem.Commands.Count; commandIndex++) {
             if (ImUi.IconButton(FontAwesomeIcon.Trash, $"##RemoveCommand_{commandIndex}", Language.CtrlGuardProceedInstructionTooltip)) {
                 if (ImGui.GetIO().KeyCtrl)
@@ -599,31 +604,23 @@ internal partial class MacroEditorWindow : ThemedWindow {
             if (ImGui.BeginDragDropSource()) {
                 ImGui.SetDragDropPayload("DND_COMMAND_LIST", new ReadOnlySpan<byte>(&commandIndex, sizeof(int)), ImGuiCond.None);
                 ImGui.Button(label);
-                // DalamudApi.PluginLog.Warning($"Drag start [{commandIndex}]: {commandIndex}");
                 ImGui.EndDragDropSource();
             }
 
             using (ImRaii.PushColor(ImGuiCol.DragDropTarget, Style.Components.DragDropTarget)) {
                 if (ImGui.BeginDragDropTarget()) {
                     ImGuiPayloadPtr dragDropPayload = ImGui.AcceptDragDropPayload("DND_COMMAND_LIST");
-                    bool isDropping = false;
-                    isDropping = !dragDropPayload.IsNull;
-
-                    if (isDropping && dragDropPayload.IsDelivery()) {
+                    if (!dragDropPayload.IsNull && dragDropPayload.IsDelivery()) {
                         int originalIndex = *(int*)dragDropPayload.Data;
-
-                        int offset = commandIndex - originalIndex;
-                        if (offset != 0 && originalIndex + offset >= 0) {
-                            int targetIndex = originalIndex + offset;
-                            // DalamudApi.PluginLog.Warning($"Drag end [{commandIndex}]: [{originalIndex}, {targetIndex}] {offset}");
-                            MacroItem.Commands.MoveItemToIndex(originalIndex, targetIndex);
+                        if (originalIndex != commandIndex) {
+                            MacroItem.Commands.MoveItemToIndex(originalIndex, commandIndex);
+                            SelectedCommandIndex = commandIndex;
                         }
                     }
                     ImGui.EndDragDropTarget();
                 }
             }
         }
-        ImGui.EndChild();
 
         if (duplicateIndex >= 0) {
             MacroItem.Commands.Insert(duplicateIndex + 1, MacroItem.Commands[duplicateIndex].Clone());
@@ -635,12 +632,9 @@ internal partial class MacroEditorWindow : ThemedWindow {
             if (SelectedCommandIndex > removeIndex || SelectedCommandIndex >= MacroItem.Commands.Count)
                 SelectedCommandIndex = Math.Max(0, SelectedCommandIndex - 1);
         }
-
-        // prevent render if all commands removed
-        if (!MacroItem.Commands.IndexExists(SelectedCommandIndex)) return;
-        ImGui.SameLine();
-        DrawCommandEditor(SelectedCommandIndex);
     }
+
+    #endregion
 
     private void AddCommand() {
         MacroItem.Commands.Add(new Command { Cids = new(), Actions = "" });
@@ -685,205 +679,286 @@ internal partial class MacroEditorWindow : ThemedWindow {
             DalamudApi.ShowNotification("This command has no actions to run", NotificationType.Warning, 4000);
     }
 
-    private void DrawCharacterAssignList(int commandIndex) {
-        var usedCids = MacroItem.Commands
-            .SelectMany(c => c.Cids)
-            .ToHashSet();
+    #region Selected command (center)
 
-        var availableCharacters = _config.Characters
-            .Where(c => !usedCids.Contains(c.Cid))
-            .ToList();
-        var charNames = availableCharacters.Select(c => c.Name).ToList();
-
-        float removeAllBtnWidth = ImGui.CalcTextSize(Language.RemoveAllBtn).X + ImGui.GetStyle().FramePadding.X * 2;
-
-        using (ImRaii.Disabled(charNames.Count == 0)) {
-            ImGui.SetNextItemWidth(-removeAllBtnWidth - ImGui.GetStyle().ItemSpacing.X);
-            if (ImUi.SearchCombo($"##CharSearch_{commandIndex}", charNames, ref CharSelected, "Add character...")) {
-                var found = availableCharacters.FirstOrDefault(c => c.Name == CharSelected);
-                if (found != null) {
-                    MacroItem.Commands[commandIndex].Cids.AddUnique(found.Cid);
-                    CharSelected = string.Empty;
-                }
-            }
+    private void DrawSelectedCommand() {
+        if (MacroItem.Commands == null || MacroItem.Commands.Count == 0) {
+            ImGui.Spacing();
+            ImUi.TextMuted("This macro has no command yet.");
+            ImUi.TextMuted("A command is a list of actions run by the characters or groups assigned to it.");
+            ImGui.Spacing();
+            if (ImUi.ButtonStyled("Add a command##EmptyAddCommand", ImUiTone.Success))
+                AddCommand();
+            ImGui.SameLine();
+            if (ImGui.Button("Generate commands...##EmptyGenerate"))
+                _openGenerator = true;
+            return;
         }
 
-        ImGui.SameLine();
-        using (ImRaii.PushColor(ImGuiCol.Button, Style.Components.ButtonDangerNormal)
-            .Push(ImGuiCol.ButtonHovered, Style.Components.ButtonDangerHovered)
-            .Push(ImGuiCol.ButtonActive, Style.Components.ButtonDangerActive)) {
-            if (ImGui.Button($"{Language.RemoveAllBtn}##RemoveAllChars_{commandIndex}") && ImGui.GetIO().KeyCtrl)
-                MacroItem.Commands[commandIndex].Cids = new();
-        }
-        ImUi.ToolTip(Language.CtrlGuardProceedInstructionTooltip);
+        if (!MacroItem.Commands.IndexExists(SelectedCommandIndex))
+            SelectedCommandIndex = MacroItem.Commands.Count - 1;
+        var commandIndex = SelectedCommandIndex;
 
+        ImUi.DrawColoredBanner($"COMMAND {CommandLabel(commandIndex)}", ThemeManager.Resolve(ImGuiCol.Header, Style.Components.ButtonBlueHovered));
+        ImGui.Spacing();
+
+        DrawAssignments(commandIndex);
+
+        ImGui.Spacing();
         ImGui.Separator();
+        ImGui.Spacing();
 
-        float deleteColWidth = ImGui.GetFrameHeight();
-        int deleteIndex = -1;
+        DrawCommandEditor(commandIndex);
+    }
 
-        if (ImGui.BeginTable($"##CidsTable_cmd_{commandIndex}", 2,
-            ImGuiTableFlags.RowBg | ImGuiTableFlags.ScrollY | ImGuiTableFlags.NoSavedSettings,
-            new Vector2(-1, 120))) {
-            ImGui.TableSetupScrollFreeze(0, 0);
-            ImGui.TableSetupColumn("Name", ImGuiTableColumnFlags.WidthStretch);
-            ImGui.TableSetupColumn("", ImGuiTableColumnFlags.WidthFixed, deleteColWidth);
+    private const ImUiTone CharacterTone = ImUiTone.Info;  // blue
+    private const ImUiTone GroupTone = ImUiTone.Success;   // green: Primary follows the theme header color and looked washed out
+    private string _assignFilter = string.Empty;
 
-            for (var i = 0; i < MacroItem.Commands[commandIndex].Cids.Count; i++) {
-                var targetCid = MacroItem.Commands[commandIndex].Cids[i];
-                var character = _config.Characters.FirstOrDefault(c => c.Cid == targetCid)
-                    ?? new Character { Cid = targetCid, Name = $"Unknown ({targetCid})" };
+    /// <summary>
+    /// Who runs the command, in a collapsible section. Two views: two multi-select combos (compact) or a
+    /// checklist of every character and group (everything visible at once). Collapsed, a one-line summary stays visible.
+    /// </summary>
+    private void DrawAssignments(int commandIndex) {
+        var command = MacroItem.Commands[commandIndex];
+        var open = ImUi.Section("Assignments##MacroEditorAssignments", command.Cids.Count + command.GroupIds.Count);
+        if (!open) {
+            ImUi.TextMuted(AssignmentSummary(command));
+            return;
+        }
 
-                ImGui.TableNextRow();
+        // view switch, right-aligned
+        var checklist = _assignChecklist;
+        var icon = checklist ? FontAwesomeIcon.CaretSquareDown : FontAwesomeIcon.ListUl;
+        ImGui.AlignTextToFramePadding();
+        ImUi.TextMuted($"{command.Cids.Count} character(s), {command.GroupIds.Count} group(s)");
+        ImGui.SameLine(MathF.Max(ImGui.GetCursorPosX(), ImGui.GetContentRegionMax().X - ImUi.GetIconButtonWidth(icon)));
+        if (ImUi.IconButton(icon, "##AssignView", checklist ? "Show as combos" : "Show as a checklist of every character and group")) {
+            _assignChecklist = !checklist;
+        }
+
+        if (checklist)
+            DrawAssignChecklist(commandIndex);
+        else
+            DrawAssignCombos(commandIndex);
+    }
+
+    /// <summary>"Ana, Bia +3 · Healers": who runs the command, on one line.</summary>
+    private string AssignmentSummary(Command command) {
+        static string Few(List<string> names) => names.Count switch {
+            0 => string.Empty,
+            <= 3 => string.Join(", ", names),
+            _ => $"{string.Join(", ", names.Take(3))} +{names.Count - 3}",
+        };
+        var chars = Few(command.Cids.Select(cid => _config.Characters.FirstOrDefault(c => c.Cid == cid)?.Name ?? "?").ToList());
+        var groups = Few(command.GroupIds);
+        var parts = new[] { chars, groups }.Where(p => p.Length > 0).ToList();
+        return parts.Count == 0 ? "Nobody runs this command yet" : string.Join("  ·  ", parts);
+    }
+
+    /// <summary>
+    /// Characters a character runs, by command number, for the commands other than <paramref name="commandIndex"/>
+    /// (a character runs one command of a macro).
+    /// </summary>
+    private Dictionary<ulong, int> CharactersUsedElsewhere(int commandIndex) {
+        var usedBy = new Dictionary<ulong, int>();
+        for (var c = 0; c < MacroItem.Commands.Count; c++) {
+            if (c == commandIndex) continue;
+            foreach (var cid in MacroItem.Commands[c].Cids)
+                usedBy.TryAdd(cid, c + 1);
+        }
+        return usedBy;
+    }
+
+    #region Combos view
+
+    private void DrawAssignCombos(int commandIndex) {
+        var command = MacroItem.Commands[commandIndex];
+        var usedBy = CharactersUsedElsewhere(commandIndex);
+        var labelWidth = MathF.Max(ImGui.CalcTextSize("CHARACTERS").X, ImGui.CalcTextSize("GROUPS").X) + ImGui.GetStyle().ItemSpacing.X * 2;
+
+        // characters: every character, then assigned CIDs no longer in the list (checked, so they can be removed)
+        var characterCids = new List<ulong>();
+        var characterOptions = new List<ImUi.MultiComboOption>();
+        foreach (var character in _config.Characters) {
+            var on = command.Cids.Contains(character.Cid);
+            var reason = !on && usedBy.TryGetValue(character.Cid, out var n) ? $"Runs command {n} of this macro" : null;
+            characterCids.Add(character.Cid);
+            characterOptions.Add(new ImUi.MultiComboOption(character.Name, on, reason));
+        }
+        foreach (var cid in command.Cids.Where(cid => _config.Characters.All(c => c.Cid != cid))) {
+            characterCids.Add(cid);
+            characterOptions.Add(new ImUi.MultiComboOption($"Unknown ({cid})", true,
+                Tooltip: "Not in the character list anymore. Uncheck to remove it"));
+        }
+
+        DrawAssignComboLabel("CHARACTERS", "Characters that run this command's actions", CharacterTone, labelWidth);
+        ImGui.SetNextItemWidth(-1);
+        var toggled = ImUi.MultiSearchCombo($"##AssignChars_{commandIndex}", characterOptions,
+            _config.Characters.Count == 0 ? "No character yet" : "Nobody", searchHint: "Search characters...");
+        foreach (var index in toggled) {
+            var cid = characterCids[index];
+            if (characterOptions[index].Checked) command.Cids.Remove(cid);
+            else command.Cids.AddUnique(cid);
+        }
+
+        // groups: every group, then assigned names that no longer exist
+        var groupNames = new List<string>();
+        var groupOptions = new List<ImUi.MultiComboOption>();
+        foreach (var group in _config.CidsGroups) {
+            groupNames.Add(group.Name);
+            groupOptions.Add(new ImUi.MultiComboOption(group.Name, command.GroupIds.Contains(group.Name),
+                Tooltip: $"{group.Cids.Count} character(s)"));
+        }
+        foreach (var name in command.GroupIds.Where(name => _config.CidsGroups.All(g => g.Name != name))) {
+            groupNames.Add(name);
+            groupOptions.Add(new ImUi.MultiComboOption($"Unknown ({name})", true,
+                Tooltip: "This group does not exist anymore. Uncheck to remove it"));
+        }
+
+        DrawAssignComboLabel("GROUPS",
+            "Groups of characters that run this command's actions. Adding or removing a character in a group updates every macro using it",
+            GroupTone, labelWidth);
+        ImGui.SetNextItemWidth(-1);
+        toggled = ImUi.MultiSearchCombo($"##AssignGroups_{commandIndex}", groupOptions,
+            _config.CidsGroups.Count == 0 ? "No group yet (create groups on the Characters page)" : "None", searchHint: "Search groups...");
+        foreach (var index in toggled) {
+            var name = groupNames[index];
+            if (groupOptions[index].Checked) command.GroupIds.Remove(name);
+            else command.GroupIds.AddUnique(name);
+        }
+    }
+
+    private static void DrawAssignComboLabel(string text, string tooltip, ImUiTone tone, float width) {
+        ImGui.AlignTextToFramePadding();
+        using (ImRaii.PushColor(ImGuiCol.Text, ImUi.ToneColor(tone)))
+            ImGui.Text(text);
+        ImUi.ToolTip(tooltip);
+        ImGui.SameLine(width);
+    }
+
+    #endregion
+
+    #region Checklist view
+
+    /// <summary>
+    /// Every character and group as a checkbox, in columns, with a filter. A character used by another command
+    /// is shown disabled with that command's number (a character runs one command of a macro).
+    /// </summary>
+    private void DrawAssignChecklist(int commandIndex) {
+        var command = MacroItem.Commands[commandIndex];
+        var usedBy = CharactersUsedElsewhere(commandIndex);
+
+        ImGui.SetNextItemWidth(MathF.Min(240 * Scale, ImGui.GetContentRegionAvail().X));
+        ImGui.InputTextWithHint("##AssignFilter", "Filter characters and groups", ref _assignFilter, 64);
+        var filter = _assignFilter.Trim();
+        bool Shown(string name) => filter.Length == 0 || name.Contains(filter, StringComparison.OrdinalIgnoreCase);
+
+        var characters = _config.Characters.Where(c => Shown(c.Name)).ToList();
+        // assigned CIDs that are no longer in the character list stay visible, so they can be removed
+        var unknown = command.Cids.Where(cid => _config.Characters.All(c => c.Cid != cid)).ToList();
+        var groups = _config.CidsGroups.Where(g => Shown(g.Name)).ToList();
+        var unknownGroups = command.GroupIds.Where(name => _config.CidsGroups.All(g => g.Name != name)).ToList();
+
+        var columns = Math.Max(1, (int)(ImGui.GetContentRegionAvail().X / (170 * Scale)));
+        var rows = (characters.Count + unknown.Count + columns - 1) / columns + (groups.Count + unknownGroups.Count + columns - 1) / columns + 2;
+        var rowHeight = ImGui.GetFrameHeightWithSpacing();
+        var height = Math.Min(rows, 8) * rowHeight + ImGui.GetStyle().WindowPadding.Y * 2;
+
+        using var box = ImRaii.Child("##AssignChecklist", new Vector2(-1, height), true);
+        if (!box) return;
+
+        ImUi.SectionLabel($"Characters {command.Cids.Count}", CharacterTone);
+        if (characters.Count + unknown.Count == 0) {
+            ImUi.TextMuted(filter.Length > 0 ? "No match" : "No character yet");
+        } else if (ImGui.BeginTable("##AssignChars", columns, ImGuiTableFlags.SizingStretchSame | ImGuiTableFlags.NoSavedSettings)) {
+            foreach (var character in characters) {
                 ImGui.TableNextColumn();
-                ImGui.Text(character.Name);
-
-                ImGui.TableNextColumn();
-                if (ImUi.IconButtonStyled(
-                    FontAwesomeIcon.Trash,
-                    ImUiTone.Danger,
-                    $"##DeleteChar_{commandIndex}_{i}",
-                    Language.CtrlGuardProceedInstructionTooltip) && ImGui.GetIO().KeyCtrl)
-                    deleteIndex = i;
+                var on = command.Cids.Contains(character.Cid);
+                var otherCommand = !on && usedBy.TryGetValue(character.Cid, out var n) ? n : 0;
+                using (ImRaii.Disabled(otherCommand > 0)) {
+                    if (ImGui.Checkbox($"{character.Name}##AssignChar_{character.Cid}", ref on)) {
+                        if (on) command.Cids.AddUnique(character.Cid);
+                        else command.Cids.Remove(character.Cid);
+                    }
+                }
+                if (otherCommand > 0)
+                    ImUi.ToolTip($"Runs command {otherCommand} of this macro");
             }
-
+            foreach (var cid in unknown) {
+                ImGui.TableNextColumn();
+                var on = true;
+                if (ImGui.Checkbox($"Unknown ({cid})##AssignChar_{cid}", ref on) && !on)
+                    command.Cids.Remove(cid);
+                ImUi.ToolTip("Not in the character list anymore. Uncheck to remove it");
+            }
             ImGui.EndTable();
         }
 
-        if (deleteIndex >= 0)
-            MacroItem.Commands[commandIndex].Cids.RemoveAt(deleteIndex);
-
         ImGui.Spacing();
-    }
-
-    private void DrawGroupAssignList(int commandIndex) {
-        var assignedGroupIds = MacroItem.Commands[commandIndex].GroupIds;
-        var allGroups = _config.CidsGroups;
-
-        var availableGroups = allGroups
-            .Where(g => !assignedGroupIds.Contains(g.Name))
-            .ToList();
-        var groupNames = availableGroups.Select(g => g.Name).ToList();
-
-        float removeAllBtnWidth = ImGui.CalcTextSize(Language.RemoveAllBtn).X + ImGui.GetStyle().FramePadding.X * 2;
-
-        using (ImRaii.Disabled(groupNames.Count == 0)) {
-            ImGui.SetNextItemWidth(-removeAllBtnWidth - ImGui.GetStyle().ItemSpacing.X);
-            if (ImUi.SearchCombo($"##GroupSearch_{commandIndex}", groupNames, ref GroupSelected, "Add group...")) {
-                if (!string.IsNullOrEmpty(GroupSelected)) {
-                    assignedGroupIds.AddUnique(GroupSelected);
-                    GroupSelected = string.Empty;
+        ImUi.SectionLabel($"Groups {command.GroupIds.Count}", GroupTone);
+        if (groups.Count + unknownGroups.Count == 0) {
+            ImUi.TextMuted(filter.Length > 0 ? "No match" : "No group yet (create groups on the Characters page)");
+        } else if (ImGui.BeginTable("##AssignGroups", columns, ImGuiTableFlags.SizingStretchSame | ImGuiTableFlags.NoSavedSettings)) {
+            foreach (var group in groups) {
+                ImGui.TableNextColumn();
+                var on = command.GroupIds.Contains(group.Name);
+                if (ImGui.Checkbox($"{group.Name}##AssignGroup_{group.Name}", ref on)) {
+                    if (on) command.GroupIds.AddUnique(group.Name);
+                    else command.GroupIds.Remove(group.Name);
                 }
+                ImUi.ToolTip($"{group.Cids.Count} character(s)");
             }
-        }
-
-        ImGui.SameLine();
-        using (ImRaii.PushColor(ImGuiCol.Button, Style.Components.ButtonDangerNormal)
-            .Push(ImGuiCol.ButtonHovered, Style.Components.ButtonDangerHovered)
-            .Push(ImGuiCol.ButtonActive, Style.Components.ButtonDangerActive)) {
-            if (ImGui.Button($"{Language.RemoveAllBtn}##RemoveAllGroups_{commandIndex}") && ImGui.GetIO().KeyCtrl)
-                MacroItem.Commands[commandIndex].GroupIds = new();
-        }
-        ImUi.ToolTip(Language.CtrlGuardProceedInstructionTooltip);
-
-        ImGui.Separator();
-
-        float deleteColWidth = ImGui.GetFrameHeight();
-        int deleteIndex = -1;
-
-        if (ImGui.BeginTable($"##GroupsTable_cmd_{commandIndex}", 2,
-            ImGuiTableFlags.RowBg | ImGuiTableFlags.ScrollY | ImGuiTableFlags.NoSavedSettings,
-            new Vector2(-1, 120))) {
-            ImGui.TableSetupScrollFreeze(0, 0);
-            ImGui.TableSetupColumn("Name", ImGuiTableColumnFlags.WidthStretch);
-            ImGui.TableSetupColumn("", ImGuiTableColumnFlags.WidthFixed, deleteColWidth);
-
-            for (var i = 0; i < assignedGroupIds.Count; i++) {
-                var groupName = assignedGroupIds[i];
-                var displayName = allGroups.FirstOrDefault(g => g.Name == groupName)?.Name ?? $"Unknown ({groupName})";
-
-                ImGui.TableNextRow();
+            foreach (var name in unknownGroups) {
                 ImGui.TableNextColumn();
-                ImGui.Text(displayName);
-
-                ImGui.TableNextColumn();
-                if (ImUi.IconButtonStyled(FontAwesomeIcon.Trash, ImUiTone.Danger, $"##DeleteGroup_{commandIndex}_{i}", Language.CtrlGuardProceedInstructionTooltip) && ImGui.GetIO().KeyCtrl)
-                    deleteIndex = i;
+                var on = true;
+                if (ImGui.Checkbox($"Unknown ({name})##AssignGroup_{name}", ref on) && !on)
+                    command.GroupIds.Remove(name);
+                ImUi.ToolTip("This group does not exist anymore. Uncheck to remove it");
             }
-
             ImGui.EndTable();
         }
-
-        if (deleteIndex >= 0)
-            assignedGroupIds.RemoveAt(deleteIndex);
-
-        ImGui.Spacing();
     }
+
+    #endregion
 
     private void DrawCommandEditor(int commandIndex) {
-        using (ImRaii.Group()) {
-            using (ImRaii.Child("##CommandEditor", new Vector2(0, -ImGui.GetFrameHeightWithSpacing()))) {
-                ImUi.DrawColoredBanner($"COMMAND {SelectedCommandIndex + 1}", ThemeManager.Resolve(ImGuiCol.Header, Style.Components.ButtonBlueHovered));
-                ImGui.Spacing();
+        ImGui.AlignTextToFramePadding();
+        ImGui.Text(Language.ActionsTitle);
+        ImUi.HelpMarker("""
+            Press TAB to autocomplete
+            Use # for line comment (macro ignore line)
+            """);
 
-                ImGui.Spacing();
-                ImGui.Spacing();
-                ImGui.Spacing();
-
-                using (ImRaii.Group()) {
-                    ImGui.Text(Language.ActionsTitle);
-                    ImUi.HelpMarker("""
-                    Press TAB to autocomplete
-                    Use # for line comment (macro ignore line)
-                """);
-
-                    ImGui.SameLine();
-                    ImGuiHelpers.ScaledDummy(20, 0);
-
-                    ImGui.SameLine();
-                    if (ImUi.IconButton(FontAwesomeIcon.Crosshairs, $"##CopyTargetNameBtn", "Copy Target Name")) {
-                        ImGui.SetClipboardText($"\"{GameTargetManager.GetTargetName()}\"");
-                    }
-                    ImGui.SameLine();
-                    if (ImUi.IconButton(FontAwesomeIcon.PersonArrowDownToLine, $"##CopyTargetPositionBtn", "Copy Target Offset Position")) {
-                        var offset = GameTargetManager.GetTargetOffsetFromMe();
-                        string commandPosition = $"{offset.X.ToString(CultureInfo.InvariantCulture)} {offset.Y.ToString(CultureInfo.InvariantCulture)} {offset.Z.ToString(CultureInfo.InvariantCulture)}";
-                        ImGui.SetClipboardText(commandPosition);
-                    }
-
-                    ImGui.SameLine();
-                    if (ImUi.IconButton(FontAwesomeIcon.Play, $"##RunCommandHereBtn", "Run this command on this client (test). Stop it in the Macro Queue window"))
-                        RunCommandHere(commandIndex);
-
-                    ImGui.SameLine();
-                    ImGuiHelpers.ScaledDummy(20, 0);
-                    ImGui.SameLine();
-                    ImGui.SetNextItemWidth(100);
-                    if (ImGui.InputUInt("Lines##InputLines", ref _inputLines, 1, 1)) {
-                        _inputLines = Math.Max(11u, _inputLines);
-                    }
-
-                    ImGui.Spacing();
-
-                    if (InputTextMultiline.Draw(
-                        $"##InputActionCommand_{commandIndex}",
-                        ref MacroItem.Commands[commandIndex].Actions,
-                        ushort.MaxValue,
-                        new Vector2(
-                            ImGui.GetContentRegionAvail().X,
-                            ImGui.GetTextLineHeight() * _inputLines
-                        ),
-                        ImGuiInputTextFlags.None
-                    )) {
-                        // DalamudApi.PluginLog.Debug($"{_inputTextContent}");
-                    }
-                }
-
-                ImGui.Spacing();
-                ImGui.Spacing();
-            }
+        ImGui.SameLine();
+        ImGuiHelpers.ScaledDummy(12, 0);
+        ImGui.SameLine();
+        if (ImUi.IconButton(FontAwesomeIcon.Crosshairs, "##CopyTargetNameBtn", "Copy Target Name")) {
+            ImGui.SetClipboardText($"\"{GameTargetManager.GetTargetName()}\"");
         }
+        ImGui.SameLine();
+        if (ImUi.IconButton(FontAwesomeIcon.PersonArrowDownToLine, "##CopyTargetPositionBtn", "Copy Target Offset Position")) {
+            var offset = GameTargetManager.GetTargetOffsetFromMe();
+            string commandPosition = $"{offset.X.ToString(CultureInfo.InvariantCulture)} {offset.Y.ToString(CultureInfo.InvariantCulture)} {offset.Z.ToString(CultureInfo.InvariantCulture)}";
+            ImGui.SetClipboardText(commandPosition);
+        }
+        ImGui.SameLine();
+        if (ImUi.IconButton(FontAwesomeIcon.Play, "##RunCommandHereBtn", "Run this command on this client (test). Stop it in the Macro Queue window"))
+            RunCommandHere(commandIndex);
+
+        // the actions fill the rest of the height (at least a few lines on a short window)
+        var size = new Vector2(
+            ImGui.GetContentRegionAvail().X,
+            MathF.Max(ImGui.GetTextLineHeight() * 6, ImGui.GetContentRegionAvail().Y - ImGui.GetStyle().ItemSpacing.Y));
+        InputTextMultiline.Draw(
+            $"##InputActionCommand_{commandIndex}",
+            ref MacroItem.Commands[commandIndex].Actions,
+            ushort.MaxValue,
+            size,
+            ImGuiInputTextFlags.None);
     }
+
+    #endregion
 
     private void DrawMacroIconPicker() {
         ImGui.Text(Language.MacroIconLabel);

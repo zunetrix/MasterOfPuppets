@@ -269,6 +269,11 @@ internal class Configuration : IPluginConfiguration, IDetachedPageStore, IEditab
     public List<string> DetachedPages { get; set; } = new();
     ICollection<string> IDetachedPageStore.DetachedPages => DetachedPages;
     public bool ShowPanelMacroTags { get; set; } = true;
+    // Macro editor side panels (this client's layout)
+    public float MacroEditorCommandsWidth { get; set; } = 190f;
+    public bool MacroEditorCommandsCollapsed { get; set; } = false;
+    public float MacroEditorDetailsWidth { get; set; } = 300f;
+    public bool MacroEditorDetailsCollapsed { get; set; } = false;
     public float ActionIconSize { get; set; } = 48;
     public uint PreferredMultiRiderMountId { get; set; } = 0;
     public bool ShowGearsetItemColumns { get; set; } = true;
