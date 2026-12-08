@@ -143,7 +143,7 @@ public static partial class MopCommandsHelper {
                 target == "Name", "$var" == "value", "$var" != ""
                 incombat, outcombat, isperforming, notperforming, isalive, isdead, isleader, inparty
                 visible "Name", exists "Name"
-                char == "Name@World" (exact match), ingroup "Group Name"
+                cid == 123, char == "Name@World" (exact match), ingroup "Group Name"
             """,
             Notes = """
             Executes a block of actions or a single inline command only if the condition evaluates to true.

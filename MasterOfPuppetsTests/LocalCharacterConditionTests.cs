@@ -36,6 +36,26 @@ public class LocalCharacterConditionTests {
     }
 
     [Theory]
+    [InlineData("cid == 1001", true)]
+    [InlineData("cid == \"1001\"", true)]
+    [InlineData("CID == 1001", true)]
+    [InlineData("1001 == cid", true)]
+    [InlineData("cid == 1002", false)]
+    [InlineData("cid == 100", false)]
+    [InlineData("cid == 10010", false)]
+    [InlineData("cid != 1002", true)]
+    [InlineData("cid == abc", false)]
+    [InlineData("cid == 1001 and ingroup \"Healers\"", true)]
+    public void Cid_Comparison_Is_Exact(string condition, bool expected) {
+        Assert.Equal(expected, MacroConditionEvaluator.Evaluate(condition, Alpha));
+    }
+
+    [Fact]
+    public void Cid_Is_False_Without_Character() {
+        Assert.False(MacroConditionEvaluator.Evaluate("cid == 0", ConditionContext.Empty));
+    }
+
+    [Theory]
     [InlineData("ingroup \"Healers\"", true)]
     [InlineData("ingroup healers", true)]
     [InlineData("ingroup \"Tanks\"", false)]

@@ -12,7 +12,7 @@ using MasterOfPuppets.Extensions.Dalamud;
 namespace MasterOfPuppets;
 
 /// <summary>
-/// Who the local client is, for the conditions that depend on it (<c>char == "Name@World"</c>, <c>ingroup "Group"</c>).
+/// Who the local client is, for the conditions that depend on it (<c>cid == 123</c>, <c>char == "Name@World"</c>, <c>ingroup "Group"</c>).
 /// </summary>
 /// <param name="Cid">Content id of the logged-in character, or 0 when none.</param>
 /// <param name="Name">Character name, without the world.</param>
@@ -59,7 +59,7 @@ public static class MacroConditionEvaluator {
     /// - Player state: incombat, outcombat, isperforming, notperforming, isalive, isdead, isleader, inparty
     ///   (aliases are listed in docs/macro-conditionals.md)
     /// - Object queries: visible "Name", exists "Name"
-    /// - Local character: char == "Name@World" (exact match), ingroup "Group"
+    /// - Local character: cid == 123 (content id), char == "Name@World" (exact match), ingroup "Group"
     /// </summary>
     /// <param name="context">The local character and groups; when null, the logged-in character with no groups.</param>
     public static bool Evaluate(string condition, ConditionContext? context = null) {
@@ -109,6 +109,12 @@ public static class MacroConditionEvaluator {
             var left = match.Groups[1].Value.Trim();
             var op = match.Groups[2].Value;
             var right = match.Groups[3].Value.Trim();
+
+            if (IsCidToken(left) || IsCidToken(right)) {
+                var other = CleanQuotes(IsCidToken(left) ? right : left);
+                var matches = context.Cid != 0 && ulong.TryParse(other, out var cid) && cid == context.Cid;
+                return op == "==" ? matches : !matches;
+            }
 
             if (IsCharacterToken(left) || IsCharacterToken(right)) {
                 var other = IsCharacterToken(left) ? right : left;
@@ -268,6 +274,9 @@ public static class MacroConditionEvaluator {
 
         return CleanQuotes(trimmed);
     }
+
+    private static bool IsCidToken(string token) =>
+        token.Trim().Equals("cid", StringComparison.OrdinalIgnoreCase);
 
     private static bool IsCharacterToken(string token) =>
         token.Trim().ToLowerInvariant() is "char" or "character";

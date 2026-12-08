@@ -78,6 +78,7 @@ These conditions check which character this client is logged in as. Each client 
 
 | Expression | True When |
 | :--- | :--- |
+| `cid == 4001234567` | The local character has this content id. It stays the same after a name change or a world transfer. |
 | `char == "Name@World"` | The local character has this name and home world. |
 | `char == "Name"` | The local character has this name, on any world. |
 | `char != "Name@World"` | The local character is not this one. |
