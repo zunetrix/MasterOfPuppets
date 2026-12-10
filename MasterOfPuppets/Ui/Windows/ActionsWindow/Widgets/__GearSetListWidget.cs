@@ -186,9 +186,7 @@ internal class GearSetListWidget : Widget {
     }
 
     private void DrawEditGearsetPopup() {
-        using var borderColor = ImRaii.PushColor(ImGuiCol.Border, Style.Components.TooltipBorderColor);
-        using var popupBorder = ImRaii.PushStyle(ImGuiStyleVar.PopupBorderSize, 1);
-        using var popup = ImRaii.Popup("RenameGearsetPopup");
+        using var popup = ImUi.Popup("RenameGearsetPopup");
         if (!popup) return;
 
         ImGui.Text("Rename Gearset");

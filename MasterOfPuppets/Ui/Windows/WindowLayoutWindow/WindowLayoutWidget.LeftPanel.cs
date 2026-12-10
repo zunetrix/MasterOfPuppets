@@ -41,25 +41,22 @@ internal partial class WindowLayoutWidget {
             if (ImUi.IconButtonStyled(FontAwesomeIcon.Plus, ImUiTone.Primary, "##wladd", "New layout"))
                 ImGui.OpenPopup("##wlnew");
 
-            using (ImRaii.PushColor(ImGuiCol.Border, Style.Components.TooltipBorderColor)) {
-                using (ImRaii.PushStyle(ImGuiStyleVar.PopupBorderSize, 1)) {
-                    if (ImGui.BeginPopup("##wlnew")) {
-                        ImGui.Text("Name:");
+            using (var popup = ImUi.Popup("##wlnew")) {
+                if (popup) {
+                    ImGui.Text("Name:");
+                    ImGui.SameLine();
+                    ImGui.SetNextItemWidth(180);
+                    bool enter = ImGui.InputText("##wlnewname", ref _newLayoutName, 64, ImGuiInputTextFlags.EnterReturnsTrue);
+                    bool dupName = !string.IsNullOrWhiteSpace(_newLayoutName) &&
+                        _config.WindowLayouts.Any(l =>
+                            l.Name.Equals(_newLayoutName.Trim(), StringComparison.OrdinalIgnoreCase));
+                    if (dupName) {
                         ImGui.SameLine();
-                        ImGui.SetNextItemWidth(180);
-                        bool enter = ImGui.InputText("##wlnewname", ref _newLayoutName, 64, ImGuiInputTextFlags.EnterReturnsTrue);
-                        bool dupName = !string.IsNullOrWhiteSpace(_newLayoutName) &&
-                            _config.WindowLayouts.Any(l =>
-                                l.Name.Equals(_newLayoutName.Trim(), StringComparison.OrdinalIgnoreCase));
-                        if (dupName) {
-                            ImGui.SameLine();
-                            ImGui.TextColored(Style.Colors.Yellow, "already exists");
-                        }
-                        if ((enter || ImGui.Button("Create")) && !string.IsNullOrWhiteSpace(_newLayoutName) && !dupName) {
-                            AddLayout();
-                            ImGui.CloseCurrentPopup();
-                        }
-                        ImGui.EndPopup();
+                        ImGui.TextColored(Style.Colors.Yellow, "already exists");
+                    }
+                    if ((enter || ImGui.Button("Create")) && !string.IsNullOrWhiteSpace(_newLayoutName) && !dupName) {
+                        AddLayout();
+                        ImGui.CloseCurrentPopup();
                     }
                 }
             }
@@ -152,16 +149,13 @@ internal partial class WindowLayoutWidget {
                 }
 
                 // Context menu
-                using (ImRaii.PushColor(ImGuiCol.Border, Style.Components.TooltipBorderColor)) {
-                    using (ImRaii.PushStyle(ImGuiStyleVar.PopupBorderSize, 1)) {
-                        if (ImGui.BeginPopupContextItem($"##wlcm{i}")) {
-                            if (ImGui.MenuItem("Clone")) {
-                                var clone = layout.Clone();
-                                clone.Name = MakeUniqueName(clone.Name);
-                                _config.WindowLayouts.Insert(i + 1, clone);
-                                _configSync.Save();
-                            }
-                            ImGui.EndPopup();
+                using (var popup = ImUi.ContextMenu($"##wlcm{i}")) {
+                    if (popup) {
+                        if (ImGui.MenuItem("Clone")) {
+                            var clone = layout.Clone();
+                            clone.Name = MakeUniqueName(clone.Name);
+                            _config.WindowLayouts.Insert(i + 1, clone);
+                            _configSync.Save();
                         }
                     }
                 }

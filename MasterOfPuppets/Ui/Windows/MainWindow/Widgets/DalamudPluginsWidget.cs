@@ -171,8 +171,7 @@ internal sealed class DalamudPluginsWidget : Widget {
             }
         }
         if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) {
-            using (ImRaii.PushColor(ImGuiCol.Border, Style.Components.TooltipBorderColor))
-            using (ImRaii.PushStyle(ImGuiStyleVar.PopupBorderSize, 1))
+            using (ImUi.PushPopupBorder())
             using (ImRaii.Tooltip()) {
                 ImGui.Text(isChecking ? "Checking for updates..."
                     : _broadcastMode ? "[Broadcast] Check for plugin updates on all clients"
@@ -265,8 +264,7 @@ internal sealed class DalamudPluginsWidget : Widget {
             }
         }
         if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) {
-            using (ImRaii.PushColor(ImGuiCol.Border, Style.Components.TooltipBorderColor))
-            using (ImRaii.PushStyle(ImGuiStyleVar.PopupBorderSize, 1))
+            using (ImUi.PushPopupBorder())
             using (ImRaii.Tooltip()) {
                 ImGui.Text($"Open {plugin.Name} main window on this client");
                 if (!plugin.IsLoaded)
@@ -290,8 +288,7 @@ internal sealed class DalamudPluginsWidget : Widget {
         }
         // AllowWhenDisabled so the tooltip still shows why the local action is unavailable
         if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) {
-            using (ImRaii.PushColor(ImGuiCol.Border, Style.Components.TooltipBorderColor))
-            using (ImRaii.PushStyle(ImGuiStyleVar.PopupBorderSize, 1))
+            using (ImUi.PushPopupBorder())
             using (ImRaii.Tooltip()) {
                 ImGui.Text(_broadcastMode ? $"[Broadcast] {label} on all clients" : $"{label} on this client");
                 if (!string.IsNullOrEmpty(extraTooltip))
@@ -301,24 +298,19 @@ internal sealed class DalamudPluginsWidget : Widget {
         }
 
         var popupId = $"ContextMenu{label}Command";
-        ImGui.OpenPopupOnItemClick(popupId, ImGuiPopupFlags.MouseButtonRight);
+        using var popup = ImUi.ContextMenu(popupId);
+        if (!popup) return;
 
-        using (ImRaii.PushColor(ImGuiCol.Border, Style.Components.TooltipBorderColor))
-        using (ImRaii.PushStyle(ImGuiStyleVar.PopupBorderSize, 1)) {
-            using var popup = ImRaii.Popup(popupId);
-            if (popup) {
-                if (ImGui.MenuItem("Copy Command")) {
-                    ImGui.SetClipboardText(command);
-                    DalamudApi.ShowNotification(Language.ClipboardCopyMessage, NotificationType.Info, 5000);
-                }
-
-                if (ImGui.MenuItem("Copy Broadcast Command")) {
-                    ImGui.SetClipboardText($"/mopbr {command}");
-                    DalamudApi.ShowNotification(Language.ClipboardCopyMessage, NotificationType.Info, 5000);
-                }
-                ImUi.ToolTip("Runs on all clients at the same time (no delay between clients)");
-            }
+        if (ImGui.MenuItem("Copy Command")) {
+            ImGui.SetClipboardText(command);
+            DalamudApi.ShowNotification(Language.ClipboardCopyMessage, NotificationType.Info, 5000);
         }
+
+        if (ImGui.MenuItem("Copy Broadcast Command")) {
+            ImGui.SetClipboardText($"/mopbr {command}");
+            DalamudApi.ShowNotification(Language.ClipboardCopyMessage, NotificationType.Info, 5000);
+        }
+        ImUi.ToolTip("Runs on all clients at the same time (no delay between clients)");
     }
 
     private void DrawPluginsTable() {

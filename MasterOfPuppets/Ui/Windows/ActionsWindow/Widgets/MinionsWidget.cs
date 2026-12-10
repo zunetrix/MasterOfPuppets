@@ -135,9 +135,7 @@ internal class MinionsWidget : Widget {
             ImGui.OpenPopup("MinionsFilterPopup");
         }
 
-        using var borderColor = ImRaii.PushColor(ImGuiCol.Border, Style.Components.TooltipBorderColor);
-        using var popupBorder = ImRaii.PushStyle(ImGuiStyleVar.PopupBorderSize, 1);
-        using var popUp = ImRaii.Popup("MinionsFilterPopup");
+        using var popUp = ImUi.Popup("MinionsFilterPopup");
         if (!popUp) return;
 
         ImGui.Text("Filter Minions");

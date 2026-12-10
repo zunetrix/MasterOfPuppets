@@ -21,25 +21,22 @@ internal partial class FormationWidget {
             if (ImUi.IconButtonStyled(FontAwesomeIcon.Plus, ImUiTone.Primary, "##fiadd_s", "New formation"))
                 ImGui.OpenPopup("##finew");
 
-            using (ImRaii.PushColor(ImGuiCol.Border, Style.Components.TooltipBorderColor)) {
-                using (ImRaii.PushStyle(ImGuiStyleVar.PopupBorderSize, 1)) {
-                    if (ImGui.BeginPopup("##finew")) {
-                        ImGui.Text("Name:");
+            using (var popup = ImUi.Popup("##finew")) {
+                if (popup) {
+                    ImGui.Text("Name:");
+                    ImGui.SameLine();
+                    ImGui.SetNextItemWidth(180);
+                    bool enter = ImGui.InputText("##finewname", ref _newFmName, 64, ImGuiInputTextFlags.EnterReturnsTrue);
+                    bool duplicate = !string.IsNullOrWhiteSpace(_newFmName) &&
+                        _config.Formations.Any(f =>
+                            f.Name.Equals(_newFmName.Trim(), StringComparison.OrdinalIgnoreCase));
+                    if (duplicate) {
                         ImGui.SameLine();
-                        ImGui.SetNextItemWidth(180);
-                        bool enter = ImGui.InputText("##finewname", ref _newFmName, 64, ImGuiInputTextFlags.EnterReturnsTrue);
-                        bool duplicate = !string.IsNullOrWhiteSpace(_newFmName) &&
-                            _config.Formations.Any(f =>
-                                f.Name.Equals(_newFmName.Trim(), StringComparison.OrdinalIgnoreCase));
-                        if (duplicate) {
-                            ImGui.SameLine();
-                            ImGui.TextColored(Style.Colors.Yellow, "already exists");
-                        }
-                        if ((enter || ImGui.Button("Create")) && !string.IsNullOrWhiteSpace(_newFmName) && !duplicate) {
-                            AddFormation();
-                            ImGui.CloseCurrentPopup();
-                        }
-                        ImGui.EndPopup();
+                        ImGui.TextColored(Style.Colors.Yellow, "already exists");
+                    }
+                    if ((enter || ImGui.Button("Create")) && !string.IsNullOrWhiteSpace(_newFmName) && !duplicate) {
+                        AddFormation();
+                        ImGui.CloseCurrentPopup();
                     }
                 }
             }
@@ -48,64 +45,61 @@ internal partial class FormationWidget {
             if (ImUi.IconButton(FontAwesomeIcon.FileImport, "##fiimport", "Import"))
                 ImGui.OpenPopup("##fiimportpopup");
 
-            using (ImRaii.PushColor(ImGuiCol.Border, Style.Components.TooltipBorderColor)) {
-                using (ImRaii.PushStyle(ImGuiStyleVar.PopupBorderSize, 1)) {
-                    if (ImGui.BeginPopup("##fiimportpopup")) {
-                        ImGui.TextDisabled("Formation Code");
-                        ImGui.Separator();
+            using (var popup = ImUi.Popup("##fiimportpopup")) {
+                if (popup) {
+                    ImGui.TextDisabled("Formation Code");
+                    ImGui.Separator();
 
-                        if (ImGui.Button("Import from Clipboard")) {
-                            ImportFormationCodeFromClipboard();
-                            ImGui.CloseCurrentPopup();
-                        }
-
-                        ImGui.Spacing();
-                        ImGui.Separator();
-                        ImGui.Spacing();
-
-                        ImGui.TextDisabled("BardToolbox JSON");
-                        ImGui.Separator();
-
-                        ImGui.Text("Import Mode:");
-                        var importMode = _config.FormationImportMode;
-                        if (ImUi.EnumCombo("##FormationImportMode", ref importMode)) {
-                            _config.FormationImportMode = importMode;
-                            _configSync.Save();
-                        }
-
-                        var includeCharacters = _config.IncludeBardToolboxCharactersOnFormationImport;
-                        if (ImGui.Checkbox("Import characters", ref includeCharacters)) {
-                            _config.IncludeBardToolboxCharactersOnFormationImport = includeCharacters;
-                            _configSync.Save();
-                        }
-
-                        var backupBeforeImport = _config.BackupBeforeFormationImport;
-                        if (ImGui.Checkbox("Backup first", ref backupBeforeImport)) {
-                            _config.BackupBeforeFormationImport = backupBeforeImport;
-                            _configSync.Save();
-                        }
-
-                        if (ImGui.Button("Import File")) {
-                            _fileDialogService.FileDialogManager.OpenFileDialog(
-                                title: "Import BardToolbox JSON",
-                                filters: ".json",
-                                startPath: Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "XIVLauncher", "pluginConfigs"),
-                                selectionCountMax: 1,
-                                callback: (result, selectedPaths) => {
-                                    if (!result || selectedPaths.Count == 0) return;
-                                    if (!File.Exists(selectedPaths[0])) return;
-
-                                    _formationManager.ImportBardToolboxConfigFromFile(
-                                        selectedPaths[0],
-                                        _config.FormationImportMode,
-                                        _config.IncludeBardToolboxCharactersOnFormationImport,
-                                        _config.BackupBeforeFormationImport);
-                                });
-                            ImGui.CloseCurrentPopup();
-                        }
-
-                        ImGui.EndPopup();
+                    if (ImGui.Button("Import from Clipboard")) {
+                        ImportFormationCodeFromClipboard();
+                        ImGui.CloseCurrentPopup();
                     }
+
+                    ImGui.Spacing();
+                    ImGui.Separator();
+                    ImGui.Spacing();
+
+                    ImGui.TextDisabled("BardToolbox JSON");
+                    ImGui.Separator();
+
+                    ImGui.Text("Import Mode:");
+                    var importMode = _config.FormationImportMode;
+                    if (ImUi.EnumCombo("##FormationImportMode", ref importMode)) {
+                        _config.FormationImportMode = importMode;
+                        _configSync.Save();
+                    }
+
+                    var includeCharacters = _config.IncludeBardToolboxCharactersOnFormationImport;
+                    if (ImGui.Checkbox("Import characters", ref includeCharacters)) {
+                        _config.IncludeBardToolboxCharactersOnFormationImport = includeCharacters;
+                        _configSync.Save();
+                    }
+
+                    var backupBeforeImport = _config.BackupBeforeFormationImport;
+                    if (ImGui.Checkbox("Backup first", ref backupBeforeImport)) {
+                        _config.BackupBeforeFormationImport = backupBeforeImport;
+                        _configSync.Save();
+                    }
+
+                    if (ImGui.Button("Import File")) {
+                        _fileDialogService.FileDialogManager.OpenFileDialog(
+                            title: "Import BardToolbox JSON",
+                            filters: ".json",
+                            startPath: Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "XIVLauncher", "pluginConfigs"),
+                            selectionCountMax: 1,
+                            callback: (result, selectedPaths) => {
+                                if (!result || selectedPaths.Count == 0) return;
+                                if (!File.Exists(selectedPaths[0])) return;
+
+                                _formationManager.ImportBardToolboxConfigFromFile(
+                                    selectedPaths[0],
+                                    _config.FormationImportMode,
+                                    _config.IncludeBardToolboxCharactersOnFormationImport,
+                                    _config.BackupBeforeFormationImport);
+                            });
+                        ImGui.CloseCurrentPopup();
+                    }
+
                 }
             }
 
@@ -197,17 +191,14 @@ internal partial class FormationWidget {
                     }
                 }
 
-                using (ImRaii.PushColor(ImGuiCol.Border, Style.Components.TooltipBorderColor)) {
-                    using (ImRaii.PushStyle(ImGuiStyleVar.PopupBorderSize, 1)) {
-                        // Context menu (right-click)
-                        if (ImGui.BeginPopupContextItem($"##ficm{i}")) {
-                            if (ImGui.MenuItem("Clone")) {
-                                var clone = f.Clone();
-                                clone.Name = MakeUniqueName(clone.Name);
-                                _config.Formations.Insert(i + 1, clone);
-                                _configSync.Save();
-                            }
-                            ImGui.EndPopup();
+                    // Context menu (right-click)
+                using (var popup = ImUi.ContextMenu($"##ficm{i}")) {
+                    if (popup) {
+                        if (ImGui.MenuItem("Clone")) {
+                            var clone = f.Clone();
+                            clone.Name = MakeUniqueName(clone.Name);
+                            _config.Formations.Insert(i + 1, clone);
+                            _configSync.Save();
                         }
                     }
                 }
@@ -239,35 +230,31 @@ internal partial class FormationWidget {
             ImGui.SameLine();
             if (ImUi.IconButtonStyled(FontAwesomeIcon.Play, ImUiTone.Success, $"##fiexec{i}", Language.ExecuteFormationBtn))
                 _ipcProvider.ExecuteFormation(f.Name);
-            ImGui.OpenPopupOnItemClick($"##fiexecmenu{i}", ImGuiPopupFlags.MouseButtonRight);
 
-            using (ImRaii.PushColor(ImGuiCol.Border, Style.Components.TooltipBorderColor)) {
-                using (ImRaii.PushStyle(ImGuiStyleVar.PopupBorderSize, 1)) {
-                    if (ImGui.BeginPopup($"##fiexecmenu{i}")) {
-                        var formationName = ArgumentParser.EscapeQuotedArgument(f.Name);
-                        if (ImGui.MenuItem("Copy Execute Command")) {
-                            ImGui.SetClipboardText($"/mop formation \"{formationName}\"");
-                            DalamudApi.ShowNotification(Language.ClipboardCopyMessage, NotificationType.Info, 5000);
-                        }
-
-                        if (ImGui.MenuItem("Copy Target Execute Command")) {
-                            ImGui.SetClipboardText($"/mop formation \"{formationName}\" target");
-                            DalamudApi.ShowNotification(Language.ClipboardCopyMessage, NotificationType.Info, 5000);
-                        }
-
-                        ImGui.Separator();
-                        if (ImGui.MenuItem("Copy Formation Code")) {
-                            ImGui.SetClipboardText(FormationShareCode.Export(f, includeAssignments: true));
-                            DalamudApi.ShowNotification(Language.ClipboardCopyMessage, NotificationType.Info, 5000);
-                        }
-
-                        if (ImGui.MenuItem("Copy Formation Code Without Assignments")) {
-                            ImGui.SetClipboardText(FormationShareCode.Export(f, includeAssignments: false));
-                            DalamudApi.ShowNotification(Language.ClipboardCopyMessage, NotificationType.Info, 5000);
-                        }
-
-                        ImGui.EndPopup();
+            using (var popup = ImUi.ContextMenu($"##fiexecmenu{i}")) {
+                if (popup) {
+                    var formationName = ArgumentParser.EscapeQuotedArgument(f.Name);
+                    if (ImGui.MenuItem("Copy Execute Command")) {
+                        ImGui.SetClipboardText($"/mop formation \"{formationName}\"");
+                        DalamudApi.ShowNotification(Language.ClipboardCopyMessage, NotificationType.Info, 5000);
                     }
+
+                    if (ImGui.MenuItem("Copy Target Execute Command")) {
+                        ImGui.SetClipboardText($"/mop formation \"{formationName}\" target");
+                        DalamudApi.ShowNotification(Language.ClipboardCopyMessage, NotificationType.Info, 5000);
+                    }
+
+                    ImGui.Separator();
+                    if (ImGui.MenuItem("Copy Formation Code")) {
+                        ImGui.SetClipboardText(FormationShareCode.Export(f, includeAssignments: true));
+                        DalamudApi.ShowNotification(Language.ClipboardCopyMessage, NotificationType.Info, 5000);
+                    }
+
+                    if (ImGui.MenuItem("Copy Formation Code Without Assignments")) {
+                        ImGui.SetClipboardText(FormationShareCode.Export(f, includeAssignments: false));
+                        DalamudApi.ShowNotification(Language.ClipboardCopyMessage, NotificationType.Info, 5000);
+                    }
+
                 }
             }
 

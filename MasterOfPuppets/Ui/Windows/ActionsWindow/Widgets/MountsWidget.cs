@@ -138,9 +138,7 @@ internal class MountsWidget : Widget {
             ImGui.OpenPopup("MountsFilterPopup");
         }
 
-        using var borderColor = ImRaii.PushColor(ImGuiCol.Border, Style.Components.TooltipBorderColor);
-        using var popupBorder = ImRaii.PushStyle(ImGuiStyleVar.PopupBorderSize, 1);
-        using var popUp = ImRaii.Popup("MountsFilterPopup");
+        using var popUp = ImUi.Popup("MountsFilterPopup");
         if (!popUp) return;
 
         ImGui.Text("Filter Mounts");

@@ -241,9 +241,7 @@ internal class BroadcastSettingsWidget : Widget {
 
     private void DrawKeyboardFilterPopup() {
         ImGui.SetNextWindowSize(ImGuiHelpers.ScaledVector2(720, 360), ImGuiCond.Appearing);
-        using var borderColor = ImRaii.PushColor(ImGuiCol.Border, Style.Components.TooltipBorderColor);
-        using var popupBorder = ImRaii.PushStyle(ImGuiStyleVar.PopupBorderSize, 1);
-        using var popUp = ImRaii.Popup(KbFilterPopupId, ImGuiWindowFlags.NoResize);
+        using var popUp = ImUi.Popup(KbFilterPopupId, ImGuiWindowFlags.NoResize);
         if (!popUp) return;
 
         float unit = 29f * ImGuiHelpers.GlobalScale;

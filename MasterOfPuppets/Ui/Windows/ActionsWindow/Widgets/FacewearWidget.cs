@@ -136,9 +136,7 @@ internal class FacewearWidget : Widget {
             ImGui.OpenPopup("FacewearFilterPopup");
         }
 
-        using var borderColor = ImRaii.PushColor(ImGuiCol.Border, Style.Components.TooltipBorderColor);
-        using var popupBorder = ImRaii.PushStyle(ImGuiStyleVar.PopupBorderSize, 1);
-        using var popUp = ImRaii.Popup("FacewearFilterPopup");
+        using var popUp = ImUi.Popup("FacewearFilterPopup");
         if (!popUp) return;
 
         ImGui.Text("Filter Facewear");

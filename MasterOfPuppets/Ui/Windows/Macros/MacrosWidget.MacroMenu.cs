@@ -13,8 +13,7 @@ namespace MasterOfPuppets;
 internal partial class MacrosWidget : Widget {
     /// <summary>One row: list actions on the left, execution controls (queue, stops) on the right.</summary>
     private void DrawMacroToolbar() {
-        using var color = ImRaii.PushColor(ImGuiCol.Border, Style.Components.TooltipBorderColor);
-        using var style = ImRaii.PushStyle(ImGuiStyleVar.PopupBorderSize, 1);
+        using var popupBorder = ImUi.PushPopupBorder();
 
         if (ImUi.IconButtonStyled(FontAwesomeIcon.Plus, ImUiTone.Success, "##MacroToolbarAdd", Language.AddMacroBtn))
             Windows.Get<MacroEditorWindow>().AddNewMacro();

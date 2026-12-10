@@ -254,9 +254,7 @@ internal partial class MacrosWidget : Widget {
     }
 
     private void DrawMacroContextMenu(int macroIdx, Macro macro) {
-        using var color = ImRaii.PushColor(ImGuiCol.Border, Style.Components.TooltipBorderColor);
-        using var style = ImRaii.PushStyle(ImGuiStyleVar.PopupBorderSize, 1);
-        using var popup = ImRaii.Popup("ContextMenuMacro");
+        using var popup = ImUi.Popup("ContextMenuMacro");
         if (!popup) return;
 
         if (ImGui.MenuItem(Language.EditMacroBtn))
@@ -284,9 +282,7 @@ internal partial class MacrosWidget : Widget {
     }
 
     private void DrawRunContextMenu(Macro macro) {
-        using var color = ImRaii.PushColor(ImGuiCol.Border, Style.Components.TooltipBorderColor);
-        using var style = ImRaii.PushStyle(ImGuiStyleVar.PopupBorderSize, 1);
-        using var popup = ImRaii.Popup("ContextMenuRunMacro");
+        using var popup = ImUi.Popup("ContextMenuRunMacro");
         if (!popup) return;
 
         if (ImGui.MenuItem("Copy Run Command")) {

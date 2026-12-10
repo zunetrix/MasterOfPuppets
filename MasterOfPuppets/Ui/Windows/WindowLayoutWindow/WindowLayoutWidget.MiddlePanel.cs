@@ -260,9 +260,7 @@ internal partial class WindowLayoutWidget {
     private int _genTitlebarHeight = 8;
 
     private void DrawGeneratePopup() {
-        using var color = ImRaii.PushColor(ImGuiCol.Border, Style.Components.TooltipBorderColor);
-        using var style = ImRaii.PushStyle(ImGuiStyleVar.PopupBorderSize, 1);
-        using var popUp = ImRaii.Popup("Generate Layout##wlgenpop", ImGuiWindowFlags.NoResize);
+        using var popUp = ImUi.Popup("Generate Layout##wlgenpop", ImGuiWindowFlags.NoResize);
         if (!popUp) return;
 
         ImGui.Text("Generate slots automatically based on a pattern.");

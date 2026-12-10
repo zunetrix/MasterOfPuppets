@@ -590,13 +590,10 @@ internal partial class MacroEditorWindow : ThemedWindow {
                 ImUi.ToolTip($"{CommandTooltip(commandIndex)}\n\nDrag to reorder, right click for more");
             }
 
-            // same bordered look as the other context menus (Macros page)
-            using (ImRaii.PushColor(ImGuiCol.Border, Style.Components.TooltipBorderColor))
-            using (ImRaii.PushStyle(ImGuiStyleVar.PopupBorderSize, 1)) {
-                if (ImGui.BeginPopupContextItem($"##CommandContext_{commandIndex}")) {
+            using (var context = ImUi.ContextMenu($"##CommandContext_{commandIndex}")) {
+                if (context) {
                     if (ImGui.MenuItem("Duplicate")) duplicateIndex = commandIndex;
                     if (ImGui.MenuItem("Run on this client")) RunCommandHere(commandIndex);
-                    ImGui.EndPopup();
                 }
             }
 

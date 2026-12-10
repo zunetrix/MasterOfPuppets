@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Numerics;
 
 using Dalamud.Bindings.ImGui;
@@ -232,8 +232,7 @@ internal partial class GameSettingsWidget {
     }
 
     private void DrawNewProfilePopup(System.Collections.Generic.List<GameSettingsProfile> profiles) {
-        using (ImRaii.PushColor(ImGuiCol.Border, Style.Components.TooltipBorderColor))
-        using (ImRaii.PushStyle(ImGuiStyleVar.PopupBorderSize, 1)) {
+        using (ImUi.PushPopupBorder()) {
             if (!ImGui.BeginPopup("##GscPNew")) return;
 
             ImGui.Text("Name:");

@@ -66,27 +66,24 @@ internal partial class CharactersWidget {
             if (ImUi.IconButtonStyled(FontAwesomeIcon.Plus, ImUiTone.Primary, "##grpadd", "New group"))
                 ImGui.OpenPopup("##grpnew");
 
-            using (ImRaii.PushColor(ImGuiCol.Border, Style.Components.TooltipBorderColor)) {
-                using (ImRaii.PushStyle(ImGuiStyleVar.PopupBorderSize, 1)) {
-                    if (ImGui.BeginPopup("##grpnew")) {
-                        ImGui.Text("Name:");
+            using (var popup = ImUi.Popup("##grpnew")) {
+                if (popup) {
+                    ImGui.Text("Name:");
+                    ImGui.SameLine();
+                    ImGui.SetNextItemWidth(180);
+                    bool enter = ImGui.InputText("##grpnewname", ref _newGroupName, 64, ImGuiInputTextFlags.EnterReturnsTrue);
+                    bool duplicate = !string.IsNullOrWhiteSpace(_newGroupName) &&
+                        groups.Any(g => g.Name.Equals(_newGroupName.Trim(), StringComparison.OrdinalIgnoreCase));
+                    if (duplicate) {
                         ImGui.SameLine();
-                        ImGui.SetNextItemWidth(180);
-                        bool enter = ImGui.InputText("##grpnewname", ref _newGroupName, 64, ImGuiInputTextFlags.EnterReturnsTrue);
-                        bool duplicate = !string.IsNullOrWhiteSpace(_newGroupName) &&
-                            groups.Any(g => g.Name.Equals(_newGroupName.Trim(), StringComparison.OrdinalIgnoreCase));
-                        if (duplicate) {
-                            ImGui.SameLine();
-                            ImGui.TextColored(Style.Colors.Yellow, "already exists");
-                        }
-                        if ((enter || ImGui.Button("Create")) && !string.IsNullOrWhiteSpace(_newGroupName) && !duplicate) {
-                            groups.Add(new CidGroup { Name = _newGroupName.Trim(), Cids = new() });
-                            _selectedCidGroupIndex = groups.Count - 1;
-                            _newGroupName = string.Empty;
-                            _configSync.Save();
-                            ImGui.CloseCurrentPopup();
-                        }
-                        ImGui.EndPopup();
+                        ImGui.TextColored(Style.Colors.Yellow, "already exists");
+                    }
+                    if ((enter || ImGui.Button("Create")) && !string.IsNullOrWhiteSpace(_newGroupName) && !duplicate) {
+                        groups.Add(new CidGroup { Name = _newGroupName.Trim(), Cids = new() });
+                        _selectedCidGroupIndex = groups.Count - 1;
+                        _newGroupName = string.Empty;
+                        _configSync.Save();
+                        ImGui.CloseCurrentPopup();
                     }
                 }
             }
@@ -176,15 +173,12 @@ internal partial class CharactersWidget {
                 }
 
                 // Context menu
-                using (ImRaii.PushColor(ImGuiCol.Border, Style.Components.TooltipBorderColor)) {
-                    using (ImRaii.PushStyle(ImGuiStyleVar.PopupBorderSize, 1)) {
-                        if (ImGui.BeginPopupContextItem($"##grpcm{i}")) {
-                            if (ImGui.MenuItem("Clone")) {
-                                var clone = new CidGroup { Name = MakeUniqueGroupName(g.Name), Cids = new(g.Cids) };
-                                groups.Insert(i + 1, clone);
-                                _configSync.Save();
-                            }
-                            ImGui.EndPopup();
+                using (var popup = ImUi.ContextMenu($"##grpcm{i}")) {
+                    if (popup) {
+                        if (ImGui.MenuItem("Clone")) {
+                            var clone = new CidGroup { Name = MakeUniqueGroupName(g.Name), Cids = new(g.Cids) };
+                            groups.Insert(i + 1, clone);
+                            _configSync.Save();
                         }
                     }
                 }

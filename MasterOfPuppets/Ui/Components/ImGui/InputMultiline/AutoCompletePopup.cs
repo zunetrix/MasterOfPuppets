@@ -242,8 +242,7 @@ internal class AutoCompletePopup {
                             ImGui.SetNextWindowPos(new Vector2(tooltipX, min.Y));
                         }
 
-                        using (ImRaii.PushColor(ImGuiCol.Border, Style.Components.TooltipBorderColor))
-                        using (ImRaii.PushStyle(ImGuiStyleVar.PopupBorderSize, 1)) {
+                        using (ImUi.PushPopupBorder()) {
                             using (ImRaii.Tooltip()) {
                                 var drawResult = ImGuiHelpers.SeStringWrapped(
                                     completionTooltip.HelpText.Value,

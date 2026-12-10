@@ -320,8 +320,7 @@ internal class MultiboxSettingsWidget : Widget {
                 ImGui.SetNextItemWidth(150 * ImGuiHelpers.GlobalScale);
                 string currentMount = _config.PreferredMultiRiderMountId == 0 ? "Select..." : MountHelper.GetExecutableAction(_config.PreferredMultiRiderMountId).ActionName;
 
-                using (ImRaii.PushColor(ImGuiCol.Border, Style.Components.TooltipBorderColor, true))
-                using (ImRaii.PushStyle(ImGuiStyleVar.PopupBorderSize, 1, true))
+                using (ImUi.PushPopupBorder())
                 using (ImRaii.PushFont(UiBuilder.DefaultFont)) {
                     if (ImGui.BeginCombo("##PreferredMultiRiderMountId", currentMount)) {
                         foreach (var multiRiderMount in MountHelper.GetAllowedMultiRiderMounts()) {

@@ -164,9 +164,7 @@ internal class FashionAccessoriesWidget : Widget {
             ImGui.OpenPopup("FashionFilterPopup");
         }
 
-        using var borderColor = ImRaii.PushColor(ImGuiCol.Border, Style.Components.TooltipBorderColor);
-        using var popupBorder = ImRaii.PushStyle(ImGuiStyleVar.PopupBorderSize, 1);
-        using var popUp = ImRaii.Popup("FashionFilterPopup");
+        using var popUp = ImUi.Popup("FashionFilterPopup");
         if (!popUp) return;
 
         ImGui.Text("Filter Fashion");

@@ -136,9 +136,7 @@ internal unsafe partial class GearSetWidget : Widget {
     }
 
     private void DrawEditGearsetPopup() {
-        using var borderColor = ImRaii.PushColor(ImGuiCol.Border, Style.Components.TooltipBorderColor);
-        using var popupBorder = ImRaii.PushStyle(ImGuiStyleVar.PopupBorderSize, 1);
-        using var popup = ImRaii.Popup("RenameGearsetPopup");
+        using var popup = ImUi.Popup("RenameGearsetPopup");
         if (!popup) return;
 
         ImGui.Text(_renameIsBroadcast ? "Rename Gearset (Broadcast)" : "Rename Gearset (Local)");
@@ -533,8 +531,7 @@ internal unsafe partial class GearSetWidget : Widget {
     }
 
     private static void DrawGearsetTooltip(GearsetEntry* gearset, GearsetItemIndex[] slotIndices) {
-        using (ImRaii.PushColor(ImGuiCol.Border, Style.Components.TooltipBorderColor))
-        using (ImRaii.PushStyle(ImGuiStyleVar.PopupBorderSize, 1))
+        using (ImUi.PushPopupBorder())
         using (ImRaii.Tooltip()) {
             ImGui.Text($"[{gearset->Id + 1}] {gearset->NameString}");
 
@@ -588,8 +585,7 @@ internal unsafe partial class GearSetWidget : Widget {
         ImGui.Selectable($"{displayName}##GsSelectable_{gsIdx}", false, ImGuiSelectableFlags.None, new Vector2(availWidth, ImGui.GetTextLineHeight()));
 
         if (ImGui.IsItemHovered()) {
-            using (ImRaii.PushColor(ImGuiCol.Border, Style.Components.TooltipBorderColor))
-            using (ImRaii.PushStyle(ImGuiStyleVar.PopupBorderSize, 1))
+            using (ImUi.PushPopupBorder())
             using (ImRaii.Tooltip()) {
                 ImGui.TextUnformatted($"[{gsIdx + 1}] {name}");
                 if (isBc) {
@@ -958,8 +954,7 @@ internal unsafe partial class GearSetWidget : Widget {
         bool isEquipped,
         bool inInventory) {
 
-        using (ImRaii.PushColor(ImGuiCol.Border, Style.Components.TooltipBorderColor))
-        using (ImRaii.PushStyle(ImGuiStyleVar.PopupBorderSize, 1))
+        using (ImUi.PushPopupBorder())
         using (ImRaii.Tooltip()) {
             // Item name
             ImGui.TextColored(GetItemRarityColor(item), GetItemName(item).ToString());
