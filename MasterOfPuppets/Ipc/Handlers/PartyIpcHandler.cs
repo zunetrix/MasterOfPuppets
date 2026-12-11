@@ -28,7 +28,7 @@ internal sealed class PartyIpcHandler : IIpcHandler {
         if (string.IsNullOrEmpty(info.CharacterName)) return;
 
         _ipc.PeerCharacterData[message.BroadcasterId] = info with { LastSeen = DateTime.UtcNow };
-        DalamudApi.Framework.RunOnTick(() => PartyManager.Invite(info.CharacterName, (ushort)info.HomeWorldId));
+        DalamudApi.Framework.RunOnTick(() => PartyActions.InviteByName(info.CharacterName, (ushort)info.HomeWorldId));
     }
 
     [IpcHandle(IpcMessageType.DisbandParty)]
@@ -49,7 +49,7 @@ internal sealed class PartyIpcHandler : IIpcHandler {
             var partyMember = DalamudApi.PartyList.GetPartyMemberFromCid(requesterCid);
             if (partyMember == null) return;
 
-            PartyManager.Promote(partyMember.Name.ToString(), requesterCid);
+            PartyActions.Promote(partyMember.Name.ToString(), requesterCid);
             Coroutine.StartRunOnFramework(
                 runFunction: () => { },
                 timeoutMs: 500,

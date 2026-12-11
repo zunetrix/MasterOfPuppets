@@ -35,8 +35,7 @@ internal sealed partial class PartyCommands : ISubcommandGroup {
 
         r.Add("invite", ctx => {
             if (ctx.Count == 2) {
-                // character full name: name@world
-                PartyManager.Invite(ctx[1]);
+                InviteFullName(ctx[1]);
                 return;
             }
             _ipcProvider.RequestInviteAllToParty();
@@ -105,5 +104,17 @@ internal sealed partial class PartyCommands : ISubcommandGroup {
                 /mopbr /mop abandonduty
                 """
             });
+    }
+
+    /// <summary>Invites "Name@World" (the world is the character's home world) on the next tick.</summary>
+    private static void InviteFullName(string characterFullName) {
+        var atIndex = characterFullName.IndexOf('@');
+        if (atIndex <= 0 || atIndex == characterFullName.Length - 1) return;
+
+        var name = characterFullName[..atIndex].Trim();
+        var worldId = WorldHelper.GetWorldId(characterFullName[(atIndex + 1)..].Trim());
+        if (name.Length == 0 || worldId is null) return;
+
+        DalamudApi.Framework.RunOnTick(() => PartyActions.InviteByName(name, (ushort)worldId.Value));
     }
 }
