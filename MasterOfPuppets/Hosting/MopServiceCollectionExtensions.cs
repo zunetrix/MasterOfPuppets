@@ -1,3 +1,5 @@
+using System;
+
 using Dalamud.Plugin.Services;
 
 using MasterOfPuppets.Camera;
@@ -38,13 +40,22 @@ internal static class MopServiceCollectionExtensions {
         });
         services.AddSingleton<IUiNavigator, UiNavigator>();
 
+        // Party and peer presence (ZuneCommon): event driven, nothing sent while nothing changes
+        services.AddPartyService();
+        services.AddPeerNetwork(sp => new PeerNetworkOptions {
+            Channel = "MasterOfPuppets.Peers",
+            LocalInstanceId = IpcMessage.LocalInstanceId,
+            IsEnabled = () => config.SyncClients,
+            HeartbeatInterval = () => TimeSpan.FromSeconds(Math.Max(0, config.PeerHeartbeatSeconds)),
+        });
+
         // IPC, chat and macros
         services.AddSingleton(sp => new IpcProvider(
             sp.GetRequiredService<Configuration>(),
-            IpcTransportFactory.CreateForHost("MasterOfPuppets.IPC", sp.GetRequiredService<IPluginLog>())));
+            IpcTransportFactory.CreateForHost("MasterOfPuppets.IPC", sp.GetRequiredService<IPluginLog>()),
+            sp.GetRequiredService<PeerNetwork>()));
         services.AddSingleton<ConfigSync>();
         services.AddIpcHandler<ActionIpcHandler>();
-        services.AddIpcHandler<CharacterDataIpcHandler>();
         services.AddIpcHandler<ConfigIpcHandler>();
         services.AddIpcHandler<FollowIpcHandler>();
         services.AddIpcHandler<FormationIpcHandler>();

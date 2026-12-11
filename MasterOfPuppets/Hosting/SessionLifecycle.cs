@@ -47,7 +47,6 @@ internal sealed partial class SessionLifecycle : IHostedService {
 
     private void OnLogin() {
         _autoLogin.Stop();
-        _ipcProvider.SendCharacterDataNow();
 
         if (_config.OpenOnLogin)
             _ui.OpenMainWindow(focus: false);
@@ -57,7 +56,6 @@ internal sealed partial class SessionLifecycle : IHostedService {
     }
 
     private void OnLogout(int type, int code) {
-        _ipcProvider.BroadcastPeerDisconnected();
         _ui.CloseMainWindow();
 
         // block-all also redirects the title/lobby VFX and slows down the next login; the login macro can turn it back on

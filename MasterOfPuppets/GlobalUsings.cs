@@ -11,3 +11,4 @@ global using ZuneCommon.Ui;
 global using ZuneCommon.Util;
 global using ZuneCommon.Web;
 global using ZuneCommon.Game.Party;
+global using ZuneCommon.Peers;

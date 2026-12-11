@@ -23,6 +23,10 @@ internal class Configuration : IPluginConfiguration, IDetachedPageStore, IEditab
     private IDalamudPluginInterface PluginInterface { get; set; } = null;
 
     public bool SyncClients { get; set; } = true;
+    /// <summary>Peer heartbeat in seconds, 0 = off (presence sent only on login, change and ping).</summary>
+    public int PeerHeartbeatSeconds { get; set; } = 0;
+    /// <summary>Peer Monitor: ping every N seconds while the page is open, 0 = off.</summary>
+    public int PeerMonitorAutoPingSeconds { get; set; } = 0;
     // individual account Config file
     public bool SaveConfigAfterSync { get; set; } = false;
 

@@ -27,7 +27,6 @@ internal sealed class PartyIpcHandler : IIpcHandler {
         var info = IpcProvider.ParseCharacterInfo(message);
         if (string.IsNullOrEmpty(info.CharacterName)) return;
 
-        _ipc.PeerCharacterData[message.BroadcasterId] = info with { LastSeen = DateTime.UtcNow };
         DalamudApi.Framework.RunOnTick(() => PartyActions.InviteByName(info.CharacterName, (ushort)info.HomeWorldId));
     }
 

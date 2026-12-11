@@ -46,6 +46,7 @@ public enum IpcMessageType {
     EmoteList,
     RequestUnlockedState,
     UnlockedState,
+    // unused since the presence moved to ZuneCommon.Peers; kept so the values after them do not change
     RequestCharacterData,
     CharacterData,
 
@@ -108,7 +109,7 @@ public enum IpcMessageType {
     // dalamud plugins / collections
     ExecutePluginCommandStaggered,
 
-    // peers
+    // peers (PeerDisconnected unused since ZuneCommon.Peers; kept so the values after it do not change)
     PeerDisconnected,
     RequestInstanceInfo,
     InstanceInfo,

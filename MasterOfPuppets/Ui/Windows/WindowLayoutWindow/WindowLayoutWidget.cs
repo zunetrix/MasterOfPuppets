@@ -65,7 +65,7 @@ internal partial class WindowLayoutWidget : Widget {
     }
 
     public override void OnShow() {
-        _ipcProvider.RequestCharacterData();
+        _ipcProvider.PingPeers();
         base.OnShow();
     }
 
