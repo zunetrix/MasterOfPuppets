@@ -21,6 +21,7 @@ internal class FashionAccessoriesWidget : Widget {
     private string _searchString = string.Empty;
     private readonly List<int> ListSearchedIndexes = new();
     private bool _filterCommonItems = false;
+    private int _seenUnlockVersion;
 
     private IpcProvider IpcProvider { get; }
     private Configuration Config { get; }
@@ -44,6 +45,12 @@ internal class FashionAccessoriesWidget : Widget {
     }
 
     public override void Draw() {
+        // peer unlocked data arrived: filter again
+        if (_filterCommonItems && _seenUnlockVersion != IpcProvider.UnlockedStateVersion) {
+            _seenUnlockVersion = IpcProvider.UnlockedStateVersion;
+            Search();
+        }
+
         using (ImRaii.Group()) {
             DrawHeader();
         }
@@ -89,9 +96,9 @@ internal class FashionAccessoriesWidget : Widget {
         ImGui.SameLine();
         if (ImUi.IconButtonStyled(
             FontAwesomeIcon.SatelliteDish,
-            IpcProvider.CommonFashionAccessories.Count > 0 ? ImUiTone.Success : ImUiTone.Danger,
+            IpcProvider.UnlockedStateInSync ? ImUiTone.Success : ImUiTone.Danger,
             "##FashionAccessoriesSyncPeersBtn",
-            "Request peers unlocked data (emotes, facewear, fashion, items, minions, mounts)")) {
+            "Sync unlocked data with the peers: every client reads its unlocks again (emotes, facewear, fashion, items, minions, mounts).\nRed: some online peer's data is missing or out of date. Changes are fetched automatically.")) {
             IpcProvider.RequestUnlockedState();
         }
 
@@ -213,7 +220,7 @@ internal class FashionAccessoriesWidget : Widget {
             Icon: {fashionAccessorie.IconId}
 
             Command:
-            {fashionAccessorie.TextCommand}
+            {fashionAccessorie.TextCommand}{IpcProvider.MissingOnPeersText(UnlockCategory.FashionAccessories, fashionAccessorie.ActionId)}
             """);
 
             if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) {

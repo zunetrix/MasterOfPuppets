@@ -41,7 +41,7 @@ public enum IpcMessageType {
     ExecuteFormation,
     ExecuteFormationMove,
 
-    // peer data request
+    // peer data request (RequestEmoteList/EmoteList unused, kept so the values after them do not change)
     RequestEmoteList,
     EmoteList,
     RequestUnlockedState,

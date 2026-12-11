@@ -47,6 +47,8 @@ internal static class MopServiceCollectionExtensions {
             LocalInstanceId = IpcMessage.LocalInstanceId,
             IsEnabled = () => config.SyncClients,
             HeartbeatInterval = () => TimeSpan.FromSeconds(Math.Max(0, config.PeerHeartbeatSeconds)),
+            // resolved on use: IpcProvider depends on the network
+            DataStamp = () => sp.GetRequiredService<IpcProvider>().LocalUnlockStamp,
         });
 
         // IPC, chat and macros

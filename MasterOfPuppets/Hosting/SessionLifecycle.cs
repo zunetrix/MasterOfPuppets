@@ -1,3 +1,4 @@
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -36,6 +37,9 @@ internal sealed partial class SessionLifecycle : IHostedService {
         if (AutoLoginPlanner.HasEnabledCandidates(_config.Characters) && !_clientState.IsLoggedIn)
             _autoLogin.Start();
 
+        if (_clientState.IsLoggedIn)
+            ReadUnlockedStateSoon();
+
         return Task.CompletedTask;
     }
 
@@ -47,6 +51,7 @@ internal sealed partial class SessionLifecycle : IHostedService {
 
     private void OnLogin() {
         _autoLogin.Stop();
+        ReadUnlockedStateSoon();
 
         if (_config.OpenOnLogin)
             _ui.OpenMainWindow(focus: false);
@@ -54,6 +59,10 @@ internal sealed partial class SessionLifecycle : IHostedService {
         if (_config.RunLoginMacro)
             _macroHandler.ExecuteMacro(_config.OnLoginMacro);
     }
+
+    /// <summary>Reads this client's unlocked state once, a few seconds after login (its stamp goes to the peers).</summary>
+    private void ReadUnlockedStateSoon() =>
+        DalamudApi.Framework.RunOnTick(_ipcProvider.RefreshLocalUnlockedState, TimeSpan.FromSeconds(3));
 
     private void OnLogout(int type, int code) {
         _ui.CloseMainWindow();

@@ -9,6 +9,8 @@ using Dalamud.Interface.Utility.Raii;
 
 using Lumina.Excel.Sheets;
 
+using MasterOfPuppets.Ipc;
+
 namespace MasterOfPuppets;
 
 /// <summary>
@@ -19,10 +21,12 @@ internal class PeerMonitorWidget : Widget {
     private readonly Configuration _config;
     private readonly ConfigSync _configSync;
     private readonly PeerNetwork _peers;
+    private readonly IpcProvider _ipcProvider;
     private DateTime _nextAutoPing;
 
-    public PeerMonitorWidget(Configuration config, ConfigSync configSync, PeerNetwork peers) {
+    public PeerMonitorWidget(Configuration config, ConfigSync configSync, PeerNetwork peers, IpcProvider ipcProvider) {
         _config = config;
+        _ipcProvider = ipcProvider;
         _configSync = configSync;
         _peers = peers;
     }
@@ -110,7 +114,7 @@ internal class PeerMonitorWidget : Widget {
             .ToList();
 
         using var table = ImRaii.Table(
-            "##peers", 8,
+            "##peers", 9,
             ImGuiTableFlags.Borders | ImGuiTableFlags.RowBg | ImGuiTableFlags.ScrollY | ImGuiTableFlags.SizingFixedFit,
             new Vector2(0, 0));
         if (!table) return;
@@ -123,6 +127,7 @@ internal class PeerMonitorWidget : Widget {
         ImGui.TableSetupColumn("Job", ImGuiTableColumnFlags.WidthFixed, 60);
         ImGui.TableSetupColumn("Party", ImGuiTableColumnFlags.WidthFixed, ImGui.CalcTextSize("Party").X);
         ImGui.TableSetupColumn("Zone", ImGuiTableColumnFlags.WidthFixed, 140);
+        ImGui.TableSetupColumn("Unlocks", ImGuiTableColumnFlags.WidthFixed, ImGui.CalcTextSize("Unlocks").X);
         ImGui.TableSetupColumn("Ping", ImGuiTableColumnFlags.WidthFixed, 55);
         ImGui.TableHeadersRow();
 
@@ -158,8 +163,28 @@ internal class PeerMonitorWidget : Widget {
             ImGui.Text(ZoneName(presence.TerritoryId));
 
             ImGui.TableNextColumn();
+            DrawUnlocksCell(peer);
+
+            ImGui.TableNextColumn();
             ImGui.Text(peer.IsLocal || peer.RoundTrip is not { } rtt ? "" : $"{rtt.TotalMilliseconds:0} ms");
         }
+    }
+
+    private void DrawUnlocksCell(Peer peer) {
+        if (peer.IsLocal) {
+            ImGui.TextDisabled(peer.Presence.DataStamp == 0 ? "-" : "ok");
+            return;
+        }
+
+        var sync = _ipcProvider.GetUnlockSync(peer);
+        var (color, text) = sync switch {
+            IpcProvider.PeerUnlockSync.Synced => (Style.Colors.Green, "Synced: the common emotes/mounts/... filters use its current data"),
+            IpcProvider.PeerUnlockSync.Outdated => (Style.Colors.Yellow, "Changed since the last copy: fetching the new data"),
+            IpcProvider.PeerUnlockSync.NotReceived => (Style.Colors.Red, "Not received yet"),
+            _ => (Style.Colors.Gray, "The client has not read its unlocks yet"),
+        };
+        ImUi.TextIcon(FontAwesomeIcon.Unlock, color);
+        ImUi.ToolTip(text);
     }
 
     private static void DrawPartyCell(Peer peer, Peer? local) {

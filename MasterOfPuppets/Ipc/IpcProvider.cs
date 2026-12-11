@@ -19,6 +19,7 @@ internal partial class IpcProvider : IDisposable, IFrameworkTickable {
     public IpcProvider(Configuration config, IIpcTransport transport, PeerNetwork peers) {
         _config = config;
         _peers = peers;
+        _peers.Changed += OnPeersChanged;
         _bus = new IpcBus<IpcMessage, IpcMessageType>(transport, DalamudApi.PluginLog);
     }
 
@@ -50,6 +51,7 @@ internal partial class IpcProvider : IDisposable, IFrameworkTickable {
         _disposed = true;
         // the last change, e.g. a slider released just before the unload
         FlushConfigurationBroadcast(immediate: true);
+        _peers.Changed -= OnPeersChanged;
         _bus.Dispose();
     }
 }
