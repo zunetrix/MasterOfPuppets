@@ -4,104 +4,93 @@ using System.Numerics;
 
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
-using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
 using MasterOfPuppets.Resources;
+using MasterOfPuppets.Util;
+using MasterOfPuppets.WindowLayouts;
 
 namespace MasterOfPuppets;
 
 internal partial class WindowLayoutWidget {
+    /// <summary>Collapsed list: layout numbers only, to switch layout while collapsed.</summary>
+    private void DrawListStrip() {
+        EditorPanels.ListExpandButton("WindowLayoutList", PanelLayout, _configSync.Save);
+        for (var i = 0; i < _config.WindowLayouts.Count; i++) {
+            using (ThemeManager.PushSelectionColors(i == _selLayout)) {
+                if (ImGui.Selectable($"{i + 1}##StripLayout_{i}", i == _selLayout))
+                    SelectLayout(i);
+            }
+            ImUi.ToolTip(_config.WindowLayouts[i].Name);
+        }
+    }
+
     private void DrawLeftPanel() {
-        // Header row: [+] button + search
-        using (ImRaii.Group()) {
+        EditorPanels.ListHeader("LAYOUTS", PanelLayout, _configSync.Save);
 
-            bool discovering = _ipcProvider.IsDiscoveringInstances;
-            using (ImRaii.Disabled(discovering)) {
+        if (ImUi.IconButtonStyled(FontAwesomeIcon.Plus, ImUiTone.Primary, "##wladd", "New layout"))
+            ImGui.OpenPopup("##wlnew");
+
+        using (var popup = ImUi.Popup("##wlnew")) {
+            if (popup) {
+                ImGui.Text("Name:");
                 ImGui.SameLine();
-                if (ImGui.Button("Auto-Tiled##wlautoall")) {
-                    _ipcProvider.ApplyAutoTiledLayout(AutoTileMode.Grid);
-                }
-                ImUi.ToolTip("Automatically apply tiled layout to all running clients");
-
-                ImGui.SameLine();
-                if (ImGui.Button("Auto-Tiled 16:9##wlautoall169")) {
-                    _ipcProvider.ApplyAutoTiledLayout(AutoTileMode.Grid16x9);
-                }
-                ImUi.ToolTip("Automatically apply tiled layout (maintaining 16:9 aspect ratio) to all running clients.");
-
-                ImGui.SameLine();
-                if (ImGui.Button("Auto-Tiled 4 Cols##wlautoall4c")) {
-                    _ipcProvider.ApplyAutoTiledLayout(AutoTileMode.FourColumns);
-                }
-                ImUi.ToolTip("Automatically apply a 4-column tiled layout filling the whole screen.");
-            }
-            ImGui.Separator();
-
-            if (ImUi.IconButtonStyled(FontAwesomeIcon.Plus, ImUiTone.Primary, "##wladd", "New layout"))
-                ImGui.OpenPopup("##wlnew");
-
-            using (var popup = ImUi.Popup("##wlnew")) {
-                if (popup) {
-                    ImGui.Text("Name:");
+                ImGui.SetNextItemWidth(180 * Scale);
+                var enter = ImGui.InputText("##wlnewname", ref _newLayoutName, 64, ImGuiInputTextFlags.EnterReturnsTrue);
+                var dupName = !string.IsNullOrWhiteSpace(_newLayoutName)
+                              && _config.WindowLayouts.Any(l => l.Name.Equals(_newLayoutName.Trim(), StringComparison.OrdinalIgnoreCase));
+                if (dupName) {
                     ImGui.SameLine();
-                    ImGui.SetNextItemWidth(180);
-                    bool enter = ImGui.InputText("##wlnewname", ref _newLayoutName, 64, ImGuiInputTextFlags.EnterReturnsTrue);
-                    bool dupName = !string.IsNullOrWhiteSpace(_newLayoutName) &&
-                        _config.WindowLayouts.Any(l =>
-                            l.Name.Equals(_newLayoutName.Trim(), StringComparison.OrdinalIgnoreCase));
-                    if (dupName) {
-                        ImGui.SameLine();
-                        ImGui.TextColored(Style.Colors.Yellow, "already exists");
-                    }
-                    if ((enter || ImGui.Button("Create")) && !string.IsNullOrWhiteSpace(_newLayoutName) && !dupName) {
-                        AddLayout();
-                        ImGui.CloseCurrentPopup();
-                    }
+                    ImGui.TextColored(Style.Colors.Yellow, "already exists");
+                }
+                if ((enter || ImGui.Button("Create")) && !string.IsNullOrWhiteSpace(_newLayoutName) && !dupName) {
+                    AddLayout();
+                    ImGui.CloseCurrentPopup();
                 }
             }
-
-            ImGui.SameLine();
-            ImGui.SetNextItemWidth(-1);
-            ImGui.InputTextWithHint("##wlsrch", Language.SearchInputLabel, ref _searchFilter, 64);
-            ImGui.Separator();
         }
 
-        // Layout list
+        ImGui.SameLine();
+        ImGui.SetNextItemWidth(-1);
+        ImGui.InputTextWithHint("##wlsrch", Language.SearchInputLabel, ref _searchFilter, 64);
+        ImGui.Separator();
+
         var layouts = _config.WindowLayouts;
-        float btnW = ImGui.GetFrameHeight();
-        float spc = ImGui.GetStyle().ItemSpacing.X + 3 * ImGuiHelpers.GlobalScale;
-        float actColW = btnW * 3 + spc * 2;
-        float listH = ImGui.GetContentRegionAvail().Y;
+        var buttonWidth = ImGui.GetFrameHeight();
+        var actionsWidth = buttonWidth * 3 + ImGui.GetStyle().ItemSpacing.X * 2 + 6 * Scale;
 
         if (!ImGui.BeginTable("##wlltbl", 3,
-            ImGuiTableFlags.RowBg | ImGuiTableFlags.NoSavedSettings |
-            ImGuiTableFlags.ScrollY | ImGuiTableFlags.BordersInnerV,
-            new Vector2(-1, listH)))
+                ImGuiTableFlags.RowBg | ImGuiTableFlags.NoSavedSettings | ImGuiTableFlags.ScrollY | ImGuiTableFlags.BordersInnerV,
+                new Vector2(-1, ImGui.GetContentRegionAvail().Y)))
             return;
 
         ImGui.TableSetupScrollFreeze(0, 1);
-        ImGui.TableSetupColumn("#", ImGuiTableColumnFlags.WidthFixed, 28f);
+        ImGui.TableSetupColumn("#", ImGuiTableColumnFlags.WidthFixed, 28f * Scale);
         ImGui.TableSetupColumn("Layout", ImGuiTableColumnFlags.WidthStretch);
-        ImGui.TableSetupColumn("##wlacts", ImGuiTableColumnFlags.WidthFixed, actColW);
+        ImGui.TableSetupColumn("##wlacts", ImGuiTableColumnFlags.WidthFixed, actionsWidth);
         ImGui.TableHeadersRow();
 
         int moveFrom = -1, moveTo = -1;
+        var monitorAreas = _monitors.Select(m => m.Area).ToList();
 
-        for (int i = 0; i < layouts.Count; i++) {
+        for (var i = 0; i < layouts.Count; i++) {
             var layout = layouts[i];
-            if (!string.IsNullOrEmpty(_searchFilter) &&
-                !layout.Name.Contains(_searchFilter, StringComparison.OrdinalIgnoreCase))
+            if (!string.IsNullOrEmpty(_searchFilter) && !layout.Name.Contains(_searchFilter, StringComparison.OrdinalIgnoreCase))
                 continue;
 
-            ImGui.PushID(i);
+            using var id = ImRaii.PushId(i);
             ImGui.TableNextRow();
 
-            // Col 0: row number
+            // number, or a warning when the layout has problems
             ImGui.TableNextColumn();
-            ImGui.TextDisabled($"{i + 1}");
+            var warnings = WindowLayoutValidation.Validate(layout, _config.Characters, _config.CidsGroups, monitorAreas).Where(x => x.IsWarning).ToList();
+            if (warnings.Count > 0) {
+                ImUi.TextIcon(FontAwesomeIcon.ExclamationTriangle, ImUi.ToneColor(ImUiTone.Warning));
+                ImUi.ToolTip(string.Join("\n", warnings.Take(8).Select(x => x.Message)) + (warnings.Count > 8 ? $"\n... {warnings.Count - 8} more" : string.Empty));
+            } else {
+                ImGui.TextDisabled($"{i + 1}");
+            }
 
-            // Col 1: name / rename input
             ImGui.TableNextColumn();
             if (_renamingIdx == i) {
                 if (_renamingFocusPending) {
@@ -109,71 +98,61 @@ internal partial class WindowLayoutWidget {
                     _renamingFocusPending = false;
                 }
                 ImGui.SetNextItemWidth(-1);
-                if (ImGui.InputText("##wlrenin", ref _renameBuffer, 64,
-                    ImGuiInputTextFlags.EnterReturnsTrue | ImGuiInputTextFlags.AutoSelectAll))
+                if (ImGui.InputText("##wlrenin", ref _renameBuffer, 64, ImGuiInputTextFlags.EnterReturnsTrue | ImGuiInputTextFlags.AutoSelectAll))
                     CommitRename(i);
                 if (ImGui.IsItemDeactivated() && _renamingIdx == i)
                     CommitRename(i);
             } else {
                 using (ThemeManager.PushSelectionColors(i == _selLayout)) {
-                    bool clicked = ImGui.Selectable(
-                        layout.Name.Length > 0 ? layout.Name : "(unnamed)",
-                        i == _selLayout);
-                    if (clicked && _selLayout != i) {
-                        _selLayout = i;
-                        _selSlot = -1;
-                    }
+                    if (ImGui.Selectable(layout.Name.Length > 0 ? layout.Name : "(unnamed)", i == _selLayout))
+                        SelectLayout(i);
                 }
+                ImUi.ToolTip($"{layout.Slots.Count} slot(s){(layout.RelativeToMonitor ? ", follows the monitor's resolution" : string.Empty)}");
 
-                // Drag source
                 if (ImGui.BeginDragDropSource()) {
                     unsafe {
-                        ImGui.SetDragDropPayload("DND_WLAYOUT",
-                            new ReadOnlySpan<byte>(&i, sizeof(int)), ImGuiCond.None);
+                        var index = i;
+                        ImGui.SetDragDropPayload("DND_WLAYOUT", new ReadOnlySpan<byte>(&index, sizeof(int)), ImGuiCond.None);
                     }
                     ImGui.Text(layout.Name.Length > 0 ? layout.Name : "(unnamed)");
                     ImGui.EndDragDropSource();
                 }
-
-                // Drop target
                 using (ImRaii.PushColor(ImGuiCol.DragDropTarget, Style.Components.DragDropTarget)) {
                     if (ImGui.BeginDragDropTarget()) {
                         var payload = ImGui.AcceptDragDropPayload("DND_WLAYOUT");
-                        bool dropping = false;
-                        unsafe { dropping = !payload.IsNull; }
-                        if (dropping && payload.IsDelivery()) {
-                            unsafe { moveFrom = *(int*)payload.Data; moveTo = i; }
+                        unsafe {
+                            if (!payload.IsNull && payload.IsDelivery()) {
+                                moveFrom = *(int*)payload.Data;
+                                moveTo = i;
+                            }
                         }
                         ImGui.EndDragDropTarget();
                     }
                 }
 
-                // Context menu
                 using (var popup = ImUi.ContextMenu($"##wlcm{i}")) {
-                    if (popup) {
-                        if (ImGui.MenuItem("Clone")) {
-                            var clone = layout.Clone();
-                            clone.Name = MakeUniqueName(clone.Name);
-                            _config.WindowLayouts.Insert(i + 1, clone);
-                            _configSync.Save();
-                        }
+                    if (popup && ImGui.MenuItem("Clone")) {
+                        var clone = layout.Clone();
+                        clone.Name = MakeUniqueName(clone.Name);
+                        _config.WindowLayouts.Insert(i + 1, clone);
+                        _configSync.Save();
                     }
                 }
             }
 
-            // Col 2: actions - Delete | Rename | Apply
+            // actions: delete | rename | apply
             ImGui.TableNextColumn();
             if (ImUi.GuardIconButton(FontAwesomeIcon.Trash, $"##wldel{i}", tone: ImUiTone.Danger)) {
                 _config.WindowLayouts.RemoveAt(i);
-                if (_selLayout == i)
+                if (_selLayout == i) {
                     _selLayout = layouts.Count > 0 ? Math.Min(i, layouts.Count - 1) : -1;
-                else if (_selLayout > i)
+                    _selSlot = -1;
+                } else if (_selLayout > i) {
                     _selLayout--;
+                }
                 if (_renamingIdx == i) _renamingIdx = -1;
                 else if (_renamingIdx > i) _renamingIdx--;
-                _selSlot = -1;
                 _configSync.Save();
-                ImGui.PopID();
                 break;
             }
 
@@ -187,14 +166,16 @@ internal partial class WindowLayoutWidget {
             ImGui.SameLine();
             using (ImRaii.Disabled(_ipcProvider.IsDiscoveringInstances)) {
                 if (ImUi.IconButtonStyled(FontAwesomeIcon.Play, ImUiTone.Success, $"##wlexec{i}",
-                        "Apply layout to all clients.\nClients not logged in fill the slots whose characters aren't online, in launch order."))
+                        "Apply layout to all clients.\nClients not logged in fill the slots whose characters aren't online, in launch order.\nRight click: apply to a group or one slot, identify, copy the command."))
                     _ipcProvider.ApplyWindowLayout(layout.Name);
             }
-
-            ImGui.PopID();
+            using (var popup = ImUi.ContextMenu($"##wlexecmenu{i}")) {
+                if (popup) DrawApplyMenu(layout, i);
+            }
         }
 
-        // Apply reorder after full render
+        ImGui.EndTable();
+
         if (moveFrom >= 0 && moveTo >= 0 && moveFrom != moveTo) {
             var moved = layouts[moveFrom];
             layouts.RemoveAt(moveFrom);
@@ -204,8 +185,32 @@ internal partial class WindowLayoutWidget {
             else if (_selLayout < moveFrom && _selLayout >= moveTo) _selLayout++;
             _configSync.Save();
         }
+    }
 
-        ImGui.EndTable();
+    private void DrawApplyMenu(WindowLayout layout, int layoutIndex) {
+        if (ImGui.MenuItem("Apply to all clients"))
+            _ipcProvider.ApplyWindowLayout(layout.Name);
+
+        if (ImGui.BeginMenu("Apply to a group", _config.CidsGroups.Count > 0)) {
+            foreach (var group in _config.CidsGroups) {
+                if (ImGui.MenuItem($"{group.Name} ({group.Cids.Count})##applygroup_{group.Name}"))
+                    _ipcProvider.ApplyWindowLayout(layout.Name, group.Cids.ToHashSet());
+            }
+            ImGui.EndMenu();
+        }
+
+        var slot = layoutIndex == _selLayout ? SelectedSlot : null;
+        if (ImGui.MenuItem(slot != null ? $"Apply slot {_selSlot + 1} only ({SlotWho(slot)})" : "Apply the selected slot only", string.Empty, false, slot != null))
+            _ipcProvider.ApplyWindowLayout(layout.Name, slot!.GetEffectiveCids(_config.CidsGroups));
+
+        ImGui.Separator();
+        if (ImGui.MenuItem("Identify windows"))
+            Identify(layout);
+        if (ImGui.MenuItem("Copy command")) {
+            ImGui.SetClipboardText($"/mop layout \"{ArgumentParser.EscapeQuotedArgument(layout.Name)}\"");
+            DalamudApi.ShowNotification("Command copied", Dalamud.Interface.ImGuiNotification.NotificationType.Success, 2000);
+        }
+        ImUi.ToolTip("In a macro, every client runs it and moves its own window");
     }
 
     private void CommitRename(int i) {
@@ -215,12 +220,5 @@ internal partial class WindowLayoutWidget {
             _config.WindowLayouts[i].Name = trimmed;
         _renamingIdx = -1;
         _configSync.Save();
-    }
-
-    private string MakeUniqueName(string baseName) {
-        if (!_config.WindowLayouts.Any(l => l.Name == baseName)) return baseName;
-        int n = 2;
-        while (_config.WindowLayouts.Any(l => l.Name == $"{baseName} ({n})")) n++;
-        return $"{baseName} ({n})";
     }
 }

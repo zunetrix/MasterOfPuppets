@@ -1,3 +1,7 @@
+using System.Globalization;
+
+using MasterOfPuppets.WindowLayouts;
+
 namespace MasterOfPuppets.Ipc;
 
 /// <summary>Applies the window layout messages.</summary>
@@ -5,6 +9,25 @@ namespace MasterOfPuppets.Ipc;
 internal sealed partial class WindowLayoutIpcHandler : IIpcHandler {
     private readonly GameWindowManager _gameWindow;
     private readonly IpcProvider _ipc;
+    private readonly WindowIdentifyOverlay _identify;
+
+    [IpcHandle(IpcMessageType.IdentifyWindows)]
+    private void HandleIdentifyWindows(IpcMessage message) {
+        var data = message.StringData;
+        if (data == null || data.Length == 0) return;
+        var duration = int.TryParse(data[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out var ms) ? ms : 3000;
+        var cid = DalamudApi.PlayerState.ContentId;
+        var label = "-";
+        for (var i = 1; i < data.Length; i++) {
+            var sep = data[i].IndexOf(';');
+            if (sep <= 0 || !ulong.TryParse(data[i][..sep], NumberStyles.Integer, CultureInfo.InvariantCulture, out var entryCid) || entryCid != cid)
+                continue;
+            label = data[i][(sep + 1)..];
+            break;
+        }
+        var name = cid != 0 ? DalamudApi.PlayerState.CharacterName.ToString() : "Not logged in";
+        _identify.Show(label, label == "-" ? $"{name} (not in this layout)" : name, duration);
+    }
 
     [IpcHandle(IpcMessageType.ApplyWindowPlacements)]
     private void HandleApplyWindowPlacements(IpcMessage message) {

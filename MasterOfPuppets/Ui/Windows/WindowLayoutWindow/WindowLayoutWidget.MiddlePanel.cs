@@ -1,9 +1,10 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
-using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
 using MasterOfPuppets.WindowLayouts;
@@ -11,454 +12,353 @@ using MasterOfPuppets.WindowLayouts;
 namespace MasterOfPuppets;
 
 internal partial class WindowLayoutWidget {
+    private static readonly uint[] SlotColors = [
+        0xFF4CAF83, 0xFF4C83AF, 0xFFAF834C, 0xFFAF4C83,
+        0xFF83AF4C, 0xFF4C4CAF, 0xFFAF4C4C, 0xFF4CAFAF,
+    ];
+
+    /// <summary>Snap distance on the canvas, in canvas pixels.</summary>
+    private const float SnapCanvasPixels = 10f;
+
     private void DrawMiddlePanel() {
         var layout = SelectedLayout;
-
-        // Toolbar
-        using (ImRaii.Disabled(layout == null)) {
-            if (ImUi.IconButtonStyled(FontAwesomeIcon.Plus, ImUiTone.Primary, "##wladdslot", "Add slot")) {
-                var slot = new WindowLayoutSlot { X = 0, Y = 0, Width = 960, Height = 540 };
-                layout.Slots.Add(slot);
-                _selSlot = layout.Slots.Count - 1;
-                _configSync.Save();
-            }
-
-            ImGui.SameLine();
-
-            using (ImRaii.PushColor(ImGuiCol.Button, _captureInProgress
-                ? new Vector4(0.6f, 0.4f, 0f, 1f)
-                : ImGui.GetStyle().Colors[(int)ImGuiCol.Button])) {
-                if (ImGui.Button(_captureInProgress
-                    ? $"Capturing... ({_captureCooldown:F1}s)##wlcapture"
-                    : "Capture From Screen##wlcapture")) {
-                    if (!_captureInProgress && layout != null)
-                        BeginCapture();
-                }
-            }
-            ImUi.ToolTip("Ask all connected clients to report their current window position and size, then populate slots automatically.");
-
-            ImGui.SameLine();
-
-            if (ImGui.Button("Generate...##wlgenerate")) {
-                ImGui.OpenPopup("Generate Layout##wlgenpop");
-            }
-            ImUi.ToolTip("Generate a layout pattern like Tile, Stack, or Titlebar.");
-        }
-        // DrawGeneratePopup must stay outside tabs - popups are global
-        DrawGeneratePopup();
-
+        DrawToolbar(layout);
         ImGui.Separator();
 
         if (layout == null) {
-            ImGui.TextDisabled("Select or create a layout");
+            ImUi.TextMuted("Select or create a layout on the left");
             return;
         }
 
-        // Enumerate monitors; fall back to primary work area if none detected
-        var monitors = WindowsApi.EnumerateMonitors();
-        if (monitors.Count == 0) {
-            GetSystemMetrics_TryGetScreenWorkArea(out var fb);
-            monitors.Add(new WindowsApi.MONITORINFO {
-                cbSize = 0,
-                rcMonitor = fb,
-                rcWork = fb,
-                dwFlags = WindowsApi.MONITORINFOF_PRIMARY,
-            });
-        }
-
-        _selectedMonitorTab = Math.Clamp(_selectedMonitorTab, 0, monitors.Count - 1);
-
-        var slotColors = new uint[] {
-            0xFF4CAF83, 0xFF4C83AF, 0xFFAF834C, 0xFFAF4C83,
-            0xFF83AF4C, 0xFF4C4CAF, 0xFFAF4C4C, 0xFF4CAFAF,
-        };
-
-        if (monitors.Count > 1) {
-            if (ImGui.BeginTabBar("##wlmonitortabs")) {
-                for (int m = 0; m < monitors.Count; m++) {
-                    bool isPrimary = (monitors[m].dwFlags & WindowsApi.MONITORINFOF_PRIMARY) != 0;
-                    var mr = monitors[m].rcMonitor;
-                    string label = isPrimary
-                        ? $"Monitor {m + 1} (Primary)  {mr.Width}x{mr.Height}##wlmontab{m}"
-                        : $"Monitor {m + 1}  {mr.Width}x{mr.Height}##wlmontab{m}";
-                    if (ImGui.BeginTabItem(label)) {
-                        _selectedMonitorTab = m;
-                        DrawMonitorCanvas(layout, monitors[m], slotColors);
-                        ImGui.EndTabItem();
-                    }
-                }
-                ImGui.EndTabBar();
+        _selectedMonitorTab = Math.Clamp(_selectedMonitorTab, 0, _monitors.Count - 1);
+        if (_monitors.Count > 1) {
+            using var bar = ImRaii.TabBar("##wlmonitortabs");
+            if (!bar) return;
+            for (var m = 0; m < _monitors.Count; m++) {
+                var area = _monitors[m].Area;
+                var label = _monitors[m].Primary
+                    ? $"Monitor {m + 1} (Primary)  {area.Width}x{area.Height}##wlmontab{m}"
+                    : $"Monitor {m + 1}  {area.Width}x{area.Height}##wlmontab{m}";
+                using var tab = ImRaii.TabItem(label);
+                if (!tab) continue;
+                _selectedMonitorTab = m;
+                DrawMonitorCanvas(layout, _monitors[m]);
             }
         } else {
-            DrawMonitorCanvas(layout, monitors[0], slotColors);
+            DrawMonitorCanvas(layout, _monitors[0]);
         }
     }
 
-    private static bool SlotIntersectsMonitor(WindowLayoutSlot slot, WindowsApi.MONITORINFO mon) {
-        var r = mon.rcMonitor;
-        return slot.X < r.Right && slot.X + slot.Width > r.Left
-            && slot.Y < r.Bottom && slot.Y + slot.Height > r.Top;
+    private void DrawToolbar(WindowLayout? layout) {
+        using (ImRaii.Disabled(layout == null)) {
+            if (ImUi.IconButtonStyled(FontAwesomeIcon.Plus, ImUiTone.Primary, "##wladdslot", "Add slot") && layout != null) {
+                var work = _monitors[Math.Clamp(_selectedMonitorTab, 0, _monitors.Count - 1)].Work;
+                layout.Slots.Add(new WindowLayoutSlot { X = work.X, Y = work.Y, Width = Math.Min(960, work.Width), Height = Math.Min(540, work.Height) });
+                _selSlot = layout.Slots.Count - 1;
+                _configSync.Save();
+            }
+        }
+
+        ImGui.SameLine();
+        using (ImRaii.PushColor(ImGuiCol.Button, new Vector4(0.6f, 0.4f, 0f, 1f), _captureInProgress)) {
+            if (ImUi.IconButton(FontAwesomeIcon.Camera, "##wlcapture", _captureInProgress
+                    ? $"Capturing... ({CaptureTimeoutSeconds - _captureElapsed:F1}s)"
+                    : "Capture from the screen: asks every client where its window is") && !_captureInProgress)
+                ImGui.OpenPopup("##wlcapturemenu");
+        }
+        using (var popup = ImUi.Popup("##wlcapturemenu")) {
+            if (popup) {
+                if (ImGui.MenuItem("Update this layout's slots", string.Empty, false, layout != null))
+                    BeginCapture(CaptureMode.Update);
+                ImUi.ToolTip("Each window updates the slot of its character; characters without a slot get a new one");
+                if (ImGui.MenuItem("Into a new layout"))
+                    BeginCapture(CaptureMode.NewLayout);
+                if (ImGui.MenuItem("Selected slot only", string.Empty, false, SelectedSlot != null))
+                    BeginCapture(CaptureMode.SelectedSlot);
+            }
+        }
+
+        ImGui.SameLine();
+        if (ImUi.IconButton(FontAwesomeIcon.ThLarge, "##wlgenerate", "Generate slots: grid, cascade or title bars"))
+            ImGui.OpenPopup(GenerateModalId);
+        DrawGenerateModal();
+
+        ImGui.SameLine();
+        using (ImRaii.Disabled(_ipcProvider.IsDiscoveringInstances)) {
+            if (ImUi.IconButton(FontAwesomeIcon.Magic, "##wlapplynow", "Arrange every running client now, without a saved layout"))
+                ImGui.OpenPopup("##wlapplynowmenu");
+        }
+        using (var popup = ImUi.Popup("##wlapplynowmenu")) {
+            if (popup) {
+                ImUi.TextMuted("Arrange every running client now");
+                if (ImGui.MenuItem("Tiled"))
+                    _ipcProvider.ApplyAutoTiledLayout(AutoTileMode.Grid);
+                if (ImGui.MenuItem("Tiled 16:9"))
+                    _ipcProvider.ApplyAutoTiledLayout(AutoTileMode.Grid16x9);
+                if (ImGui.MenuItem("Tiled, 4 columns"))
+                    _ipcProvider.ApplyAutoTiledLayout(AutoTileMode.FourColumns);
+            }
+        }
+
+        ImGui.SameLine();
+        using (ImRaii.Disabled(layout == null)) {
+            if (ImUi.IconButton(FontAwesomeIcon.Eye, "##wlidentify", "Identify windows: shows the slot number over every client's window for 3 seconds") && layout != null)
+                Identify(layout);
+
+            ImGui.SameLine();
+            using (ImRaii.Disabled(_history.UndoCount == 0)) {
+                if (ImUi.IconButton(FontAwesomeIcon.Undo, "##wlundo", $"Undo (Ctrl+Z) {_history.UndoCount}"))
+                    Undo();
+            }
+            ImGui.SameLine();
+            using (ImRaii.Disabled(_history.RedoCount == 0)) {
+                if (ImUi.IconButton(FontAwesomeIcon.Redo, "##wlredo", $"Redo (Ctrl+Y / Ctrl+Shift+Z) {_history.RedoCount}"))
+                    Redo();
+            }
+        }
+
+        ImGui.SameLine();
+        ImGui.Checkbox("Current##wlshowcurrent", ref _showCurrentPositions);
+        ImUi.ToolTip(_lastCapture.Count == 0
+            ? "Outline where each window is now (after a capture)"
+            : $"Outline where each window was at the last capture ({_lastCapture.Count})");
+
+        ImGui.SameLine();
+        ImUi.HelpMarker("""
+            Drag a slot to move it, its corner to resize it. Edges snap to the monitor and the other slots (hold Shift to place freely).
+            Arrow keys move the selected slot 1 px (Shift: 10 px). Right click a slot for more.
+            Ctrl+Z / Ctrl+Y: undo / redo.
+            """);
     }
 
-    private void DrawMonitorCanvas(WindowLayout layout, WindowsApi.MONITORINFO monitor, uint[] slotColors) {
-        // rcMonitor = full physical resolution - used for canvas aspect/scale and the label
-        int screenW = monitor.rcMonitor.Width;
-        int screenH = monitor.rcMonitor.Height;
-        int originX = monitor.rcMonitor.Left;
-        int originY = monitor.rcMonitor.Top;
-        if (screenW <= 0) screenW = 1920;
-        if (screenH <= 0) screenH = 1080;
-
-        // rcWork = usable area (taskbar excluded) - used only to clamp drag/resize
-        int workLeft = monitor.rcWork.Left;
-        int workTop = monitor.rcWork.Top;
-        int workW = monitor.rcWork.Width > 0 ? monitor.rcWork.Width : screenW;
-        int workH = monitor.rcWork.Height > 0 ? monitor.rcWork.Height : screenH;
+    private void DrawMonitorCanvas(WindowLayout layout, ScreenMonitor monitor) {
+        var area = monitor.Area;
+        var work = monitor.Work.Width > 0 && monitor.Work.Height > 0 ? monitor.Work : area;
+        var screenW = area.Width > 0 ? area.Width : 1920;
+        var screenH = area.Height > 0 ? area.Height : 1080;
 
         var avail = ImGui.GetContentRegionAvail();
-        float aspect = (float)screenW / screenH;
-        float canvasW = avail.X;
-        float canvasH = canvasW / aspect;
+        var aspect = (float)screenW / screenH;
+        var canvasW = avail.X;
+        var canvasH = canvasW / aspect;
         if (canvasH > avail.Y - 2) {
             canvasH = avail.Y - 2;
             canvasW = canvasH * aspect;
         }
-
-        float scaleX = canvasW / screenW;
-        float scaleY = canvasH / screenH;
+        var scaleX = canvasW / screenW;
+        var scaleY = canvasH / screenH;
 
         var canvasPos = ImGui.GetCursorScreenPos();
         var drawList = ImGui.GetWindowDrawList();
+        Vector2 ToCanvas(int x, int y) => canvasPos + new Vector2((x - area.X) * scaleX, (y - area.Y) * scaleY);
 
-        // Canvas background
-        drawList.AddRectFilled(canvasPos, canvasPos + new Vector2(canvasW, canvasH),
-            ImGui.ColorConvertFloat4ToU32(new Vector4(0.08f, 0.08f, 0.08f, 1f)));
-        drawList.AddRect(canvasPos, canvasPos + new Vector2(canvasW, canvasH),
-            ImGui.ColorConvertFloat4ToU32(new Vector4(0.4f, 0.4f, 0.4f, 1f)));
+        drawList.AddRectFilled(canvasPos, canvasPos + new Vector2(canvasW, canvasH), 0xFF141414);
+        drawList.AddRect(canvasPos, canvasPos + new Vector2(canvasW, canvasH), 0xFF666666);
+        // work area (without the taskbar)
+        if (!work.SameAs(area))
+            drawList.AddRect(ToCanvas(work.X, work.Y), ToCanvas(work.Right, work.Bottom), 0x40FFFFFF);
+        drawList.AddText(canvasPos + new Vector2(4, 2), 0xFF808080, $"{screenW}x{screenH}");
 
-        // Resolution label
-        drawList.AddText(canvasPos + new Vector2(4, 2),
-            ImGui.ColorConvertFloat4ToU32(new Vector4(0.5f, 0.5f, 0.5f, 1f)),
-            $"{screenW}x{screenH}");
-
-        // Clip rendering to canvas bounds
         drawList.PushClipRect(canvasPos, canvasPos + new Vector2(canvasW, canvasH), true);
-
-        // Dummy reserves the canvas space without stealing mouse focus
         ImGui.Dummy(new Vector2(canvasW, canvasH));
         if (ImGui.IsWindowHovered() && ImGui.IsMouseClicked(ImGuiMouseButton.Left) && !ImGui.IsAnyItemHovered())
             _selSlot = -1;
 
-        for (int i = 0; i < layout.Slots.Count; i++) {
+        if (_showCurrentPositions)
+            DrawCurrentPositions(drawList, ToCanvas);
+
+        var snapThreshold = Math.Max(1, (int)(SnapCanvasPixels / scaleX));
+        var snap = !ImGui.GetIO().KeyShift;
+
+        for (var i = 0; i < layout.Slots.Count; i++) {
             var slot = layout.Slots[i];
+            if (!Intersects(slot, area)) continue;
 
-            // Skip slots that live entirely on another monitor
-            if (!SlotIntersectsMonitor(slot, monitor)) continue;
+            var color = SlotColors[i % SlotColors.Length];
+            var selected = i == _selSlot;
+            var slotMin = ToCanvas(slot.X, slot.Y);
+            var slotMax = ToCanvas(slot.X + slot.Width, slot.Y + slot.Height);
+            var sw = slotMax.X - slotMin.X;
+            var sh = slotMax.Y - slotMin.Y;
 
-            var color = slotColors[i % slotColors.Length];
-            bool selected = i == _selSlot;
+            drawList.AddRectFilled(slotMin, slotMax, selected ? color : (color & 0x00FFFFFF) | 0x88000000);
+            var border = selected ? 0xFFFFFFFF : color;
+            drawList.AddRect(slotMin, slotMax, border, 0, ImDrawFlags.None, selected ? 2f : 1f);
 
-            float sx = canvasPos.X + (slot.X - originX) * scaleX;
-            float sy = canvasPos.Y + (slot.Y - originY) * scaleY;
-            float sw = slot.Width * scaleX;
-            float sh = slot.Height * scaleY;
+            // number, who, and whether the client is running
+            var lineHeight = ImGui.GetTextLineHeight();
+            if (sw > 24 && sh > lineHeight) {
+                var online = SlotOnline(slot);
+                var dot = slotMin + new Vector2(8, 3 + lineHeight * 0.5f);
+                drawList.AddCircleFilled(dot, 3.5f, online ? 0xFF50D050 : 0xFF707070);
+                drawList.AddText(slotMin + new Vector2(15, 3), 0xFFFFFFFF, $"{i + 1}");
+                if (sh > lineHeight * 2.2f)
+                    drawList.AddText(slotMin + new Vector2(6, 3 + lineHeight), 0xFFE0E0E0, SlotWho(slot));
+            }
 
-            var slotMin = new Vector2(sx, sy);
-            var slotMax = new Vector2(sx + sw, sy + sh);
-
-            uint fillColor = selected ? color : (color & 0x00FFFFFF) | 0x88000000;
-            uint borderColor = selected ? 0xFFFFFFFF : color;
-
-            drawList.AddRectFilled(slotMin, slotMax, fillColor);
-            drawList.AddRect(slotMin, slotMax, borderColor, 0, ImDrawFlags.None, selected ? 2f : 1f);
-
-            string label = $"#{i + 1}";
-            if (sw > 24 && sh > 14)
-                drawList.AddText(slotMin + new Vector2(4, 3), 0xFFFFFFFF, label);
-
-            // Resize handle (bottom-right corner)
-            var handleSize = new Vector2(8f * ImGuiHelpers.GlobalScale, 8f * ImGuiHelpers.GlobalScale);
+            var handleSize = new Vector2(8f * Scale);
             var handleMin = slotMax - handleSize;
-            drawList.AddRectFilled(handleMin, slotMax, borderColor);
+            drawList.AddRectFilled(handleMin, slotMax, border);
 
-            // Move button
+            // move
             ImGui.SetCursorScreenPos(slotMin);
-            ImGui.PushID(i * 2);
-            ImGui.InvisibleButton("##wlslot", new Vector2(MathF.Max(sw - handleSize.X, 1), MathF.Max(sh, 1)));
+            using (ImRaii.PushId(i * 2)) {
+                ImGui.InvisibleButton("##wlslot", new Vector2(MathF.Max(sw - handleSize.X, 1), MathF.Max(sh, 1)));
+                if (ImGui.IsItemHovered())
+                    ImGui.SetTooltip($"{SlotLabel(layout, i)}\n{slot.X}, {slot.Y}{(SlotOnline(slot) ? string.Empty : "\nclient not running")}");
+                if (ImGui.IsItemActivated()) {
+                    _selSlot = i;
+                    _dragStartX = slot.X;
+                    _dragStartY = slot.Y;
+                }
+                if (ImGui.IsItemClicked(ImGuiMouseButton.Right))
+                    _selSlot = i;
 
-            if (ImGui.IsItemActivated()) {
-                _selSlot = i;
-                _dragStartX = slot.X;
-                _dragStartY = slot.Y;
-            } else if (ImGui.IsItemClicked()) {
-                _selSlot = i;
+                if (selected && ImGui.IsItemActive() && ImGui.IsMouseDragging(ImGuiMouseButton.Left)) {
+                    var delta = ImGui.GetMouseDragDelta(ImGuiMouseButton.Left, 0f);
+                    var x = _dragStartX + (int)(delta.X / scaleX);
+                    var y = _dragStartY + (int)(delta.Y / scaleY);
+                    if (snap) {
+                        x = WindowLayoutTransforms.SnapSpan(x, slot.Width, EdgesX(layout, i, work), snapThreshold);
+                        y = WindowLayoutTransforms.SnapSpan(y, slot.Height, EdgesY(layout, i, work), snapThreshold);
+                    }
+                    slot.X = Math.Clamp(x, work.X, Math.Max(work.X, work.Right - slot.Width));
+                    slot.Y = Math.Clamp(y, work.Y, Math.Max(work.Y, work.Bottom - slot.Height));
+                }
+                if (ImGui.IsItemDeactivated())
+                    _configSync.Save();
+
+                using (var menu = ImUi.ContextMenu($"##wlslotmenu{i}")) {
+                    if (menu) DrawSlotMenu(layout, i, work);
+                }
             }
 
-            if (selected && ImGui.IsItemActive() && ImGui.IsMouseDragging(ImGuiMouseButton.Left)) {
-                var delta = ImGui.GetMouseDragDelta(ImGuiMouseButton.Left, 0f);
-                int newX = _dragStartX + (int)(delta.X / scaleX);
-                int newY = _dragStartY + (int)(delta.Y / scaleY);
-                slot.X = (int)Math.Clamp(newX, workLeft, workLeft + workW - slot.Width);
-                slot.Y = (int)Math.Clamp(newY, workTop, workTop + workH - slot.Height);
-            }
-
-            if (ImGui.IsItemDeactivatedAfterEdit() || (ImGui.IsItemDeactivated() && ImGui.GetMouseDragDelta(ImGuiMouseButton.Left, 0f).LengthSquared() > 0)) {
-                _configSync.Save();
-            }
-            ImGui.PopID();
-
-            // Resize button
+            // resize
             ImGui.SetCursorScreenPos(handleMin);
-            ImGui.PushID(i * 2 + 1);
-            ImGui.InvisibleButton("##wlresize", handleSize);
-            if (ImGui.IsItemHovered()) ImGui.SetMouseCursor(ImGuiMouseCursor.ResizeAll);
-
-            if (ImGui.IsItemActivated()) {
-                _selSlot = i;
-                _dragStartW = slot.Width;
-                _dragStartH = slot.Height;
-            } else if (ImGui.IsItemClicked()) {
-                _selSlot = i;
+            using (ImRaii.PushId(i * 2 + 1)) {
+                ImGui.InvisibleButton("##wlresize", handleSize);
+                if (ImGui.IsItemHovered()) ImGui.SetMouseCursor(ImGuiMouseCursor.ResizeAll);
+                if (ImGui.IsItemActivated()) {
+                    _selSlot = i;
+                    _dragStartW = slot.Width;
+                    _dragStartH = slot.Height;
+                }
+                if (selected && ImGui.IsItemActive() && ImGui.IsMouseDragging(ImGuiMouseButton.Left)) {
+                    var delta = ImGui.GetMouseDragDelta(ImGuiMouseButton.Left, 0f);
+                    var right = slot.X + _dragStartW + (int)(delta.X / scaleX);
+                    var bottom = slot.Y + _dragStartH + (int)(delta.Y / scaleY);
+                    if (snap) {
+                        right = WindowLayoutTransforms.SnapEdge(right, EdgesX(layout, i, work), snapThreshold);
+                        bottom = WindowLayoutTransforms.SnapEdge(bottom, EdgesY(layout, i, work), snapThreshold);
+                    }
+                    slot.Width = Math.Clamp(right - slot.X, WindowLayoutGenerator.MinWidth, Math.Max(WindowLayoutGenerator.MinWidth, work.Right - slot.X));
+                    slot.Height = Math.Clamp(bottom - slot.Y, 8, Math.Max(8, work.Bottom - slot.Y));
+                }
+                if (ImGui.IsItemDeactivated())
+                    _configSync.Save();
             }
-
-            if (selected && ImGui.IsItemActive() && ImGui.IsMouseDragging(ImGuiMouseButton.Left)) {
-                var delta = ImGui.GetMouseDragDelta(ImGuiMouseButton.Left, 0f);
-                int newW = _dragStartW + (int)(delta.X / scaleX);
-                int newH = _dragStartH + (int)(delta.Y / scaleY);
-                slot.Width = (int)Math.Clamp(newW, 100, workLeft + workW - slot.X);
-                slot.Height = (int)Math.Clamp(newH, 60, workTop + workH - slot.Y);
-            }
-
-            if (ImGui.IsItemDeactivatedAfterEdit() || (ImGui.IsItemDeactivated() && ImGui.GetMouseDragDelta(ImGuiMouseButton.Left, 0f).LengthSquared() > 0)) {
-                _configSync.Save();
-            }
-            ImGui.PopID();
         }
 
         drawList.PopClipRect();
+        HandleNudge(layout);
     }
 
-
-
-    private int _layoutGenMode = 0; // 0 = Tile, 1 = Stack, 2 = Titlebar
-
-    // Tile settings
-    private int _genTileMode = 0; // 0 = Auto, 1 = Fixed
-    private int _genTileColumns = 2;
-    private int _genTileAspect = 0; // 0 = Stretch, 1 = Keep Proportion (16:9)
-
-    // Stack settings
-    private int _genStackWidth = 1280;
-    private int _genStackHeight = 720;
-    private int _genStackOffsetX = 30;
-    private int _genStackOffsetY = 30;
-
-    // Titlebar settings
-    private int _genTitlebarMainWidth = 1280;
-    private int _genTitlebarMainHeight = 720;
-    private int _genTitlebarWidth = 640;
-    private int _genTitlebarHeight = 8;
-
-    private void DrawGeneratePopup() {
-        using var popUp = ImUi.Popup("Generate Layout##wlgenpop", ImGuiWindowFlags.NoResize);
-        if (!popUp) return;
-
-        ImGui.Text("Generate slots automatically based on a pattern.");
-        ImGui.Spacing();
-
-        ImGui.SetNextItemWidth(150 * ImGuiHelpers.GlobalScale);
-        ImGui.Combo("Pattern##wlgenmode", ref _layoutGenMode, "Grid (Tile)\0Cascade (Stack)\0Titlebar (Minimal)\0");
-
-        ImGui.Spacing();
-        ImGui.Separator();
-        ImGui.Spacing();
-
-        if (_layoutGenMode == 0) {
-            // Tile
-            ImGui.SetNextItemWidth(150 * ImGuiHelpers.GlobalScale);
-            ImGui.Combo("Division##wlgentilediv", ref _genTileMode, "Auto-Factorize\0Fixed Columns\0");
-
-            if (_genTileMode == 1) {
-                ImGui.SetNextItemWidth(150 * ImGuiHelpers.GlobalScale);
-                ImGui.InputInt("Columns##wltiledcols", ref _genTileColumns);
-                _genTileColumns = Math.Clamp(_genTileColumns, 1, 16);
-            }
-
-            ImGui.SetNextItemWidth(150 * ImGuiHelpers.GlobalScale);
-            ImGui.Combo("Proportions##wlgentileasp", ref _genTileAspect, "Stretch to fit\0Keep Aspect (16:9)\0");
-        } else if (_layoutGenMode == 1) {
-            // Stack
-            ImGui.TextDisabled("Base Window Size");
-            ImGui.SetNextItemWidth(80 * ImGuiHelpers.GlobalScale);
-            ImGui.InputInt("Width##wlgenstackw", ref _genStackWidth);
-            ImGui.SameLine();
-            ImGui.SetNextItemWidth(80 * ImGuiHelpers.GlobalScale);
-            ImGui.InputInt("Height##wlgenstackh", ref _genStackHeight);
-
-            ImGui.TextDisabled("Cascade Offset");
-            ImGui.SetNextItemWidth(80 * ImGuiHelpers.GlobalScale);
-            ImGui.InputInt("Offset X##wlgenstackx", ref _genStackOffsetX);
-            ImGui.SameLine();
-            ImGui.SetNextItemWidth(80 * ImGuiHelpers.GlobalScale);
-            ImGui.InputInt("Offset Y##wlgenstacky", ref _genStackOffsetY);
-        } else if (_layoutGenMode == 2) {
-            // Titlebar
-            ImGui.TextDisabled("Main Slot Size");
-            ImGui.SetNextItemWidth(80 * ImGuiHelpers.GlobalScale);
-            ImGui.InputInt("Width##wlgentmainw", ref _genTitlebarMainWidth);
-            ImGui.SameLine();
-            ImGui.SetNextItemWidth(80 * ImGuiHelpers.GlobalScale);
-            ImGui.InputInt("Height##wlgentmainh", ref _genTitlebarMainHeight);
-
-            ImGui.TextDisabled("Alt Titlebar Size");
-            ImGui.SetNextItemWidth(80 * ImGuiHelpers.GlobalScale);
-            ImGui.InputInt("Width##wlgentaltw", ref _genTitlebarWidth);
-            ImGui.SameLine();
-            ImGui.SetNextItemWidth(80 * ImGuiHelpers.GlobalScale);
-            ImGui.InputInt("Height##wlgentalth", ref _genTitlebarHeight);
-        }
-
-        ImGui.Spacing();
-        ImGui.Separator();
-        ImGui.Spacing();
-
-        if (ImGui.Button("Generate Slots##wlgenapply", new Vector2(-1, 0))) {
-            ApplyGenerate();
-            ImGui.CloseCurrentPopup();
+    /// <summary>Dashed outline where each character's window was at the last capture.</summary>
+    private void DrawCurrentPositions(ImDrawListPtr drawList, Func<int, int, Vector2> toCanvas) {
+        foreach (var (cid, rect) in _lastCapture) {
+            var min = toCanvas(rect.X, rect.Y);
+            var max = toCanvas(rect.Right, rect.Bottom);
+            DashedRect(drawList, min, max, 0xB0FFFFFF);
+            drawList.AddText(new Vector2(min.X + 4, max.Y - ImGui.GetTextLineHeight() - 2), 0xB0FFFFFF, CharacterName(cid));
         }
     }
 
-    private void ApplyGenerate() {
-        GetSystemMetrics_TryGetScreenWorkArea(out var workArea);
-        int workLeft = workArea.Left;
-        int workTop = workArea.Top;
-        int screenW = workArea.Width;
-        int screenH = workArea.Height;
-        if (screenW <= 0) screenW = 1920;
-        if (screenH <= 0) screenH = 1080;
-
-        var peers = _ipcProvider.GetOnlinePeers();
-        int count = peers.Count;
-        if (count == 0) return;
-
-        var layout = SelectedLayout;
-        if (layout == null) {
-            var modeName = _layoutGenMode switch {
-                0 => "Tiled",
-                1 => "Stacked",
-                2 => "Titlebar",
-                _ => "Generated"
-            };
-            var name = MakeUniqueName(modeName);
-            _config.WindowLayouts.Add(new WindowLayout { Name = name });
-            _selLayout = _config.WindowLayouts.Count - 1;
-            layout = SelectedLayout!;
+    private static void DashedRect(ImDrawListPtr drawList, Vector2 min, Vector2 max, uint color) {
+        void Dashed(Vector2 a, Vector2 b) {
+            var length = Vector2.Distance(a, b);
+            if (length < 1) return;
+            var dir = (b - a) / length;
+            for (var t = 0f; t < length; t += 9f)
+                drawList.AddLine(a + dir * t, a + dir * MathF.Min(t + 5f, length), color, 1.2f);
         }
+        Dashed(min, new Vector2(max.X, min.Y));
+        Dashed(new Vector2(max.X, min.Y), max);
+        Dashed(max, new Vector2(min.X, max.Y));
+        Dashed(new Vector2(min.X, max.Y), min);
+    }
 
-        layout.Slots.Clear();
+    private static bool Intersects(WindowLayoutSlot slot, ScreenRect area) =>
+        slot.X < area.Right && slot.X + slot.Width > area.X && slot.Y < area.Bottom && slot.Y + slot.Height > area.Y;
 
-        if (_layoutGenMode == 0) {
-            // Tile logic
-            int cols = _genTileMode == 1 ? Math.Clamp(_genTileColumns, 1, count) : 1;
-            int rows = 1;
-
-            if (_genTileMode == 0) {
-                // Auto factorize
-                cols = (int)Math.Ceiling(Math.Sqrt(count));
-                rows = (int)Math.Ceiling((double)count / cols);
-
-                // If the factor is 2 and we only have 2, let's just make it 2 cols, 1 row
-                if (count == 2) {
-                    cols = 2;
-                    rows = 1;
-                }
-            } else {
-                rows = (int)Math.Ceiling((double)count / cols);
-            }
-
-            int cellW = screenW / cols;
-            int cellH = screenH / rows;
-
-            int globalSlotW = cellW;
-            int globalSlotH = cellH;
-
-            if (_genTileAspect == 1) { // Keep Aspect (16:9)
-                int targetH = (int)(globalSlotW * (9f / 16f));
-                if (targetH > cellH) {
-                    targetH = cellH;
-                    globalSlotW = (int)(targetH * (16f / 9f));
-                } else {
-                    globalSlotH = targetH;
-                }
-            }
-
-            int offsetX = workLeft;
-            int offsetY = workTop;
-
-            for (int i = 0; i < count; i++) {
-                int col = i % cols;
-                int row = i / cols;
-
-                int slotX = offsetX + col * globalSlotW;
-                int slotY = offsetY + row * globalSlotH;
-
-                var slot = new WindowLayoutSlot {
-                    X = slotX,
-                    Y = slotY,
-                    Width = globalSlotW,
-                    Height = globalSlotH,
-                };
-                slot.Cids.Add(peers[i].ContentId);
-                layout.Slots.Add(slot);
-            }
-        } else if (_layoutGenMode == 1) {
-            // Stack logic
-            for (int i = 0; i < count; i++) {
-                var slot = new WindowLayoutSlot {
-                    X = workLeft + i * _genStackOffsetX,
-                    Y = workTop + i * _genStackOffsetY,
-                    Width = Math.Max(100, _genStackWidth),
-                    Height = Math.Max(60, _genStackHeight),
-                };
-                slot.Cids.Add(peers[i].ContentId);
-                layout.Slots.Add(slot);
-            }
-        } else if (_layoutGenMode == 2) {
-            // Titlebar logic
-            for (int i = 0; i < count; i++) {
-                WindowLayoutSlot slot;
-                if (i == 0) {
-                    // Main
-                    slot = new WindowLayoutSlot {
-                        X = workLeft + 0,
-                        Y = workTop + 0,
-                        Width = Math.Max(100, _genTitlebarMainWidth),
-                        Height = Math.Max(60, _genTitlebarMainHeight),
-                    };
-                } else {
-                    // Alts (stacked below main)
-                    slot = new WindowLayoutSlot {
-                        X = workLeft + 0,
-                        Y = workTop + _genTitlebarMainHeight + ((i - 1) * _genTitlebarHeight),
-                        Width = Math.Max(100, _genTitlebarWidth),
-                        Height = Math.Max(8, _genTitlebarHeight),
-                    };
-                }
-                slot.Cids.Add(peers[i].ContentId);
-                layout.Slots.Add(slot);
-            }
+    private static IEnumerable<int> EdgesX(WindowLayout layout, int except, ScreenRect work) {
+        yield return work.X;
+        yield return work.Right;
+        yield return work.X + work.Width / 2;
+        for (var j = 0; j < layout.Slots.Count; j++) {
+            if (j == except) continue;
+            yield return layout.Slots[j].X;
+            yield return layout.Slots[j].X + layout.Slots[j].Width;
         }
+    }
 
-        _selSlot = -1;
+    private static IEnumerable<int> EdgesY(WindowLayout layout, int except, ScreenRect work) {
+        yield return work.Y;
+        yield return work.Bottom;
+        yield return work.Y + work.Height / 2;
+        for (var j = 0; j < layout.Slots.Count; j++) {
+            if (j == except) continue;
+            yield return layout.Slots[j].Y;
+            yield return layout.Slots[j].Y + layout.Slots[j].Height;
+        }
+    }
+
+    /// <summary>Arrow keys move the selected slot (1 px, Shift: 10 px) while the editor has focus.</summary>
+    private void HandleNudge(WindowLayout layout) {
+        if (SelectedSlot is not { } slot || ImGui.GetIO().WantTextInput || ImGui.IsAnyItemActive()
+            || !ImGui.IsWindowFocused(ImGuiFocusedFlags.RootAndChildWindows))
+            return;
+        var step = ImGui.GetIO().KeyShift ? 10 : 1;
+        int dx = 0, dy = 0;
+        if (ImGui.IsKeyPressed(ImGuiKey.LeftArrow)) dx -= step;
+        if (ImGui.IsKeyPressed(ImGuiKey.RightArrow)) dx += step;
+        if (ImGui.IsKeyPressed(ImGuiKey.UpArrow)) dy -= step;
+        if (ImGui.IsKeyPressed(ImGuiKey.DownArrow)) dy += step;
+        if (dx == 0 && dy == 0) return;
+        slot.X += dx;
+        slot.Y += dy;
         _configSync.Save();
     }
 
-    private static void GetSystemMetrics_TryGetScreenWorkArea(out WindowsApi.RECT workArea) {
-        if (!WindowsApi.SystemParametersInfo(WindowsApi.SPI_GETWORKAREA, 0, out workArea, 0)) {
-            workArea.Left = 0;
-            workArea.Top = 0;
-            workArea.Right = WindowsApi.GetSystemMetrics(WindowsApi.SM_CXSCREEN);
-            workArea.Bottom = WindowsApi.GetSystemMetrics(WindowsApi.SM_CYSCREEN);
+    private void DrawSlotMenu(WindowLayout layout, int index, ScreenRect work) {
+        var slot = layout.Slots[index];
+        ImUi.TextMuted(SlotLabel(layout, index));
+        ImGui.Separator();
+
+        void Place(int x, int y, int w, int h) {
+            WindowLayoutTransforms.SetRect(slot, new ScreenRect(x, y, w, h));
+            _configSync.Save();
+        }
+        int halfW = work.Width / 2, halfH = work.Height / 2;
+        if (ImGui.MenuItem("Fill the monitor")) Place(work.X, work.Y, work.Width, work.Height);
+        if (ImGui.MenuItem("Left half")) Place(work.X, work.Y, halfW, work.Height);
+        if (ImGui.MenuItem("Right half")) Place(work.X + halfW, work.Y, work.Width - halfW, work.Height);
+        if (ImGui.MenuItem("Top half")) Place(work.X, work.Y, work.Width, halfH);
+        if (ImGui.MenuItem("Bottom half")) Place(work.X, work.Y + halfH, work.Width, work.Height - halfH);
+        ImGui.Separator();
+        if (ImGui.MenuItem("Duplicate")) {
+            var copy = slot.Clone();
+            copy.Cids = [];
+            copy.GroupIds = [];
+            copy.X += 30;
+            copy.Y += 30;
+            layout.Slots.Insert(index + 1, copy);
+            _selSlot = index + 1;
+            _configSync.Save();
+        }
+        if (ImGui.MenuItem("Delete")) {
+            layout.Slots.RemoveAt(index);
+            _selSlot = Math.Min(_selSlot, layout.Slots.Count - 1);
+            _configSync.Save();
         }
     }
 }

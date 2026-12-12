@@ -99,6 +99,7 @@ internal unsafe class GameWindowManager : IDisposable {
             return;
         }
 
+        layout = WindowLayoutTransforms.ForMonitors(layout, ScreenMonitors.Areas());
         var myCid = DalamudApi.PlayerState.ContentId;
         var slot = layout.Slots.FirstOrDefault(s => s.GetEffectiveCids(_config.CidsGroups).Contains(myCid));
         if (slot == null) return;

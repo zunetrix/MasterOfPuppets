@@ -123,4 +123,7 @@ public enum IpcMessageType {
 
     // formation generated on the fly (Auto Formation page)
     ExecuteAutoFormation,
+
+    // window layout editor: big label over every client's window
+    IdentifyWindows,
 }

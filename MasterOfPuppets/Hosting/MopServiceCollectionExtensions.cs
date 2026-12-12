@@ -125,6 +125,7 @@ internal static class MopServiceCollectionExtensions {
         services.AddSingleton<GameRenderManager>();
         services.AddSingleton<GameVfxManager>();
         services.AddSingleton<GameWindowManager>();
+        services.AddSingleton<WindowLayouts.WindowIdentifyOverlay>();
         services.AddSingleton<KeyboardBroadcastManager>();
         services.AddSingleton<AutoLoginManager>();
         services.AddSingleton<DisconnectRecoveryManager>();

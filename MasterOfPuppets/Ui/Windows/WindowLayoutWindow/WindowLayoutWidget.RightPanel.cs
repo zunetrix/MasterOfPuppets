@@ -1,279 +1,318 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
+using Dalamud.Interface.ImGuiNotification;
 using Dalamud.Interface.Utility.Raii;
+
+using MasterOfPuppets.WindowLayouts;
 
 namespace MasterOfPuppets;
 
+/// <summary>
+/// Details panel: the selected slot (position, size, who it is for), the slot list, tools for the whole layout
+/// (assign, shift, monitor) and the layout's problems.
+/// </summary>
 internal partial class WindowLayoutWidget {
-    private void DrawRightPanel() {
-        var layout = SelectedLayout;
-        if (layout == null) { ImGui.TextDisabled("No layout selected"); return; }
+    private string _fillGroup = string.Empty;
+    private int _moveToMonitor;
 
-        var slot = SelectedSlot;
-
-        // Slots list
-        ImGui.SetNextItemOpen(true, ImGuiCond.Appearing);
-        if (ImGui.CollapsingHeader($"Slots ({layout.Slots.Count})##wlslots")) {
-            if (layout.Slots.Count == 0) {
-                ImGui.TextDisabled("Click [+] in the preview to add a slot");
-            } else {
-                float btnW = ImGui.GetFrameHeight();
-                float rowH = ImGui.GetFrameHeightWithSpacing();
-                float hdrH = ImGui.GetFrameHeightWithSpacing();
-                float maxH = 6 * rowH + hdrH;
-                float tblH = Math.Min(layout.Slots.Count * rowH + hdrH, maxH);
-
-                if (ImGui.BeginTable("##wlslttbl", 6,
-                    ImGuiTableFlags.RowBg | ImGuiTableFlags.NoSavedSettings |
-                    ImGuiTableFlags.BordersInnerV | ImGuiTableFlags.ScrollY,
-                    new Vector2(-1, tblH))) {
-
-                    ImGui.TableSetupScrollFreeze(0, 1);
-                    ImGui.TableSetupColumn("##sel", ImGuiTableColumnFlags.WidthFixed, 25f);
-                    ImGui.TableSetupColumn("X", ImGuiTableColumnFlags.WidthStretch);
-                    ImGui.TableSetupColumn("Y", ImGuiTableColumnFlags.WidthStretch);
-                    ImGui.TableSetupColumn("W", ImGuiTableColumnFlags.WidthStretch);
-                    ImGui.TableSetupColumn("H", ImGuiTableColumnFlags.WidthStretch);
-                    ImGui.TableSetupColumn("##del", ImGuiTableColumnFlags.WidthFixed, btnW);
-                    ImGui.TableHeadersRow();
-
-                    int delIdx = -1;
-                    for (int i = 0; i < layout.Slots.Count; i++) {
-                        var s = layout.Slots[i];
-                        ImGui.PushID(i);
-                        ImGui.TableNextRow();
-
-                        // Col 0: row selector
-                        ImGui.TableNextColumn();
-                        using (ThemeManager.PushSelectionColors()) {
-                            if (ImGui.Selectable($"{i + 1:00}##wlsrow{i}", i == _selSlot))
-                                _selSlot = i;
-                        }
-                        ImUi.ToolTip("Drag to reorder");
-
-                        if (ImGui.BeginDragDropSource()) {
-                            unsafe {
-                                ImGui.SetDragDropPayload("DND_LAYOUT_WINDOW", new ReadOnlySpan<byte>(&i, sizeof(int)), ImGuiCond.None);
-                                ImGui.Text($"#{i + 1}");
-                            }
-                            ImGui.EndDragDropSource();
-                        }
-
-                        using (ImRaii.PushColor(ImGuiCol.DragDropTarget, Style.Components.DragDropTarget)) {
-                            if (ImGui.BeginDragDropTarget()) {
-                                var payload = ImGui.AcceptDragDropPayload("DND_LAYOUT_WINDOW");
-                                bool isDropping = false;
-                                unsafe { isDropping = !payload.IsNull; }
-                                if (isDropping && payload.IsDelivery()) {
-                                    unsafe {
-                                        int from = *(int*)payload.Data;
-                                        if (from != i) {
-                                            var layoutSlot = layout.Slots[from];
-                                            layout.Slots.RemoveAt(from);
-                                            layout.Slots.Insert(i, layoutSlot);
-                                            if (_selSlot == from) _selSlot = i;
-                                            _configSync.Save();
-                                        }
-                                    }
-                                }
-                                ImGui.EndDragDropTarget();
-                            }
-                        }
-                        // Col 1: X
-                        ImGui.TableNextColumn();
-                        ImGui.SetNextItemWidth(-1);
-                        var x = s.X;
-                        if (ImGui.DragInt($"##sx{i}", ref x, 1, -9999, 9999)) {
-                            s.X = x;
-                        }
-                        if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) {
-                            s.X = 0;
-                            _configSync.Save();
-                        }
-                        if (ImGui.IsItemActivated()) _selSlot = i;
-                        if (ImGui.IsItemDeactivatedAfterEdit()) { _configSync.Save(); }
-
-                        // Col 2: Y
-                        ImGui.TableNextColumn();
-                        ImGui.SetNextItemWidth(-1);
-                        var y = s.Y;
-                        if (ImGui.DragInt($"##sy{i}", ref y, 1, -9999, 9999)) {
-                            s.Y = y;
-                        }
-                        if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) {
-                            s.Y = 0;
-                            _configSync.Save();
-                        }
-                        if (ImGui.IsItemActivated()) _selSlot = i;
-                        if (ImGui.IsItemDeactivatedAfterEdit()) { _configSync.Save(); }
-
-                        // Col 3: W
-                        ImGui.TableNextColumn();
-                        ImGui.SetNextItemWidth(-1);
-                        var width = s.Width;
-                        if (ImGui.DragInt($"##sw{i}", ref width, 1, 100, 9999)) {
-                            s.Width = width;
-                        }
-                        if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) {
-                            s.Width = 130;
-                            _configSync.Save();
-                        }
-                        if (ImGui.IsItemActivated()) _selSlot = i;
-                        if (ImGui.IsItemDeactivatedAfterEdit()) { _configSync.Save(); }
-
-                        // Col 4: H
-                        ImGui.TableNextColumn();
-                        ImGui.SetNextItemWidth(-1);
-                        var height = s.Height;
-                        if (ImGui.DragInt($"##sh{i}", ref height, 1, 60, 9999)) {
-                            s.Height = height;
-                        }
-                        if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) {
-                            s.Height = 100;
-                            _configSync.Save();
-                        }
-                        if (ImGui.IsItemActivated()) _selSlot = i;
-                        if (ImGui.IsItemDeactivatedAfterEdit()) { _configSync.Save(); }
-
-                        // Col 5: Delete
-                        ImGui.TableNextColumn();
-                        if (ImUi.GuardIconButton(FontAwesomeIcon.Trash, $"##wldslt{i}", tone: ImUiTone.Danger))
-                            delIdx = i;
-
-                        ImGui.PopID();
-                    }
-                    ImGui.EndTable();
-
-                    if (delIdx >= 0) {
-                        layout.Slots.RemoveAt(delIdx);
-                        if (_selSlot >= layout.Slots.Count)
-                            _selSlot = layout.Slots.Count - 1;
-                        _configSync.Save();
-                    }
-                }
+    /// <summary>Collapsed details: slot numbers only, to select a slot while collapsed.</summary>
+    private void DrawDetailsStrip() {
+        EditorPanels.DetailsExpandButton("WindowLayoutDetails", PanelLayout, _configSync.Save);
+        if (SelectedLayout is not { } layout) return;
+        for (var i = 0; i < layout.Slots.Count; i++) {
+            using (ThemeManager.PushSelectionColors(i == _selSlot)) {
+                if (ImGui.Selectable($"{i + 1}##StripSlot_{i}", i == _selSlot))
+                    _selSlot = i;
             }
-
-            ImGui.Spacing();
-            if (ImUi.GuardButton("Clear All##wlclearslots", "Clear all slots", ImUiTone.Danger, new Vector2(-1, 0))) {
-                layout.Slots.Clear();
-                _selSlot = -1;
-                _configSync.Save();
-            }
+            ImUi.ToolTip(SlotLabel(layout, i));
         }
+    }
 
-        // Selected slot detail
-        if (slot == null) {
-            ImGui.Spacing();
-            ImGui.TextDisabled("Select a slot to edit associations");
+    private void DrawRightPanel() {
+        EditorPanels.DetailsHeader("LAYOUT", PanelLayout, _configSync.Save);
+        if (SelectedLayout is not { } layout) {
+            ImUi.TextMuted("No layout selected");
             return;
         }
 
+        using var scroll = ImRaii.Child("##WindowLayoutDetailsScroll", Vector2.Zero);
+        if (!scroll) return;
+
+        DrawSlotSection(layout);
         ImGui.Spacing();
-
-        // Characters
-        if (ImGui.CollapsingHeader("Characters##wlchars")) {
-            int delIdx = -1;
-            float delW = ImGui.GetFrameHeight();
-
-            var assignedCids = layout.Slots.SelectMany(s => s.Cids).ToHashSet();
-            var availChars = _config.Characters
-                .Where(c => !assignedCids.Contains(c.Cid) || slot.Cids.Contains(c.Cid))
-                .Where(c => !slot.Cids.Contains(c.Cid))
-                .Select(c => c.Name)
-                .ToList();
-
-            using (ImRaii.Disabled(availChars.Count == 0)) {
-                ImGui.SetNextItemWidth(-1);
-                if (ImUi.SearchCombo("##wlcharcombo", availChars, ref _charSelected)) {
-                    var found = _config.Characters.FirstOrDefault(c => c.Name == _charSelected);
-                    if (found != null) {
-                        slot.Cids.Add(found.Cid);
-                        _configSync.Save();
-                    }
-                    _charSelected = string.Empty;
-                }
-            }
-
-            if (ImGui.BeginTable("##wlchartbl", 3,
-                    ImGuiTableFlags.RowBg | ImGuiTableFlags.ScrollY | ImGuiTableFlags.NoSavedSettings,
-                    new Vector2(-1, 80f))) {
-                ImGui.TableSetupColumn("#", ImGuiTableColumnFlags.WidthFixed, 22f);
-                ImGui.TableSetupColumn("Name", ImGuiTableColumnFlags.WidthStretch);
-                ImGui.TableSetupColumn("", ImGuiTableColumnFlags.WidthFixed, delW);
-                for (int i = 0; i < slot.Cids.Count; i++) {
-                    var cn = _config.Characters.FirstOrDefault(c => c.Cid == slot.Cids[i])?.Name
-                             ?? slot.Cids[i].ToString("X16");
-                    ImGui.TableNextRow();
-                    ImGui.TableNextColumn(); ImGui.Text($"{i + 1}");
-                    ImGui.TableNextColumn(); ImGui.Text(cn);
-                    ImGui.TableNextColumn();
-                    if (ImUi.GuardIconButton(FontAwesomeIcon.Trash, $"##wldc{i}", tone: ImUiTone.Danger))
-                        delIdx = i;
-                }
-                ImGui.EndTable();
-            }
-            if (delIdx >= 0) {
-                slot.Cids.RemoveAt(delIdx);
-                _configSync.Save();
-            }
-        }
-
-        // Groups
-        if (ImGui.CollapsingHeader("Groups##wlgrps")) {
-            int delIdx = -1;
-            float delW = ImGui.GetFrameHeight();
-
-            var assignedGroups = layout.Slots.SelectMany(s => s.GroupIds).ToHashSet();
-            var availGroups = _config.CidsGroups
-                .Where(g => !assignedGroups.Contains(g.Name) || slot.GroupIds.Contains(g.Name))
-                .Where(g => !slot.GroupIds.Contains(g.Name))
-                .Select(g => g.Name)
-                .ToList();
-
-            using (ImRaii.Disabled(availGroups.Count == 0)) {
-                ImGui.SetNextItemWidth(-1);
-                if (ImUi.SearchCombo("##wlgrpcombo", availGroups, ref _groupSelected)) {
-                    if (!string.IsNullOrEmpty(_groupSelected)) {
-                        slot.GroupIds.Add(_groupSelected);
-                        _configSync.Save();
-                    }
-                    _groupSelected = string.Empty;
-                }
-            }
-
-            if (ImGui.BeginTable("##wlgrptbl", 3,
-                    ImGuiTableFlags.RowBg | ImGuiTableFlags.ScrollY | ImGuiTableFlags.NoSavedSettings,
-                    new Vector2(-1, 80f))) {
-                ImGui.TableSetupColumn("#", ImGuiTableColumnFlags.WidthFixed, 22f);
-                ImGui.TableSetupColumn("Name", ImGuiTableColumnFlags.WidthStretch);
-                ImGui.TableSetupColumn("", ImGuiTableColumnFlags.WidthFixed, delW);
-                for (int i = 0; i < slot.GroupIds.Count; i++) {
-                    var gn = slot.GroupIds[i];
-                    ImGui.TableNextRow();
-                    ImGui.TableNextColumn(); ImGui.Text($"{i + 1}");
-                    ImGui.TableNextColumn(); ImGui.Text(gn);
-                    ImGui.TableNextColumn();
-                    if (ImUi.GuardIconButton(FontAwesomeIcon.Trash, $"##wldg{i}", tone: ImUiTone.Danger))
-                        delIdx = i;
-                }
-                ImGui.EndTable();
-            }
-            if (delIdx >= 0) {
-                slot.GroupIds.RemoveAt(delIdx);
-                _configSync.Save();
-            }
-        }
-
-        // Quick apply selected slot
-        // ImGui.Spacing();
-        // ImGui.Separator();
-        // ImGui.Spacing();
-        // if (ImUi.SuccessButton($"Apply \"{layout.Name}\"##wlapply", new Vector2(-1, 0)))
-        //     _ipcProvider.ApplyWindowLayout(layout.Name);
-        // ImUi.ToolTip("Broadcast layout to all clients. Each client moves its own window to the assigned slot.");
+        DrawSlotsSection(layout);
+        ImGui.Spacing();
+        DrawToolsSection(layout);
+        ImGui.Spacing();
+        DrawMonitorSection(layout);
+        ImGui.Spacing();
+        DrawChecksSection(layout);
     }
+
+    #region Selected slot
+
+    private void DrawSlotSection(WindowLayout layout) {
+        var slot = SelectedSlot;
+        if (!ImUi.Section(slot == null ? "Slot##wlslotsection" : $"Slot {_selSlot + 1}##wlslotsection"))
+            return;
+        if (slot == null) {
+            ImUi.TextMuted("Select a slot on the canvas or in the list below.");
+            return;
+        }
+
+        var labelWidth = ImGui.CalcTextSize("Height").X + ImGui.GetStyle().ItemSpacing.X * 2;
+        var x = slot.X;
+        if (SlotDrag("X", labelWidth, ref x, -20000, 20000, _monitors.FirstOrDefault()?.Work.X ?? 0)) slot.X = x;
+        var y = slot.Y;
+        if (SlotDrag("Y", labelWidth, ref y, -20000, 20000, _monitors.FirstOrDefault()?.Work.Y ?? 0)) slot.Y = y;
+        var w = slot.Width;
+        if (SlotDrag("Width", labelWidth, ref w, WindowLayoutGenerator.MinWidth, 20000, 1280)) slot.Width = w;
+        var h = slot.Height;
+        if (SlotDrag("Height", labelWidth, ref h, 8, 20000, 720)) slot.Height = h;
+
+        var monitor = MonitorOf(slot);
+        ImUi.TextMuted(monitor >= 0 ? $"On monitor {monitor + 1}" : "Outside every monitor");
+        if (_lastCapture.Count > 0 && slot.GetEffectiveCids(_config.CidsGroups).FirstOrDefault(_lastCapture.ContainsKey) is var cid and not 0) {
+            ImGui.SameLine();
+            if (ImGui.SmallButton("Use its current position##wlslotcurrent")) {
+                WindowLayoutTransforms.SetRect(slot, _lastCapture[cid]);
+                _configSync.Save();
+            }
+            ImUi.ToolTip($"Where {CharacterName(cid)}'s window was at the last capture");
+        }
+
+        ImGui.Spacing();
+        var (characters, groups) = TakenElsewhere(layout, _selSlot);
+        if (_slotAssignment.Draw($"Slot{_selSlot}", slot.Cids, slot.GroupIds, _config.Characters, _config.CidsGroups, characters, groups,
+                new AssignmentEditor.Texts("Nobody on this slot",
+                    "Characters whose window goes here. More than one: the first one running takes it",
+                    "Groups whose characters' windows go here")))
+            _configSync.Save();
+    }
+
+    private bool SlotDrag(string label, float labelWidth, ref int value, int min, int max, int reset) {
+        ImGui.AlignTextToFramePadding();
+        ImGui.TextUnformatted(label);
+        ImGui.SameLine(labelWidth);
+        ImGui.SetNextItemWidth(-1);
+        var changed = ImGui.DragInt($"##wlslot{label}", ref value, 1f, min, max, "%d px");
+        if (ImGui.IsItemDeactivatedAfterEdit()) _configSync.Save();
+        if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) {
+            value = reset;
+            changed = true;
+            _configSync.Save();
+        }
+        ImUi.ToolTip("Drag or Ctrl+click to type. Right click to reset");
+        return changed;
+    }
+
+    private (Dictionary<ulong, string> Characters, Dictionary<string, string> Groups) TakenElsewhere(WindowLayout layout, int slotIndex) {
+        var characters = new Dictionary<ulong, string>();
+        var groups = new Dictionary<string, string>();
+        for (var i = 0; i < layout.Slots.Count; i++) {
+            if (i == slotIndex) continue;
+            foreach (var cid in layout.Slots[i].GetEffectiveCids(_config.CidsGroups))
+                characters.TryAdd(cid, $"In slot {i + 1}");
+            foreach (var name in layout.Slots[i].GroupIds)
+                groups.TryAdd(name, $"In slot {i + 1}");
+        }
+        return (characters, groups);
+    }
+
+    #endregion
+
+    #region Slot list
+
+    private void DrawSlotsSection(WindowLayout layout) {
+        if (!ImUi.Section("Slots##wlslotssection", layout.Slots.Count))
+            return;
+        if (layout.Slots.Count == 0) {
+            ImUi.TextMuted("Add a slot, capture the windows or generate a pattern (toolbar).");
+            return;
+        }
+
+        var height = Math.Min(layout.Slots.Count, 10) * ImGui.GetFrameHeightWithSpacing() + ImGui.GetStyle().WindowPadding.Y;
+        int deleteIndex = -1, moveFrom = -1, moveTo = -1;
+        if (ImGui.BeginTable("##wlslotlist", 2, ImGuiTableFlags.RowBg | ImGuiTableFlags.ScrollY | ImGuiTableFlags.NoSavedSettings, new Vector2(-1, height))) {
+            ImGui.TableSetupColumn("Slot", ImGuiTableColumnFlags.WidthStretch);
+            ImGui.TableSetupColumn("##del", ImGuiTableColumnFlags.WidthFixed, ImGui.GetFrameHeight());
+            for (var i = 0; i < layout.Slots.Count; i++) {
+                using var id = ImRaii.PushId(i);
+                ImGui.TableNextRow();
+                ImGui.TableNextColumn();
+                var slot = layout.Slots[i];
+                using (ImRaii.PushColor(ImGuiCol.Text, ImUi.MutedTextColor, !SlotOnline(slot))) {
+                    using (ThemeManager.PushSelectionColors(i == _selSlot)) {
+                        if (ImGui.Selectable(SlotLabel(layout, i), i == _selSlot))
+                            _selSlot = i;
+                    }
+                }
+                ImUi.ToolTip($"{slot.X}, {slot.Y}{(SlotOnline(slot) ? string.Empty : "\nclient not running")}\nDrag to reorder");
+
+                if (ImGui.BeginDragDropSource()) {
+                    unsafe {
+                        var index = i;
+                        ImGui.SetDragDropPayload("DND_LAYOUT_WINDOW", new ReadOnlySpan<byte>(&index, sizeof(int)), ImGuiCond.None);
+                    }
+                    ImGui.Text($"#{i + 1}");
+                    ImGui.EndDragDropSource();
+                }
+                using (ImRaii.PushColor(ImGuiCol.DragDropTarget, Style.Components.DragDropTarget)) {
+                    if (ImGui.BeginDragDropTarget()) {
+                        var payload = ImGui.AcceptDragDropPayload("DND_LAYOUT_WINDOW");
+                        unsafe {
+                            if (!payload.IsNull && payload.IsDelivery()) {
+                                moveFrom = *(int*)payload.Data;
+                                moveTo = i;
+                            }
+                        }
+                        ImGui.EndDragDropTarget();
+                    }
+                }
+
+                ImGui.TableNextColumn();
+                if (ImUi.GuardIconButton(FontAwesomeIcon.Trash, "##wlslotdel", "Delete slot", ImUiTone.Danger))
+                    deleteIndex = i;
+            }
+            ImGui.EndTable();
+        }
+
+        if (moveFrom >= 0 && moveFrom != moveTo) {
+            var moved = layout.Slots[moveFrom];
+            layout.Slots.RemoveAt(moveFrom);
+            layout.Slots.Insert(moveTo, moved);
+            if (_selSlot == moveFrom) _selSlot = moveTo;
+            _configSync.Save();
+        }
+        if (deleteIndex >= 0) {
+            layout.Slots.RemoveAt(deleteIndex);
+            _selSlot = Math.Min(_selSlot, layout.Slots.Count - 1);
+            _configSync.Save();
+        }
+
+        if (ImUi.GuardButton("Clear all##wlclearslots", "Delete every slot (Ctrl+Z undoes it)", ImUiTone.Danger, new Vector2(-1, 0))) {
+            layout.Slots.Clear();
+            _selSlot = -1;
+            _configSync.Save();
+        }
+    }
+
+    #endregion
+
+    #region Tools
+
+    private void DrawToolsSection(WindowLayout layout) {
+        if (!ImUi.Section("Assign##wltoolssection", defaultOpen: false))
+            return;
+
+        using var disabled = ImRaii.Disabled(layout.Slots.Count == 0);
+        var spacing = ImGui.GetStyle().ItemSpacing.X;
+
+        // fill from a group
+        var buttonWidth = ImGui.CalcTextSize("Fill in order").X + ImGui.GetStyle().FramePadding.X * 2;
+        ImGui.SetNextItemWidth(ImGui.GetContentRegionAvail().X - buttonWidth - spacing);
+        ImUi.SearchCombo("##wlfillgroup", _config.CidsGroups.Select(g => g.Name).ToList(), ref _fillGroup, "Choose a group");
+        ImGui.SameLine();
+        using (ImRaii.Disabled(_config.CidsGroups.All(g => g.Name != _fillGroup))) {
+            if (ImGui.Button("Fill in order##wlfillapply")) {
+                WindowLayoutTransforms.AssignInOrder(layout, _config.CidsGroups.First(g => g.Name == _fillGroup).Cids);
+                _configSync.Save();
+            }
+        }
+        ImUi.ToolTip("Slot 1 gets the group's first character, slot 2 the second... (replaces every assignment; Ctrl+Z undoes it)");
+
+        // by current position
+        using (ImRaii.Disabled(_lastCapture.Count == 0)) {
+            if (ImGui.Button("By where the windows are##wlassignpos", new Vector2(-1, 0))) {
+                var assigned = WindowLayoutTransforms.AssignByPosition(layout, _lastCapture);
+                DalamudApi.ShowNotification($"Assigned {assigned} character(s) to the closest slot.", NotificationType.Success, 3000);
+                _configSync.Save();
+            }
+        }
+        if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
+            ImGui.SetTooltip(_lastCapture.Count == 0
+                ? "Capture first (camera button, any option): it records where every window is"
+                : "Each window gets the slot closest to where it was at the last capture, so the fewest windows move far (replaces every assignment)");
+
+        if (ImUi.IconButton(FontAwesomeIcon.ArrowCircleLeft, "##wlshiftback", "Everyone one slot back")) {
+            WindowLayoutTransforms.ShiftAssignments(layout, forward: false);
+            _configSync.Save();
+        }
+        ImGui.SameLine();
+        if (ImUi.IconButton(FontAwesomeIcon.ArrowCircleRight, "##wlshiftfwd", "Everyone one slot forward")) {
+            WindowLayoutTransforms.ShiftAssignments(layout, forward: true);
+            _configSync.Save();
+        }
+        ImGui.SameLine();
+        ImUi.TextMuted("Shift the assignments");
+    }
+
+    private void DrawMonitorSection(WindowLayout layout) {
+        if (!ImUi.Section("Monitor##wlmonitorsection", defaultOpen: false))
+            return;
+
+        var relative = layout.RelativeToMonitor;
+        if (ImGui.Checkbox("Follow the monitor's resolution##wlrelative", ref relative)) {
+            layout.RelativeToMonitor = relative;
+            if (relative) {
+                // the monitor the slots are on now becomes the reference
+                var index = Math.Clamp(layout.Slots.Count > 0 ? MonitorOf(layout.Slots[0]) : _selectedMonitorTab, 0, _monitors.Count - 1);
+                layout.ReferenceMonitorIndex = index;
+                layout.ReferenceMonitor = _monitors[index].Area.Clone();
+            }
+            _configSync.Save();
+        }
+        ImUi.HelpMarker("On: when applied, the slots are moved and scaled from the monitor they were made on to that monitor's current resolution (or the primary monitor when it is gone). Off: the exact pixels as saved.");
+        if (layout.RelativeToMonitor && layout.ReferenceMonitor is { } reference)
+            ImUi.TextMuted($"Made on monitor {layout.ReferenceMonitorIndex + 1} at {reference.Width}x{reference.Height}");
+
+        if (_monitors.Count > 0) {
+            var labels = _monitors.Select((m, n) => $"Monitor {n + 1}  {m.Area.Width}x{m.Area.Height}").ToArray();
+            _moveToMonitor = Math.Clamp(_moveToMonitor, 0, labels.Length - 1);
+            var buttonWidth = ImGui.CalcTextSize("Move").X + ImGui.GetStyle().FramePadding.X * 2;
+            ImGui.SetNextItemWidth(ImGui.GetContentRegionAvail().X - buttonWidth - ImGui.GetStyle().ItemSpacing.X);
+            ImGui.Combo("##wlmovemonitor", ref _moveToMonitor, labels, labels.Length);
+            ImGui.SameLine();
+            var from = layout.Slots.Count > 0 ? MonitorOf(layout.Slots[0]) : -1;
+            using (ImRaii.Disabled(from < 0 || from == _moveToMonitor && !layout.RelativeToMonitor)) {
+                if (ImGui.Button("Move##wlmovemonitorapply")) {
+                    var source = layout.RelativeToMonitor && layout.ReferenceMonitor != null ? layout.ReferenceMonitor : _monitors[from].Area;
+                    WindowLayoutTransforms.MapToMonitor(layout, source, _monitors[_moveToMonitor].Area);
+                    layout.ReferenceMonitorIndex = _moveToMonitor;
+                    _configSync.Save();
+                }
+            }
+            ImUi.ToolTip("Moves and scales every slot to this monitor, keeping their proportions (for a layout made at another resolution)");
+        }
+    }
+
+    #endregion
+
+    #region Checks
+
+    private void DrawChecksSection(WindowLayout layout) {
+        var issues = Validate(layout);
+        var warnings = issues.Count(i => i.IsWarning);
+        if (!ImUi.Section("Checks##wlchecks", warnings, defaultOpen: warnings > 0))
+            return;
+
+        if (issues.Count == 0)
+            ImUi.TextMuted("No problem found.");
+        foreach (var issue in issues) {
+            if (issue.IsWarning)
+                ImUi.TextIcon(FontAwesomeIcon.ExclamationTriangle, ImUi.ToneColor(ImUiTone.Warning));
+            else
+                ImUi.TextIcon(FontAwesomeIcon.InfoCircle, ImUi.MutedTextColor);
+            ImGui.SameLine();
+            if (ImGui.Selectable($"{issue.Message}##wlissue{issue.GetHashCode()}") && issue.SlotIndex >= 0)
+                _selSlot = issue.SlotIndex;
+        }
+    }
+
+    #endregion
 }

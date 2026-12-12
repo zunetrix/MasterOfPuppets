@@ -281,10 +281,9 @@ internal class Configuration : IPluginConfiguration, IDetachedPageStore, IEditab
     public float MacroEditorDetailsWidth { get; set; } = 300f;
     public bool MacroEditorDetailsCollapsed { get; set; } = false;
     // Formation editor side panels (this client's layout)
-    public float FormationEditorListWidth { get; set; } = 220f;
-    public bool FormationEditorListCollapsed { get; set; } = false;
-    public float FormationEditorDetailsWidth { get; set; } = 320f;
-    public bool FormationEditorDetailsCollapsed { get; set; } = false;
+    public EditorPanelLayout FormationEditorLayout { get; set; } = new();
+    // Window layout editor side panels (this client's layout)
+    public EditorPanelLayout WindowLayoutEditorLayout { get; set; } = new() { ListWidth = 240f, DetailsWidth = 320f };
     public float ActionIconSize { get; set; } = 48;
     public uint PreferredMultiRiderMountId { get; set; } = 0;
     public bool ShowGearsetItemColumns { get; set; } = true;

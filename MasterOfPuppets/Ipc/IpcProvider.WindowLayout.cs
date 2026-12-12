@@ -3,6 +3,9 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Runtime.InteropServices;
+
+using MasterOfPuppets.WindowLayouts;
+
 namespace MasterOfPuppets.Ipc;
 
 internal partial class IpcProvider {
@@ -13,7 +16,8 @@ internal partial class IpcProvider {
     /// Discovers the instances, resolves which slot each one takes (CID match first, then free slots
     /// in launch order for clients without a character), and broadcasts the resulting placements.
     /// </summary>
-    public void ApplyWindowLayout(string layoutName) {
+    /// <param name="onlyCids">Moves only the windows of these characters (a group, a slot); null = every client.</param>
+    public void ApplyWindowLayout(string layoutName, IReadOnlySet<ulong>? onlyCids = null) {
         var layout = _config.WindowLayouts
             .FirstOrDefault(l => string.Equals(l.Name, layoutName, StringComparison.OrdinalIgnoreCase));
         if (layout == null) {
@@ -21,10 +25,25 @@ internal partial class IpcProvider {
             return;
         }
 
+        // a layout relative to its monitor follows a resolution change
+        var effective = WindowLayoutTransforms.ForMonitors(layout, ScreenMonitors.Areas());
         DiscoverInstances(instances => {
-            var placements = GameWindowManager.ResolveLayoutPlacements(layout, instances, _config.CidsGroups);
+            if (onlyCids != null)
+                instances = instances.Where(i => i.ContentId != 0 && onlyCids.Contains(i.ContentId)).ToList();
+            var placements = GameWindowManager.ResolveLayoutPlacements(effective, instances, _config.CidsGroups);
             BroadcastWindowPlacements(placements);
         });
+    }
+
+    /// <summary>
+    /// Shows a big label over every client's window for a few seconds (<see cref="WindowIdentifyOverlay"/>).
+    /// Clients without an entry show "-" (not in the layout).
+    /// </summary>
+    public void IdentifyWindows(IReadOnlyDictionary<ulong, string> labels, int durationMs = 3000) {
+        var data = labels.Select(kv => $"{kv.Key.ToString(CultureInfo.InvariantCulture)};{kv.Value}")
+            .Prepend(durationMs.ToString(CultureInfo.InvariantCulture))
+            .ToArray();
+        BroadCast(IpcMessage.Create(IpcMessageType.IdentifyWindows, data).Serialize(), includeSelf: true);
     }
 
     /// <summary>
@@ -79,6 +98,12 @@ internal partial class IpcProvider {
             _pendingWindowInfos.RemoveAll(p => p.Cid == payload.Cid);
             _pendingWindowInfos.Add(payload);
         }
+    }
+
+    /// <summary>Characters that answered the running capture so far (0 for a client without a character).</summary>
+    public IReadOnlyList<ulong> CapturedCids() {
+        lock (_pendingWindowInfos)
+            return _pendingWindowInfos.Select(p => p.Cid).ToList();
     }
 
     /// <summary>Returns all collected window info payloads and ends the session.</summary>

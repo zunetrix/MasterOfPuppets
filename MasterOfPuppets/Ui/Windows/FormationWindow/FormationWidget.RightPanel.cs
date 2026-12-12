@@ -17,19 +17,14 @@ namespace MasterOfPuppets;
 /// whole formation, execution, and the formation's problems.
 /// </summary>
 internal partial class FormationWidget {
-    private const ImUiTone CharacterTone = ImUiTone.Info;
-    private const ImUiTone GroupTone = ImUiTone.Success;
-
-    private bool _assignChecklist;
-    private string _assignFilter = string.Empty;
+    private readonly AssignmentEditor _pointAssignment = new();
     private float _toolScalePercent = 100f;
     private float _toolRotateDegrees = 90f;
     private string _nearestGroup = string.Empty;
 
     /// <summary>Collapsed details: point numbers only, to select a point while collapsed.</summary>
     private void DrawDetailsStrip() {
-        if (ImUi.IconButton(FontAwesomeIcon.ChevronLeft, "##ExpandFormationDetails", "Show the details panel"))
-            SetDetailsCollapsed(false);
+        EditorPanels.DetailsExpandButton("FormationDetails", _config.FormationEditorLayout, _configSync.Save);
 
         var formation = SelectedFormation;
         if (formation == null) return;
@@ -43,8 +38,7 @@ internal partial class FormationWidget {
     }
 
     private void DrawRightPanel() {
-        if (PanelHeader("FORMATION", FontAwesomeIcon.ChevronRight, "##CollapseFormationDetails", "Hide this panel"))
-            SetDetailsCollapsed(true);
+        EditorPanels.DetailsHeader("FORMATION", _config.FormationEditorLayout, _configSync.Save);
 
         var formation = SelectedFormation;
         if (formation == null) {
@@ -104,202 +98,32 @@ internal partial class FormationWidget {
         ImUi.ToolTip(tooltip + " Right click to reset.");
     }
 
-    /// <summary>Point of every character, from the other points (a character stands on one point).</summary>
-    private Dictionary<ulong, int> CharactersOnOtherPoints(Formation formation, int pointIndex) {
-        var usedBy = new Dictionary<ulong, int>();
+    /// <summary>Characters and groups on the other points, with the reason shown when they cannot be added here.</summary>
+    private (Dictionary<ulong, string> Characters, Dictionary<string, string> Groups) TakenElsewhere(Formation formation, int pointIndex) {
+        var characters = new Dictionary<ulong, string>();
+        var groups = new Dictionary<string, string>();
         for (var i = 0; i < formation.Points.Count; i++) {
             if (i == pointIndex) continue;
             foreach (var cid in formation.Points[i].GetEffectiveCids(_config.CidsGroups))
-                usedBy.TryAdd(cid, i + 1);
-        }
-        return usedBy;
-    }
-
-    private Dictionary<string, int> GroupsOnOtherPoints(Formation formation, int pointIndex) {
-        var usedBy = new Dictionary<string, int>();
-        for (var i = 0; i < formation.Points.Count; i++) {
-            if (i == pointIndex) continue;
+                characters.TryAdd(cid, $"On point {i + 1}");
             foreach (var name in formation.Points[i].GroupIds)
-                usedBy.TryAdd(name, i + 1);
+                groups.TryAdd(name, $"On point {i + 1}");
         }
-        return usedBy;
+        return (characters, groups);
     }
 
     /// <summary>Who stands on the point, as in the macro editor: two multi-select combos, or a checklist.</summary>
     private void DrawAssignments(Formation formation, int pointIndex) {
         var point = formation.Points[pointIndex];
-        var icon = _assignChecklist ? FontAwesomeIcon.CaretSquareDown : FontAwesomeIcon.ListUl;
-        ImGui.AlignTextToFramePadding();
-        ImUi.TextMuted(AssignmentSummary(point));
-        ImGui.SameLine(MathF.Max(ImGui.GetCursorPosX(), ImGui.GetContentRegionMax().X - ImUi.GetIconButtonWidth(icon)));
-        if (ImUi.IconButton(icon, "##PointAssignView", _assignChecklist ? "Show as combos" : "Show as a checklist of every character and group"))
-            _assignChecklist = !_assignChecklist;
-
-        if (_assignChecklist)
-            DrawAssignChecklist(formation, pointIndex);
-        else
-            DrawAssignCombos(formation, pointIndex);
-    }
-
-    private string AssignmentSummary(FormationPoint point) {
-        static string Few(List<string> names) => names.Count switch {
-            0 => string.Empty,
-            <= 3 => string.Join(", ", names),
-            _ => $"{string.Join(", ", names.Take(3))} +{names.Count - 3}",
-        };
-        var chars = Few(point.Cids.Select(CharacterName).ToList());
-        var groups = Few(point.GroupIds);
-        var parts = new[] { chars, groups }.Where(p => p.Length > 0).ToList();
-        return parts.Count == 0 ? "Nobody on this point" : string.Join("  ·  ", parts);
+        var (characters, groups) = TakenElsewhere(formation, pointIndex);
+        if (_pointAssignment.Draw($"Point{pointIndex}", point.Cids, point.GroupIds, _config.Characters, _config.CidsGroups, characters, groups,
+                new AssignmentEditor.Texts("Nobody on this point",
+                    "Characters that stand on this point. More than one: the first one online takes it",
+                    "Groups whose characters stand on this point")))
+            _configSync.Save();
     }
 
     private string CharacterName(ulong cid) => _config.Characters.FirstOrDefault(c => c.Cid == cid)?.Name ?? "?";
-
-    private void DrawAssignCombos(Formation formation, int pointIndex) {
-        var point = formation.Points[pointIndex];
-        var usedBy = CharactersOnOtherPoints(formation, pointIndex);
-        var groupsUsedBy = GroupsOnOtherPoints(formation, pointIndex);
-        var labelWidth = MathF.Max(ImGui.CalcTextSize("CHARACTERS").X, ImGui.CalcTextSize("GROUPS").X) + ImGui.GetStyle().ItemSpacing.X * 2;
-
-        var characterCids = new List<ulong>();
-        var characterOptions = new List<ImUi.MultiComboOption>();
-        foreach (var character in _config.Characters) {
-            var on = point.Cids.Contains(character.Cid);
-            var reason = !on && usedBy.TryGetValue(character.Cid, out var n) ? $"On point {n}" : null;
-            characterCids.Add(character.Cid);
-            characterOptions.Add(new ImUi.MultiComboOption(character.Name, on, reason));
-        }
-        foreach (var cid in point.Cids.Where(cid => _config.Characters.All(c => c.Cid != cid))) {
-            characterCids.Add(cid);
-            characterOptions.Add(new ImUi.MultiComboOption($"Unknown ({cid})", true,
-                Tooltip: "Not in the character list anymore. Uncheck to remove it"));
-        }
-
-        AssignComboLabel("CHARACTERS", "Characters that stand on this point. More than one: the first one online takes it", CharacterTone, labelWidth);
-        ImGui.SetNextItemWidth(-1);
-        var toggled = ImUi.MultiSearchCombo($"##PointChars_{pointIndex}", characterOptions,
-            _config.Characters.Count == 0 ? "No character yet" : "Nobody", searchHint: "Search characters...");
-        foreach (var index in toggled) {
-            if (characterOptions[index].Checked) point.Cids.Remove(characterCids[index]);
-            else point.Cids.AddUnique(characterCids[index]);
-            _configSync.Save();
-        }
-
-        var groupNames = new List<string>();
-        var groupOptions = new List<ImUi.MultiComboOption>();
-        foreach (var group in _config.CidsGroups) {
-            var on = point.GroupIds.Contains(group.Name);
-            var reason = !on && groupsUsedBy.TryGetValue(group.Name, out var n) ? $"On point {n}" : null;
-            groupNames.Add(group.Name);
-            groupOptions.Add(new ImUi.MultiComboOption(group.Name, on, reason, $"{group.Cids.Count} character(s)"));
-        }
-        foreach (var name in point.GroupIds.Where(name => _config.CidsGroups.All(g => g.Name != name))) {
-            groupNames.Add(name);
-            groupOptions.Add(new ImUi.MultiComboOption($"Unknown ({name})", true,
-                Tooltip: "This group does not exist anymore. Uncheck to remove it"));
-        }
-
-        AssignComboLabel("GROUPS", "Groups whose characters stand on this point", GroupTone, labelWidth);
-        ImGui.SetNextItemWidth(-1);
-        toggled = ImUi.MultiSearchCombo($"##PointGroups_{pointIndex}", groupOptions,
-            _config.CidsGroups.Count == 0 ? "No group yet (create groups on the Characters page)" : "None", searchHint: "Search groups...");
-        foreach (var index in toggled) {
-            if (groupOptions[index].Checked) point.GroupIds.Remove(groupNames[index]);
-            else point.GroupIds.AddUnique(groupNames[index]);
-            _configSync.Save();
-        }
-    }
-
-    private static void AssignComboLabel(string text, string tooltip, ImUiTone tone, float width) {
-        ImGui.AlignTextToFramePadding();
-        using (ImRaii.PushColor(ImGuiCol.Text, ImUi.ToneColor(tone)))
-            ImGui.Text(text);
-        ImUi.ToolTip(tooltip);
-        ImGui.SameLine(width);
-    }
-
-    private void DrawAssignChecklist(Formation formation, int pointIndex) {
-        var point = formation.Points[pointIndex];
-        var usedBy = CharactersOnOtherPoints(formation, pointIndex);
-        var groupsUsedBy = GroupsOnOtherPoints(formation, pointIndex);
-
-        ImGui.SetNextItemWidth(-1);
-        ImGui.InputTextWithHint("##PointAssignFilter", "Filter characters and groups", ref _assignFilter, 64);
-        var filter = _assignFilter.Trim();
-        bool Shown(string name) => filter.Length == 0 || name.Contains(filter, StringComparison.OrdinalIgnoreCase);
-
-        var characters = _config.Characters.Where(c => Shown(c.Name)).ToList();
-        var unknown = point.Cids.Where(cid => _config.Characters.All(c => c.Cid != cid)).ToList();
-        var groups = _config.CidsGroups.Where(g => Shown(g.Name)).ToList();
-        var unknownGroups = point.GroupIds.Where(name => _config.CidsGroups.All(g => g.Name != name)).ToList();
-
-        var columns = Math.Max(1, (int)(ImGui.GetContentRegionAvail().X / (150 * Scale)));
-        var rows = (characters.Count + unknown.Count + columns - 1) / columns + (groups.Count + unknownGroups.Count + columns - 1) / columns + 2;
-        var height = Math.Min(rows, 10) * ImGui.GetFrameHeightWithSpacing() + ImGui.GetStyle().WindowPadding.Y * 2;
-
-        using var box = ImRaii.Child("##PointAssignChecklist", new Vector2(-1, height), true);
-        if (!box) return;
-
-        ImUi.SectionLabel($"Characters {point.Cids.Count}", CharacterTone);
-        if (characters.Count + unknown.Count == 0) {
-            ImUi.TextMuted(filter.Length > 0 ? "No match" : "No character yet");
-        } else if (ImGui.BeginTable("##PointAssignChars", columns, ImGuiTableFlags.SizingStretchSame | ImGuiTableFlags.NoSavedSettings)) {
-            foreach (var character in characters) {
-                ImGui.TableNextColumn();
-                var on = point.Cids.Contains(character.Cid);
-                var otherPoint = !on && usedBy.TryGetValue(character.Cid, out var n) ? n : 0;
-                using (ImRaii.Disabled(otherPoint > 0)) {
-                    if (ImGui.Checkbox($"{character.Name}##PointChar_{character.Cid}", ref on)) {
-                        if (on) point.Cids.AddUnique(character.Cid);
-                        else point.Cids.Remove(character.Cid);
-                        _configSync.Save();
-                    }
-                }
-                if (otherPoint > 0)
-                    ImUi.ToolTip($"On point {otherPoint}");
-            }
-            foreach (var cid in unknown) {
-                ImGui.TableNextColumn();
-                var on = true;
-                if (ImGui.Checkbox($"Unknown ({cid})##PointChar_{cid}", ref on) && !on) {
-                    point.Cids.Remove(cid);
-                    _configSync.Save();
-                }
-                ImUi.ToolTip("Not in the character list anymore. Uncheck to remove it");
-            }
-            ImGui.EndTable();
-        }
-
-        ImGui.Spacing();
-        ImUi.SectionLabel($"Groups {point.GroupIds.Count}", GroupTone);
-        if (groups.Count + unknownGroups.Count == 0) {
-            ImUi.TextMuted(filter.Length > 0 ? "No match" : "No group yet (create groups on the Characters page)");
-        } else if (ImGui.BeginTable("##PointAssignGroups", columns, ImGuiTableFlags.SizingStretchSame | ImGuiTableFlags.NoSavedSettings)) {
-            foreach (var group in groups) {
-                ImGui.TableNextColumn();
-                var on = point.GroupIds.Contains(group.Name);
-                var otherPoint = !on && groupsUsedBy.TryGetValue(group.Name, out var n) ? n : 0;
-                using (ImRaii.Disabled(otherPoint > 0)) {
-                    if (ImGui.Checkbox($"{group.Name}##PointGroup_{group.Name}", ref on)) {
-                        if (on) point.GroupIds.AddUnique(group.Name);
-                        else point.GroupIds.Remove(group.Name);
-                        _configSync.Save();
-                    }
-                }
-                ImUi.ToolTip(otherPoint > 0 ? $"On point {otherPoint}" : $"{group.Cids.Count} character(s)");
-            }
-            foreach (var name in unknownGroups) {
-                ImGui.TableNextColumn();
-                var on = true;
-                if (ImGui.Checkbox($"Unknown ({name})##PointGroup_{name}", ref on) && !on) {
-                    point.GroupIds.Remove(name);
-                    _configSync.Save();
-                }
-                ImUi.ToolTip("This group does not exist anymore. Uncheck to remove it");
-            }
-            ImGui.EndTable();
-        }
-    }
 
     #endregion
 

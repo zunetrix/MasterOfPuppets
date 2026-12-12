@@ -22,8 +22,7 @@ internal partial class FormationWidget {
 
     /// <summary>Collapsed list: formation numbers only, to switch formation while collapsed.</summary>
     private void DrawListStrip() {
-        if (ImUi.IconButton(FontAwesomeIcon.ChevronRight, "##ExpandFormationList", "Show the formation list"))
-            SetListCollapsed(false);
+        EditorPanels.ListExpandButton("FormationList", _config.FormationEditorLayout, _configSync.Save);
 
         for (var i = 0; i < _config.Formations.Count; i++) {
             using (ThemeManager.PushSelectionColors(i == _selFormation)) {
@@ -35,8 +34,7 @@ internal partial class FormationWidget {
     }
 
     private void DrawLeftPanel() {
-        if (PanelHeader("FORMATIONS", FontAwesomeIcon.ChevronLeft, "##CollapseFormationList", "Hide this panel"))
-            SetListCollapsed(true);
+        EditorPanels.ListHeader("FORMATIONS", _config.FormationEditorLayout, _configSync.Save);
 
         using (ImRaii.Group()) {
             if (ImUi.IconButtonStyled(FontAwesomeIcon.Plus, ImUiTone.Primary, "##fiadd_s", "New formation"))
@@ -238,7 +236,6 @@ internal partial class FormationWidget {
                     ResetHistory();
                 } else if (_selFormation > i) {
                     _selFormation--;
-                    _historyFormation = _selFormation;
                 }
                 if (_renamingIdx == i) _renamingIdx = -1;
                 else if (_renamingIdx > i) _renamingIdx--;
@@ -312,7 +309,6 @@ internal partial class FormationWidget {
             if (_selFormation == moveFrom) _selFormation = moveTo;
             else if (_selFormation > moveFrom && _selFormation <= moveTo) _selFormation--;
             else if (_selFormation < moveFrom && _selFormation >= moveTo) _selFormation++;
-            _historyFormation = _selFormation; // same formation, other index: keep its history
 
             _configSync.Save();
         }

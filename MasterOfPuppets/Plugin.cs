@@ -118,6 +118,7 @@ public sealed class Plugin : IAsyncDalamudPlugin {
         Resolve<GameRenderManager>();
         Resolve<GameVfxManager>();
         Resolve<GameWindowManager>();
+        Resolve<WindowLayouts.WindowIdentifyOverlay>();
         Resolve<KeyboardBroadcastManager>();
         Resolve<AutoLoginManager>();
         Resolve<DisconnectRecoveryManager>();

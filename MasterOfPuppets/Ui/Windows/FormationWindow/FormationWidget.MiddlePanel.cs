@@ -51,12 +51,12 @@ internal partial class FormationWidget {
 
         ImGui.SameLine();
         using (ImRaii.Disabled(!CanUndo)) {
-            if (ImUi.IconButton(FontAwesomeIcon.Undo, "##FormationUndo", $"Undo (Ctrl+Z) {_undo.Count}"))
+            if (ImUi.IconButton(FontAwesomeIcon.Undo, "##FormationUndo", $"Undo (Ctrl+Z) {_history.UndoCount}"))
                 Undo();
         }
         ImGui.SameLine();
         using (ImRaii.Disabled(!CanRedo)) {
-            if (ImUi.IconButton(FontAwesomeIcon.Redo, "##FormationRedo", $"Redo (Ctrl+Y / Ctrl+Shift+Z) {_redo.Count}"))
+            if (ImUi.IconButton(FontAwesomeIcon.Redo, "##FormationRedo", $"Redo (Ctrl+Y / Ctrl+Shift+Z) {_history.RedoCount}"))
                 Redo();
         }
 
