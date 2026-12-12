@@ -15,7 +15,7 @@ namespace MasterOfPuppets;
 
 /// <summary>
 /// The other clients, as <see cref="PeerNetwork"/> knows them. Presence is event driven (login, zone/job/party changes,
-/// logout); the heartbeat and the auto ping are optional and the auto ping only runs while this page is shown.
+/// logout); the heartbeat and the auto refresh are optional and the auto refresh only runs while this page is shown.
 /// </summary>
 internal class PeerMonitorWidget : Widget {
     private readonly Configuration _config;
@@ -32,7 +32,7 @@ internal class PeerMonitorWidget : Widget {
     }
 
     public override void OnShow() {
-        // fresh data on open; the auto ping counts from here
+        // fresh data on open; the auto refresh counts from here
         _peers.Ping();
         _nextAutoPing = DateTime.UtcNow + TimeSpan.FromSeconds(Math.Max(1, _config.PeerMonitorAutoPingSeconds));
         base.OnShow();
@@ -55,10 +55,10 @@ internal class PeerMonitorWidget : Widget {
         var onlineCount = peers.Count(p => p.IsOnline);
 
         using (ImRaii.Disabled(!_peers.IsActive)) {
-            if (ImGui.Button("Ping"))
+            if (ImGui.Button("Refresh"))
                 _peers.Ping();
         }
-        ImUi.ToolTip("Asks every client to answer now: refreshes the list and measures the round trip");
+        ImUi.ToolTip("Asks every client to answer now: refreshes the list; a client that does not answer turns stale");
 
         ImGui.SameLine();
         using (ImRaii.PushColor(ImGuiCol.Button, Style.Components.ButtonDangerNormal)
@@ -67,7 +67,7 @@ internal class PeerMonitorWidget : Widget {
             if (ImGui.Button("Clear"))
                 _peers.ClearRemote();
         }
-        ImUi.ToolTip("Forgets the other clients; they come back on their next update or ping answer");
+        ImUi.ToolTip("Forgets the other clients; they come back on their next update or refresh answer");
 
         ImGui.SameLine();
         ImGui.Text($"{onlineCount}/{peers.Count} online");
@@ -80,7 +80,7 @@ internal class PeerMonitorWidget : Widget {
         ImUi.HelpMarker($"""
         Clients announce themselves on login and say goodbye on logout. After that they only send an update when
         their zone, job, level or party changes, so nothing is exchanged while nothing changes.
-        Stale: did not answer a ping within {PeerTable.PingTimeout.TotalSeconds:0}s, or the heartbeat stopped.
+        Stale: did not answer a refresh within {PeerTable.PingTimeout.TotalSeconds:0}s, or the heartbeat stopped.
         Stale clients are not used by broadcasts and are removed after {PeerTable.StaleRemoveAfter.TotalSeconds:0}s.
         """);
 
@@ -92,17 +92,17 @@ internal class PeerMonitorWidget : Widget {
             _config.PeerHeartbeatSeconds = Math.Clamp(heartbeat, 0, 600);
             _configSync.Save();
         }
-        ImUi.ToolTip("0 = off (recommended). On: every client also sends its state every N seconds,\nso a client that crashed shows as stale without a ping");
+        ImUi.ToolTip("0 = off (recommended). On: every client also sends its state every N seconds,\nso a client that crashed shows as stale without a refresh");
 
         ImGui.SameLine();
         ImGui.SetNextItemWidth(width);
         var autoPing = _config.PeerMonitorAutoPingSeconds;
-        if (ImGui.InputInt("Auto ping while open (s)##peerAutoPing", ref autoPing, 5)) {
+        if (ImGui.InputInt("Auto refresh while open (s)##peerAutoPing", ref autoPing, 5)) {
             _config.PeerMonitorAutoPingSeconds = Math.Clamp(autoPing, 0, 600);
             _nextAutoPing = DateTime.UtcNow + TimeSpan.FromSeconds(Math.Max(1, _config.PeerMonitorAutoPingSeconds));
             _configSync.Save();
         }
-        ImUi.ToolTip("0 = off. Pings every N seconds, only while this page is shown");
+        ImUi.ToolTip("0 = off. Refreshes every N seconds, only while this page is shown");
     }
 
     private void DrawTable() {
@@ -114,7 +114,7 @@ internal class PeerMonitorWidget : Widget {
             .ToList();
 
         using var table = ImRaii.Table(
-            "##peers", 9,
+            "##peers", 8,
             ImGuiTableFlags.Borders | ImGuiTableFlags.RowBg | ImGuiTableFlags.ScrollY | ImGuiTableFlags.SizingFixedFit,
             new Vector2(0, 0));
         if (!table) return;
@@ -128,7 +128,6 @@ internal class PeerMonitorWidget : Widget {
         ImGui.TableSetupColumn("Party", ImGuiTableColumnFlags.WidthFixed, ImGui.CalcTextSize("Party").X);
         ImGui.TableSetupColumn("Zone", ImGuiTableColumnFlags.WidthFixed, 140);
         ImGui.TableSetupColumn("Unlocks", ImGuiTableColumnFlags.WidthFixed, ImGui.CalcTextSize("Unlocks").X);
-        ImGui.TableSetupColumn("Ping", ImGuiTableColumnFlags.WidthFixed, 55);
         ImGui.TableHeadersRow();
 
         for (var i = 0; i < peers.Count; i++) {
@@ -144,7 +143,7 @@ internal class PeerMonitorWidget : Widget {
             ImUi.TextIcon(FontAwesomeIcon.Circle, waiting ? Style.Colors.Yellow : peer.IsOnline ? Style.Colors.Green : Style.Colors.Red);
             ImUi.ToolTip(peer.IsLocal
                 ? "This client"
-                : $"{(waiting ? "Waiting for the ping answer" : peer.Status.ToString())}\nLast heard {FormatElapsed(DateTime.UtcNow - peer.LastSeen)} ago");
+                : $"{(waiting ? "Waiting for the answer" : peer.Status.ToString())}\nLast heard {FormatElapsed(DateTime.UtcNow - peer.LastSeen)} ago");
 
             ImGui.TableNextColumn();
             ImGui.Text(peer.IsLocal ? $"{peer.Name} (you)" : peer.Name);
@@ -165,8 +164,6 @@ internal class PeerMonitorWidget : Widget {
             ImGui.TableNextColumn();
             DrawUnlocksCell(peer);
 
-            ImGui.TableNextColumn();
-            ImGui.Text(peer.IsLocal || peer.RoundTrip is not { } rtt ? "" : $"{rtt.TotalMilliseconds:0} ms");
         }
     }
 
