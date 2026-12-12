@@ -3,14 +3,20 @@ using System.Linq;
 using System.Numerics;
 
 using Dalamud.Bindings.ImGui;
+using Dalamud.Interface;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
 using MasterOfPuppets.Formations;
 using MasterOfPuppets.Ipc;
+using MasterOfPuppets.Movement;
 
 namespace MasterOfPuppets;
 
+/// <summary>
+/// Formation editor. Layout as the macro editor: [formation list] | [plot] | [details], both side panels resize
+/// with a splitter and collapse to a narrow strip (widths and collapsed state in the configuration).
+/// </summary>
 internal partial class FormationWidget : Widget {
     private readonly Configuration _config;
     private readonly ConfigSync _configSync;
@@ -18,6 +24,9 @@ internal partial class FormationWidget : Widget {
     private readonly FormationManager _formationManager;
     private readonly IpcProvider _ipcProvider;
     private readonly WindowManager _windows;
+    private readonly AutoFormationWidget _autoFormation;
+    private bool _autoFormationShown;
+    private bool _autoFormationWasDetached;
 
     // Left panel
     private string _searchFilter = string.Empty;
@@ -30,17 +39,9 @@ internal partial class FormationWidget : Widget {
     // Plot
     private int _selPoint = -1;
 
-    // Shape generator
-    private FormationShapeType _shapeType = FormationShapeType.Circle;
+    // Shape generator (same controls as the Auto Formation page)
+    private AutoFormationShape _shape = new();
     private int _shapeN = 8;
-    private float _shapeRadius = 5f;
-    private float _shapeRadius2 = 3f; // Inner radius or Radius Y
-    private float _shapeWidth = 8f;
-    private float _shapeDepth = 4f;
-    private float _shapeSpacing = 1.5f;
-    private float _shapeAngleOff;
-    private int _shapeParamInt = 4; // Cols, Petals, sides, etc.
-    private int _faceMode = (int)FormationShapeFaceMode.Inward;
     private int _shapeAnchorMode;
     private bool _appendMode;
     private string _shapeAssignGroupSelected = string.Empty;
@@ -50,11 +51,8 @@ internal partial class FormationWidget : Widget {
     private float _arrowSize = 0.5f;
     private float _markerSizeWorld = 1.0f;
 
-    // Right panel
-    private float _leftPanelWidth;
-    private float _rightPanelWidth = 300f;
-    private string _charSelected = string.Empty;
-    private string _groupSelected = string.Empty;
+    // Execution from the editor
+    private SimpleMovementMode _executeMode = SimpleMovementMode.Precise;
 
     /// <summary>
     /// Canonical arrow vertices - tip at (0, 1) in local space.
@@ -69,76 +67,164 @@ internal partial class FormationWidget : Widget {
         _selFormation >= 0 && _selFormation < _config.Formations.Count
             ? _config.Formations[_selFormation] : null;
 
-    public FormationWidget(Configuration config, ConfigSync configSync, FileDialogService fileDialogService, FormationManager formationManager, IpcProvider ipcProvider, WindowManager windows) {
+    public FormationWidget(Configuration config, ConfigSync configSync, FileDialogService fileDialogService, FormationManager formationManager, IpcProvider ipcProvider, WindowManager windows,
+        AutoFormationWidget autoFormation) {
         _config = config;
         _configSync = configSync;
         _fileDialogService = fileDialogService;
         _formationManager = formationManager;
         _ipcProvider = ipcProvider;
         _windows = windows;
+        _autoFormation = autoFormation;
     }
 
+    private const float MinListWidth = 150f, MinDetailsWidth = 260f, MinCenterWidth = 200f;
+
+    private static float Scale => ImGuiHelpers.GlobalScale;
+
+    private static float CollapsedStripWidth => ImGui.GetFrameHeight() * 1.4f + ImGui.GetStyle().WindowPadding.X * 2;
+
+    /// <summary>Two tabs: the saved formations editor, and Auto Formation (shapes generated on the fly).</summary>
     public override void Draw() {
-        float splitterW = 6f * ImGuiHelpers.GlobalScale;
-        float minLeftW = 150f * ImGuiHelpers.GlobalScale;
-        float minRightW = 300f * ImGuiHelpers.GlobalScale;
-        float minMidW = 100f * ImGuiHelpers.GlobalScale;
+        var detached = _config.AutoFormation?.Detached == true;
+        // docked back from its window: show the tab it went back to
+        var selectAuto = _autoFormationWasDetached && !detached;
+        _autoFormationWasDetached = detached;
 
-        if (_leftPanelWidth <= 0f) _leftPanelWidth = 250f * ImGuiHelpers.GlobalScale;
-        if (_rightPanelWidth <= 0f) _rightPanelWidth = minRightW;
+        var autoFormation = false;
+        using (var bar = ImRaii.TabBar("##FormationTabs")) {
+            if (bar) {
+                using (var tab = ImRaii.TabItem("Editor##FormationEditorTab")) {
+                    if (tab) DrawEditor();
+                }
+                using (var tab = ImRaii.TabItem("Auto Formation##AutoFormationTab", selectAuto ? ImGuiTabItemFlags.SetSelected : ImGuiTabItemFlags.None)) {
+                    if (tab) {
+                        if (detached) {
+                            DrawAutoFormationDetachedNotice();
+                        } else {
+                            autoFormation = true;
+                            _autoFormationShown = true;
+                            _autoFormation.Draw();
+                        }
+                    }
+                }
+            }
+        }
+        if (!autoFormation) HideAutoFormation();
+    }
 
+    private void DrawAutoFormationDetachedNotice() {
+        switch (PageHeader.DrawDetachedNotice("AutoFormationDetached", FontAwesomeIcon.DrawPolygon, "Auto Formation")) {
+            case PageHeader.NoticeAction.ShowWindow:
+                _windows.Open<AutoFormationWindow>();
+                break;
+            case PageHeader.NoticeAction.Dock:
+                _autoFormation.SetDetached(false);
+                break;
+        }
+    }
+
+    public override void OnHide() => HideAutoFormation();
+
+    /// <summary>Leaving the tab stops any position picking (the preview stops by itself when nothing draws it).</summary>
+    private void HideAutoFormation() {
+        if (!_autoFormationShown) return;
+        _autoFormationShown = false;
+        if (_config.AutoFormation?.Detached != true)
+            _autoFormation.OnHide();
+    }
+
+    private void DrawEditor() {
         var avail = ImGui.GetContentRegionAvail();
-        float spacing = ImGui.GetStyle().ItemSpacing.X;
+        var spacing = ImGui.GetStyle().ItemSpacing.X;
+        var splitterWidth = 6f * Scale;
 
-        float totalFixed = splitterW * 2 + minMidW + spacing * 4;
+        var leftCollapsed = _config.FormationEditorListCollapsed;
+        var rightCollapsed = _config.FormationEditorDetailsCollapsed;
+        var leftWidth = leftCollapsed ? CollapsedStripWidth : _config.FormationEditorListWidth * Scale;
+        var rightWidth = rightCollapsed ? CollapsedStripWidth : _config.FormationEditorDetailsWidth * Scale;
 
-        float maxLeftW = MathF.Max(avail.X - totalFixed - minRightW, minLeftW);
-        float maxRightW = MathF.Max(avail.X - totalFixed - _leftPanelWidth, minRightW);
-
-        _leftPanelWidth = Math.Clamp(_leftPanelWidth, minLeftW, maxLeftW);
-        _rightPanelWidth = Math.Clamp(_rightPanelWidth, minRightW, maxRightW);
-
-        float midW = MathF.Max(avail.X - _leftPanelWidth - splitterW * 2 - _rightPanelWidth - spacing * 4, minMidW);
-        float h = avail.Y;
-
-        // Left panel
-        ImGui.BeginChild("##fwil", new Vector2(_leftPanelWidth, h), true);
-        DrawLeftPanel();
-        ImGui.EndChild();
-        ImGui.SameLine();
-
-        // Left splitter
-        using (ImRaii.PushStyle(ImGuiStyleVar.FramePadding, Vector2.Zero)) {
-            ImGui.InvisibleButton("##fwisplitl", new Vector2(splitterW, h));
-            if (ImGui.IsItemHovered()) ImGui.SetMouseCursor(ImGuiMouseCursor.ResizeEw);
-            if (ImGui.IsItemActive() && ImGui.IsMouseDragging(ImGuiMouseButton.Left)) {
-                _leftPanelWidth += ImGui.GetIO().MouseDelta.X;
-                _leftPanelWidth = Math.Clamp(_leftPanelWidth, minLeftW, maxLeftW);
-            }
+        // keep room for the plot on a narrow window: shrink the side panels, not below their minimum
+        var fixedParts = (leftCollapsed ? 0 : splitterWidth + spacing) + (rightCollapsed ? 0 : splitterWidth + spacing) + spacing * 2;
+        var overflow = leftWidth + rightWidth + MinCenterWidth * Scale + fixedParts - avail.X;
+        if (overflow > 0 && !rightCollapsed) {
+            var cut = MathF.Max(0, MathF.Min(overflow, rightWidth - MinDetailsWidth * Scale));
+            rightWidth -= cut;
+            overflow -= cut;
         }
-        ImGui.SameLine();
+        if (overflow > 0 && !leftCollapsed)
+            leftWidth -= MathF.Max(0, MathF.Min(overflow, leftWidth - MinListWidth * Scale));
 
-        // Middle panel
-        ImGui.BeginChild("##fwim", new Vector2(midW, h), true);
-        DrawMiddlePanel();
-        ImGui.EndChild();
-        ImGui.SameLine();
-
-        // Right splitter
-        using (ImRaii.PushStyle(ImGuiStyleVar.FramePadding, Vector2.Zero)) {
-            ImGui.InvisibleButton("##fwisplit", new Vector2(splitterW, h));
-            if (ImGui.IsItemHovered()) ImGui.SetMouseCursor(ImGuiMouseCursor.ResizeEw);
-            if (ImGui.IsItemActive() && ImGui.IsMouseDragging(ImGuiMouseButton.Left)) {
-                _rightPanelWidth -= ImGui.GetIO().MouseDelta.X;
-                _rightPanelWidth = Math.Clamp(_rightPanelWidth, minRightW, maxRightW);
-            }
+        using (ImRaii.Child("##FormationEditorList", new Vector2(leftWidth, 0), true)) {
+            if (leftCollapsed) DrawListStrip();
+            else DrawLeftPanel();
         }
-        ImGui.SameLine();
 
-        // Right panel
-        ImGui.BeginChild("##fwir", new Vector2(_rightPanelWidth, h), true);
-        DrawRightPanel();
-        ImGui.EndChild();
+        ImGui.SameLine();
+        if (!leftCollapsed) {
+            if (Splitter("##FormationListSplitter", splitterWidth, ImGui.GetIO().MouseDelta.X, out var delta))
+                _config.FormationEditorListWidth = MathF.Max(MinListWidth, leftWidth / Scale + delta / Scale);
+            ImGui.SameLine();
+        }
+
+        var centerWidth = ImGui.GetContentRegionAvail().X - rightWidth - (rightCollapsed ? 0 : splitterWidth + spacing) - spacing;
+        using (ImRaii.Child("##FormationEditorPlot", new Vector2(MathF.Max(1, centerWidth), 0), true)) {
+            DrawMiddlePanel();
+        }
+
+        ImGui.SameLine();
+        if (!rightCollapsed) {
+            if (Splitter("##FormationDetailsSplitter", splitterWidth, -ImGui.GetIO().MouseDelta.X, out var delta))
+                _config.FormationEditorDetailsWidth = MathF.Max(MinDetailsWidth, rightWidth / Scale + delta / Scale);
+            ImGui.SameLine();
+        }
+
+        using (ImRaii.Child("##FormationEditorDetails", new Vector2(rightWidth, 0), true)) {
+            if (rightCollapsed) DrawDetailsStrip();
+            else DrawRightPanel();
+        }
+
+        HandleHistoryShortcuts();
+        TrackHistory();
+    }
+
+    /// <summary>Vertical drag handle. True while dragged (<paramref name="delta"/> = width change); saves the layout on release.</summary>
+    private bool Splitter(string id, float width, float dragDelta, out float delta) {
+        delta = 0;
+        using (ImRaii.PushStyle(ImGuiStyleVar.FramePadding, Vector2.Zero))
+            ImGui.InvisibleButton(id, new Vector2(width, -1));
+        if (ImGui.IsItemHovered() || ImGui.IsItemActive())
+            ImGui.SetMouseCursor(ImGuiMouseCursor.ResizeEw);
+        if (ImGui.IsItemDeactivated())
+            _configSync.Save(); // once per drag, not every frame
+        if (!ImGui.IsItemActive() || !ImGui.IsMouseDragging(ImGuiMouseButton.Left)) return false;
+        delta = dragDelta;
+        return delta != 0;
+    }
+
+    private void SetListCollapsed(bool collapsed) {
+        _config.FormationEditorListCollapsed = collapsed;
+        _configSync.Save();
+    }
+
+    private void SetDetailsCollapsed(bool collapsed) {
+        _config.FormationEditorDetailsCollapsed = collapsed;
+        _configSync.Save();
+    }
+
+    /// <summary>Muted upper-case title with a button aligned to the right of the panel.</summary>
+    private static bool PanelHeader(string title, FontAwesomeIcon icon, string id, string tooltip) {
+        ImGui.AlignTextToFramePadding();
+        ImUi.TextMuted(title);
+        ImGui.SameLine(MathF.Max(ImGui.GetCursorPosX(), ImGui.GetContentRegionMax().X - ImUi.GetIconButtonWidth(icon)));
+        return ImUi.IconButton(icon, id, tooltip);
+    }
+
+    private void SelectFormation(int index) {
+        if (_selFormation == index) return;
+        _selFormation = index;
+        _selPoint = -1;
+        ResetHistory();
     }
 
     private void AddFormation() {
@@ -146,8 +232,7 @@ internal partial class FormationWidget : Widget {
         var trimmed = _newFmName.Trim();
         if (_config.Formations.Any(f => f.Name.Equals(trimmed, StringComparison.OrdinalIgnoreCase))) return;
         _config.Formations.Add(new Formation { Name = trimmed });
-        _selFormation = _config.Formations.Count - 1;
-        _selPoint = -1;
+        SelectFormation(_config.Formations.Count - 1);
         _newFmName = string.Empty;
 
         _configSync.Save();

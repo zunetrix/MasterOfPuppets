@@ -111,6 +111,8 @@ public sealed class Plugin : IAsyncDalamudPlugin {
         Resolve<MovementManager>();
         Resolve<SimpleInputMovement>();
         _formationTrackingSession = Resolve<FormationTrackingSession>();
+        // draws the Auto Formation preview and runs its world pick (subscribes to UiBuilder.Draw)
+        Resolve<AutoFormationPreviewRenderer>();
         Resolve<MovementControl>();
         Resolve<MultiboxManager>();
         Resolve<GameRenderManager>();
@@ -143,6 +145,7 @@ public sealed class Plugin : IAsyncDalamudPlugin {
         RegisterWindow<ChangelogWindow>();
         RegisterWindow<MacroImportExportWindow>();
         RegisterWindow<IconPickerDialogWindow>();
+        RegisterWindow<AutoFormationWindow>();
         RegisterWindow<DebugWindow>();
 
         // eager windows are created on registration, so they come after the windows they may open

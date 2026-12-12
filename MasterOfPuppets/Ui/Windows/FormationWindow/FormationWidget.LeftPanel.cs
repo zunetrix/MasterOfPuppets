@@ -10,13 +10,34 @@ using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
 using MasterOfPuppets.Formations;
+using MasterOfPuppets.Movement;
 using MasterOfPuppets.Resources;
 using MasterOfPuppets.Util;
 
 namespace MasterOfPuppets;
 
 internal partial class FormationWidget {
+    private static readonly SimpleMovementMode[] ExecuteModes = [SimpleMovementMode.Precise, SimpleMovementMode.Continuous, SimpleMovementMode.Forward, SimpleMovementMode.Natural];
+    private static readonly string[] ExecuteModeLabels = ["Precise", "Continuous", "Forward", "Natural (follows the anchor)"];
+
+    /// <summary>Collapsed list: formation numbers only, to switch formation while collapsed.</summary>
+    private void DrawListStrip() {
+        if (ImUi.IconButton(FontAwesomeIcon.ChevronRight, "##ExpandFormationList", "Show the formation list"))
+            SetListCollapsed(false);
+
+        for (var i = 0; i < _config.Formations.Count; i++) {
+            using (ThemeManager.PushSelectionColors(i == _selFormation)) {
+                if (ImGui.Selectable($"{i + 1}##StripFormation_{i}", i == _selFormation))
+                    SelectFormation(i);
+            }
+            ImUi.ToolTip(_config.Formations[i].Name);
+        }
+    }
+
     private void DrawLeftPanel() {
+        if (PanelHeader("FORMATIONS", FontAwesomeIcon.ChevronLeft, "##CollapseFormationList", "Hide this panel"))
+            SetListCollapsed(true);
+
         using (ImRaii.Group()) {
             if (ImUi.IconButtonStyled(FontAwesomeIcon.Plus, ImUiTone.Primary, "##fiadd_s", "New formation"))
                 ImGui.OpenPopup("##finew");
@@ -122,7 +143,7 @@ internal partial class FormationWidget {
             return;
 
         ImGui.TableSetupScrollFreeze(0, 1);
-        ImGui.TableSetupColumn("#", ImGuiTableColumnFlags.WidthFixed, 28f);
+        ImGui.TableSetupColumn("#", ImGuiTableColumnFlags.WidthFixed, 28f * ImGuiHelpers.GlobalScale);
         ImGui.TableSetupColumn("Formation", ImGuiTableColumnFlags.WidthStretch);
         ImGui.TableSetupColumn("##acts", ImGuiTableColumnFlags.WidthFixed, actColW);
         ImGui.TableHeadersRow();
@@ -138,9 +159,15 @@ internal partial class FormationWidget {
             ImGui.PushID(i);
             ImGui.TableNextRow();
 
-            // Col 0: row number
+            // Col 0: row number, or a warning when the formation has problems
             ImGui.TableNextColumn();
-            ImGui.TextDisabled($"{i + 1}");
+            var issues = FormationValidation.Validate(f, _config.Characters, _config.CidsGroups);
+            if (issues.Count > 0) {
+                ImUi.TextIcon(FontAwesomeIcon.ExclamationTriangle, ImUi.ToneColor(ImUiTone.Warning));
+                ImUi.ToolTip(string.Join("\n", issues.Take(8).Select(x => x.Message)) + (issues.Count > 8 ? $"\n... {issues.Count - 8} more" : string.Empty));
+            } else {
+                ImGui.TextDisabled($"{i + 1}");
+            }
 
             // Col 1: name - rename InputText or Selectable with D&D + context menu
             ImGui.TableNextColumn();
@@ -161,10 +188,8 @@ internal partial class FormationWidget {
                     bool clicked = ImGui.Selectable(
                         f.Name.Length > 0 ? f.Name : "(unnamed)",
                         i == _selFormation);
-                    if (clicked && _selFormation != i) {
-                        _selFormation = i;
-                        _selPoint = -1;
-                    }
+                    if (clicked)
+                        SelectFormation(i);
                 }
 
                 // Drag source
@@ -208,10 +233,13 @@ internal partial class FormationWidget {
             ImGui.TableNextColumn();
             if (ImUi.GuardIconButton(FontAwesomeIcon.Trash, $"##fidel{i}", tone: ImUiTone.Danger)) {
                 _config.Formations.RemoveAt(i);
-                if (_selFormation == i)
+                if (_selFormation == i) {
                     _selFormation = formations.Count > 0 ? Math.Min(i, formations.Count - 1) : -1;
-                else if (_selFormation > i)
+                    ResetHistory();
+                } else if (_selFormation > i) {
                     _selFormation--;
+                    _historyFormation = _selFormation;
+                }
                 if (_renamingIdx == i) _renamingIdx = -1;
                 else if (_renamingIdx > i) _renamingIdx--;
                 _selPoint = -1;
@@ -228,12 +256,27 @@ internal partial class FormationWidget {
             }
 
             ImGui.SameLine();
-            if (ImUi.IconButtonStyled(FontAwesomeIcon.Play, ImUiTone.Success, $"##fiexec{i}", Language.ExecuteFormationBtn))
-                _ipcProvider.ExecuteFormation(f.Name);
+            if (ImUi.IconButtonStyled(FontAwesomeIcon.Play, ImUiTone.Success, $"##fiexec{i}", $"{Language.ExecuteFormationBtn}\nRight click: on my target / focus target, movement mode, copy commands"))
+                _ipcProvider.ExecuteFormation(f.Name, FormationAnchorReference.Self, _executeMode);
 
             using (var popup = ImUi.ContextMenu($"##fiexecmenu{i}")) {
                 if (popup) {
                     var formationName = ArgumentParser.EscapeQuotedArgument(f.Name);
+                    if (ImGui.MenuItem("Execute on me"))
+                        _ipcProvider.ExecuteFormation(f.Name, FormationAnchorReference.Self, _executeMode);
+                    if (ImGui.MenuItem("Execute on my target"))
+                        _ipcProvider.ExecuteFormation(f.Name, FormationAnchorReference.Target, _executeMode);
+                    if (ImGui.MenuItem("Execute on my focus target"))
+                        _ipcProvider.ExecuteFormation(f.Name, FormationAnchorReference.FocusTarget, _executeMode);
+                    if (ImGui.BeginMenu("Movement mode")) {
+                        for (var m = 0; m < ExecuteModes.Length; m++) {
+                            if (ImGui.MenuItem(ExecuteModeLabels[m], string.Empty, _executeMode == ExecuteModes[m]))
+                                _executeMode = ExecuteModes[m];
+                        }
+                        ImGui.EndMenu();
+                    }
+
+                    ImGui.Separator();
                     if (ImGui.MenuItem("Copy Execute Command")) {
                         ImGui.SetClipboardText($"/mop formation \"{formationName}\"");
                         DalamudApi.ShowNotification(Language.ClipboardCopyMessage, NotificationType.Info, 5000);
@@ -269,6 +312,7 @@ internal partial class FormationWidget {
             if (_selFormation == moveFrom) _selFormation = moveTo;
             else if (_selFormation > moveFrom && _selFormation <= moveTo) _selFormation--;
             else if (_selFormation < moveFrom && _selFormation >= moveTo) _selFormation++;
+            _historyFormation = _selFormation; // same formation, other index: keep its history
 
             _configSync.Save();
         }
@@ -285,7 +329,7 @@ internal partial class FormationWidget {
 
         formation.Name = FormationShareCode.GetUniqueName(formation.Name, _config.Formations);
         _config.Formations.Add(formation);
-        _selFormation = _config.Formations.Count - 1;
+        SelectFormation(_config.Formations.Count - 1);
         _configSync.Save();
         DalamudApi.ShowNotification($"Imported formation \"{formation.Name}\"", NotificationType.Success, 5000);
     }

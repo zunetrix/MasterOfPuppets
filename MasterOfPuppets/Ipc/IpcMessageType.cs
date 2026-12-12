@@ -120,4 +120,7 @@ public enum IpcMessageType {
 
     // inn
     ExitInn,
+
+    // formation generated on the fly (Auto Formation page)
+    ExecuteAutoFormation,
 }

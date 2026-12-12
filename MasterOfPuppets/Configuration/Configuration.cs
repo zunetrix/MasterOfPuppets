@@ -35,6 +35,8 @@ internal class Configuration : IPluginConfiguration, IDetachedPageStore, IEditab
     public List<Character> Characters { get; set; } = new();
     public List<CidGroup> CidsGroups { get; set; } = new();
     public List<Formation> Formations { get; set; } = new();
+    /// <summary>Auto Formation page state and presets: used only by the client that executes, so not synced.</summary>
+    public AutoFormationSettings AutoFormation { get; set; } = new();
     public List<WindowLayout> WindowLayouts { get; set; } = new();
     public List<GameSettingsProfile> GameSettingsProfiles { get; set; } = new();
     public HashSet<string> GameSettingsProfileKeys { get; set; } = new(StringComparer.OrdinalIgnoreCase) {
@@ -278,6 +280,11 @@ internal class Configuration : IPluginConfiguration, IDetachedPageStore, IEditab
     public bool MacroEditorCommandsCollapsed { get; set; } = false;
     public float MacroEditorDetailsWidth { get; set; } = 300f;
     public bool MacroEditorDetailsCollapsed { get; set; } = false;
+    // Formation editor side panels (this client's layout)
+    public float FormationEditorListWidth { get; set; } = 220f;
+    public bool FormationEditorListCollapsed { get; set; } = false;
+    public float FormationEditorDetailsWidth { get; set; } = 320f;
+    public bool FormationEditorDetailsCollapsed { get; set; } = false;
     public float ActionIconSize { get; set; } = 48;
     public uint PreferredMultiRiderMountId { get; set; } = 0;
     public bool ShowGearsetItemColumns { get; set; } = true;

@@ -1,10 +1,13 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 
 using Dalamud.Bindings.ImGui;
 using Dalamud.Bindings.ImPlot;
 using Dalamud.Game.ClientState.Objects.Types;
+using Dalamud.Interface;
+using Dalamud.Interface.ImGuiNotification;
 using Dalamud.Interface.Utility.Raii;
 
 using MasterOfPuppets.Extensions;
@@ -18,33 +21,82 @@ internal partial class FormationWidget {
     private void DrawMiddlePanel() {
         var formation = SelectedFormation;
 
-        DrawShapeToolbar(formation);
-        ImGui.SameLine();
-        ImGui.Text("Size:");
-        ImGui.SameLine();
-        ImGui.SetNextItemWidth(46);
-        ImGui.DragFloat("##mszpi", ref _arrowSize, 0.01f, 0.1f, 3f, "%.2f");
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Arrow size in plot units (scales with zoom)");
-        ImGui.SameLine();
-        ImGui.Text("W:");
-        ImGui.SameLine();
-        ImGui.SetNextItemWidth(38);
-        ImGui.DragFloat("##mszwi", ref _markerSizeWorld, 0.05f, 0.2f, 5f, "%.1f");
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip("World arrow size in meters");
-        ImGui.SameLine();
-        if (ImGui.Button("From Party##fi") && formation != null)
-            SnapshotParty(formation);
-        ImGui.SameLine();
-        ImGui.Checkbox("World Preview##fiwov", ref _worldOverlay);
+        DrawToolbar(formation);
 
         if (formation == null) {
-            ImGui.TextDisabled("Select a formation");
+            ImUi.TextMuted("Select or create a formation on the left");
             return;
         }
 
         DrawPlot(formation);
 
         if (_worldOverlay) DrawWorldOverlay(formation);
+    }
+
+    private void DrawToolbar(Formation? formation) {
+        using (ImRaii.Disabled(formation == null)) {
+            if (ImUi.IconButton(FontAwesomeIcon.DrawPolygon, "##FormationGenerate", "Generate a shape (circle, polygon, rows...)"))
+                ImGui.OpenPopup(ShapeModalId);
+
+            ImGui.SameLine();
+            if (ImUi.IconButton(FontAwesomeIcon.PeopleGroup, "##FormationFromParty", "From party: one point per party member where they stand now, relative to the party leader") && formation != null)
+                SnapshotParty(formation);
+
+            ImGui.SameLine();
+            if (ImUi.IconButton(FontAwesomeIcon.UsersViewfinder, "##FormationFromGroup", "From group: one point per visible character of a group, in group order, relative to you"))
+                ImGui.OpenPopup("##FormationFromGroupMenu");
+        }
+        DrawFromGroupMenu(formation);
+        DrawShapeGeneratorModal(formation);
+
+        ImGui.SameLine();
+        using (ImRaii.Disabled(!CanUndo)) {
+            if (ImUi.IconButton(FontAwesomeIcon.Undo, "##FormationUndo", $"Undo (Ctrl+Z) {_undo.Count}"))
+                Undo();
+        }
+        ImGui.SameLine();
+        using (ImRaii.Disabled(!CanRedo)) {
+            if (ImUi.IconButton(FontAwesomeIcon.Redo, "##FormationRedo", $"Redo (Ctrl+Y / Ctrl+Shift+Z) {_redo.Count}"))
+                Redo();
+        }
+
+        ImGui.SameLine();
+        ImGui.Checkbox("World##fiwov", ref _worldOverlay);
+        ImUi.ToolTip("Draw the formation in the world, around the selected anchor (right click for options)");
+        using (var popup = ImUi.ContextMenu("##fiwovmenu")) {
+            if (popup) DrawWorldOverlayOptions();
+        }
+
+        ImGui.SameLine();
+        ImGui.SetNextItemWidth(46 * Scale);
+        ImGui.DragFloat("##mszpi", ref _arrowSize, 0.01f, 0.1f, 3f, "%.2f");
+        if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) _arrowSize = 0.5f;
+        ImUi.ToolTip("Arrow size in the plot. Right click to reset");
+
+        ImGui.SameLine();
+        ImUi.HelpMarker("""
+            Shift+click: add a point
+            Drag: move (Ctrl: snap to 1 y, Shift: snap to 0.25 y)
+            Alt+drag: turn the point
+            Ctrl+Z / Ctrl+Y: undo / redo
+            """);
+    }
+
+    private void DrawFromGroupMenu(Formation? formation) {
+        using var popup = ImRaii.Popup("##FormationFromGroupMenu");
+        if (!popup || formation == null) return;
+
+        ImUi.TextMuted("Capture positions of the group");
+        ImGui.Checkbox("Append to existing points##fromgroupappend", ref _appendMode);
+        ImGui.Separator();
+        if (_config.CidsGroups.Count == 0)
+            ImUi.TextMuted("No group yet (create groups on the Characters page)");
+        foreach (var group in _config.CidsGroups) {
+            if (ImGui.Selectable($"{group.Name}  ({group.Cids.Count})##fromgroup_{group.Name}")) {
+                SnapshotGroup(formation, group);
+                ImGui.CloseCurrentPopup();
+            }
+        }
     }
 
     private void DrawPlot(Formation formation) {
@@ -185,215 +237,156 @@ internal partial class FormationWidget {
         dl.AddText(top - new Vector2(labelSize.X * 0.5f, labelSize.Y + 4f), 0xCCFFFFFF, label);
     }
 
-    private void DrawShapeToolbar(Formation? formation) {
-        if (ImGui.Button("Generate Shape...##fi")) {
-            ImGui.OpenPopup("Generate Shape##FormationShapeGenerator");
-        }
-
-        DrawShapeGeneratorModal(formation);
-    }
-
-    private static void ShowParam(string label, ref float val, string? tooltip = null) {
-        ImGui.Text(label);
-        ImGui.SameLine();
-        ImGui.SetNextItemWidth(40);
-        ImGui.DragFloat($"##shp_{label}", ref val, 0.1f, 0f, 100f, "%.1f");
-        if (tooltip != null && ImGui.IsItemHovered()) ImGui.SetTooltip(tooltip);
-    }
+    private const string ShapeModalId = "Generate Shape##FormationShapeGenerator";
 
     private void DrawShapeGeneratorModal(Formation? formation) {
-        ImGui.SetNextWindowSize(new Vector2(460f, 0f), ImGuiCond.FirstUseEver);
-        if (!ImGui.BeginPopupModal("Generate Shape##FormationShapeGenerator", ImGuiWindowFlags.AlwaysAutoResize))
-            return;
+        using var modal = ImRaii.PopupModal(ShapeModalId, ImGuiWindowFlags.AlwaysAutoResize);
+        if (!modal) return;
 
-        ImGui.Text("Shape");
-        ImGui.SameLine();
-        ImGui.SetNextItemWidth(240);
-        int shapeTypeInt = (int)_shapeType;
-        if (ImGui.Combo("##shapeType", ref shapeTypeInt, FormationShapeGenerator.ShapeNames, FormationShapeGenerator.ShapeNames.Length)) {
-            _shapeType = (FormationShapeType)shapeTypeInt;
-            if (_shapeN < 1) _shapeN = 8;
-            if (_shapeRadius < 0.1f) _shapeRadius = 5f;
+        var previewSize = 240f * Scale;
+        var layout = new ShapeLayout(130f * Scale, "fishape");
+        using (ImRaii.Child("##ShapeGeneratorControls", new Vector2(440f * Scale, 330f * Scale))) {
+            ShapeControls.TypeCombo(layout, ref _shape);
+            ShapeControls.SliderI(layout, "Points", "How many points the shape gets.", ref _shapeN, 1, AutoFormationPlanner.MaxPoints, 8);
+            ShapeControls.Parameters(layout, _shape);
+            ShapeControls.Facing(layout, _shape);
+            ShapeControls.Rotation(layout, _shape, "Turns the whole shape (positions and facing).");
+
+            ShapeControls.Row("Point 1", layout.LabelWidth);
+            ImGui.Combo("##shapeAnchorMode", ref _shapeAnchorMode, ["On the shape", "At the center"], 2);
+            ImUi.HelpMarker("""
+                On the shape: every point lies on the shape.
+                At the center: point 1 (the origin, or the first character of the group) is in the middle, the others form the shape around it.
+                """);
+
+            DrawShapeAssignmentControls(layout);
+            ShapeControls.Indent(layout.LabelWidth);
+            ImGui.Checkbox("Append to existing points##shapeAppend", ref _appendMode);
         }
 
-        ImGui.Text("Point count");
         ImGui.SameLine();
-        ImGui.SetNextItemWidth(110);
-        ImGui.DragInt("##shapePointCount", ref _shapeN, 0.2f, 1, 64);
-
-        ImGui.Text("Anchor mode");
-        ImUi.HelpMarker("""
-            Shape only: every generated point lies on the selected shape.
-            Anchor at center: point 1, or the first character in the selected group, is placed at the center. Remaining characters form the shape around it.
-            """);
-        ImGui.SameLine();
-        ImGui.SetNextItemWidth(180);
-        ImGui.Combo("##shapeAnchorMode", ref _shapeAnchorMode, FormationShapeGenerator.AnchorModeNames, FormationShapeGenerator.AnchorModeNames.Length);
-
-        DrawShapeAssignmentControls();
+        DrawShapeMiniPreview(BuildShapePoints(withAssignments: false), previewSize);
 
         ImGui.Separator();
-        DrawShapeParameterControls();
-
-        ImGui.Separator();
-        ImGui.Text("Rotation offset");
-        ImGui.SameLine();
-        ImGui.SetNextItemWidth(110);
-        ImGui.DragFloat("##shapeAngleOffset", ref _shapeAngleOff, 1f, -180f, 180f, "%.0f deg");
-
-        ImGui.Text("Facing");
-        ImGui.SameLine();
-        ImGui.SetNextItemWidth(160);
-        ImGui.Combo("##shapeFaceMode", ref _faceMode, FormationShapeGenerator.FaceModeNames, FormationShapeGenerator.FaceModeNames.Length);
-
-        ImGui.Checkbox("Append to existing points##shapeAppend", ref _appendMode);
-
-        ImGui.Separator();
-        bool disabled = formation == null;
-        using (ImRaii.Disabled(disabled)) {
-            if (ImGui.Button("Generate##shapeGenerate", new Vector2(120, 0)) && formation != null) {
+        using (ImRaii.Disabled(formation == null)) {
+            if (ImUi.ButtonStyled(_appendMode ? "Append##shapeGenerate" : "Replace points##shapeGenerate", ImUiTone.Primary, new Vector2(140 * Scale, 0)) && formation != null) {
                 GenerateShape(formation);
                 ImGui.CloseCurrentPopup();
             }
         }
+        if (!_appendMode && formation is { Points.Count: > 0 })
+            ImUi.ToolTip($"Replaces the {formation.Points.Count} point(s) of the formation (Ctrl+Z undoes it)");
 
         ImGui.SameLine();
-        if (ImGui.Button("Cancel##shapeCancel", new Vector2(100, 0))) {
+        if (ImGui.Button("Cancel##shapeCancel", new Vector2(100 * Scale, 0)))
             ImGui.CloseCurrentPopup();
-        }
 
-        ImGui.EndPopup();
+        ImGui.SameLine();
+        if (ImGui.Button("Defaults##shapeDefaults")) {
+            _shape = AutoFormationShape.DefaultsFor(_shape.Type);
+            _shapeN = 8;
+        }
     }
 
-    private void DrawShapeAssignmentControls() {
+    /// <summary>Small top-down view of generated points: north (the formation's front) up, point 1 highlighted.</summary>
+    private static void DrawShapeMiniPreview(List<FormationPoint> points, float size) {
+        var origin = ImGui.GetCursorScreenPos();
+        ImGui.Dummy(new Vector2(size));
+        var dl = ImGui.GetWindowDrawList();
+        var center = origin + new Vector2(size * 0.5f);
+        dl.AddRectFilled(origin, origin + new Vector2(size), 0x40000000, 4f);
+        dl.AddRect(origin, origin + new Vector2(size), 0x40FFFFFF, 4f);
+        dl.AddLine(center - new Vector2(6, 0), center + new Vector2(6, 0), 0x60FFFFFF);
+        dl.AddLine(center - new Vector2(0, 6), center + new Vector2(0, 6), 0x60FFFFFF);
+        dl.AddText(new Vector2(center.X - ImGui.CalcTextSize("N").X * 0.5f, origin.Y + 2), 0x99FFFFFF, "N");
+        if (points.Count == 0) return;
+
+        var extent = points.Max(p => MathF.Max(MathF.Abs(p.Offset.X), MathF.Abs(p.Offset.Z)));
+        var scale = (size * 0.5f - 18f) / MathF.Max(extent, 1f);
+        var arrow = MathF.Min(10f, MathF.Max(5f, scale * 0.6f));
+
+        for (var i = 0; i < points.Count; i++) {
+            var plot = points[i].Offset.OffsetToPlot();
+            var at = center + new Vector2(plot.X, -plot.Y) * scale;
+            var mat = Matrix3x2.CreateRotation(points[i].Angle * Angle.DegToRad);
+            var pts = new Vector2[4];
+            for (var v = 0; v < 4; v++) {
+                var r = Vector2.Transform(ArrowVertices2D[v], mat);
+                pts[v] = at + new Vector2(r.X, -r.Y) * arrow;
+            }
+            var color = i == 0 ? 0xFFCC66FFu : 0xFF3388FFu;
+            dl.AddPolyline(ref pts[0], 4, color, ImDrawFlags.Closed, 1.5f);
+            if (points.Count <= 24)
+                dl.AddText(at + new Vector2(arrow, -arrow), 0xCCFFFFFF, (i + 1).ToString());
+        }
+    }
+
+    private void DrawShapeAssignmentControls(ShapeLayout layout) {
         var groupNames = _config.CidsGroups.Select(g => g.Name).ToList();
         if (!string.IsNullOrWhiteSpace(_shapeAssignGroupSelected)
             && _config.CidsGroups.All(g => !g.Name.Equals(_shapeAssignGroupSelected, StringComparison.OrdinalIgnoreCase)))
             _shapeAssignGroupSelected = string.Empty;
 
-        ImGui.Text("Assign from group");
-        ImGui.SameLine();
-        ImGui.SetNextItemWidth(240);
+        ShapeControls.Row("Assign group", layout.LabelWidth);
+        ImGui.SetNextItemWidth(MathF.Max(60f * Scale, ImGui.GetContentRegionAvail().X - ShapeControls.HelpWidth - ImGui.GetFrameHeight() - ImGui.GetStyle().ItemSpacing.X));
         using (ImRaii.Disabled(groupNames.Count == 0)) {
             if (ImUi.SearchCombo("##shapeAssignGroup", groupNames, ref _shapeAssignGroupSelected)) {
                 var group = GetShapeAssignmentGroup();
                 if (group != null)
-                    _shapeN = Math.Clamp(group.Cids.Count, 1, 64);
+                    _shapeN = Math.Clamp(group.Cids.Count, 1, AutoFormationPlanner.MaxPoints);
             }
         }
-
         ImGui.SameLine();
         using (ImRaii.Disabled(string.IsNullOrWhiteSpace(_shapeAssignGroupSelected))) {
-            if (ImGui.Button("Clear##shapeAssignGroupClear"))
+            if (ImUi.IconButton(FontAwesomeIcon.Times, "##shapeAssignGroupClear", "No group: points are left unassigned"))
                 _shapeAssignGroupSelected = string.Empty;
         }
+        ImUi.HelpMarker("Each point gets one character of the group, in group order. Picking a group sets Points to its size.");
 
+        ShapeControls.Indent(layout.LabelWidth);
         var selectedGroup = GetShapeAssignmentGroup();
         if (selectedGroup != null) {
             var assigned = Math.Min(_shapeN, selectedGroup.Cids.Count);
             var centerText = _shapeAnchorMode == (int)FormationShapeAnchorMode.AnchorAtCenter && assigned > 0
-                ? " First group character becomes the center point."
+                ? " The first is at the center."
                 : string.Empty;
-            ImGui.TextDisabled($"Will assign {assigned} of {selectedGroup.Cids.Count} group character(s) directly.{centerText}");
-        } else if (groupNames.Count == 0) {
-            ImGui.TextDisabled("No character groups available.");
+            ImUi.TextMuted($"{assigned} of {selectedGroup.Cids.Count} character(s) assigned.{centerText}");
         } else {
-            ImGui.TextDisabled("Generated points will be unassigned.");
+            ImUi.TextMuted(groupNames.Count == 0 ? "No character group yet." : "Points will be unassigned.");
         }
     }
 
-    private void DrawShapeParameterControls() {
-        switch (_shapeType) {
-            case FormationShapeType.Circle:
-            case FormationShapeType.FigureEight:
-            case FormationShapeType.Heart:
-            case FormationShapeType.Arc:
-            case FormationShapeType.Lissajous:
-                ShowModalFloat("Radius / scale", ref _shapeRadius);
-                break;
-            case FormationShapeType.Rectangle:
-                ShowModalFloat("Width", ref _shapeWidth);
-                ShowModalFloat("Depth", ref _shapeDepth);
-                break;
-            case FormationShapeType.Line:
-            case FormationShapeType.Chevron:
-                ShowModalFloat("Spacing", ref _shapeSpacing);
-                break;
-            case FormationShapeType.Cross:
-                ShowModalFloat("Spacing", ref _shapeSpacing);
-                ShowModalFloat("Arm length", ref _shapeWidth);
-                break;
-            case FormationShapeType.StaggeredLine:
-            case FormationShapeType.Zigzag:
-                ShowModalFloat("Step spacing", ref _shapeSpacing);
-                ShowModalFloat("Amplitude / depth", ref _shapeRadius);
-                break;
-            case FormationShapeType.Spiral:
-                ShowModalFloat("Radial step", ref _shapeRadius);
-                ShowModalFloat("Rotations", ref _shapeRadius2);
-                break;
-            case FormationShapeType.LogarithmicSpiral:
-                ShowModalFloat("A parameter", ref _shapeRadius);
-                ShowModalFloat("B parameter", ref _shapeRadius2);
-                break;
-            case FormationShapeType.Polygon:
-            case FormationShapeType.StarPolygon:
-                ShowModalFloat("Radius", ref _shapeRadius);
-                ShowModalInt("Sides", ref _shapeParamInt, 3, 32);
-                break;
-            case FormationShapeType.Rose:
-                ShowModalFloat("Radius", ref _shapeRadius);
-                ShowModalInt("Petals", ref _shapeParamInt, 1, 32);
-                break;
-            case FormationShapeType.Star:
-                ShowModalFloat("Outer radius", ref _shapeRadius);
-                ShowModalFloat("Inner radius", ref _shapeRadius2);
-                ShowModalInt("Points", ref _shapeParamInt, 2, 32);
-                break;
-            case FormationShapeType.SpokedWheel:
-                ShowModalFloat("Outer radius", ref _shapeRadius);
-                ShowModalFloat("Inner radius", ref _shapeRadius2);
-                ShowModalInt("Spokes", ref _shapeParamInt, 1, 32);
-                break;
-            case FormationShapeType.Ellipse:
-                ShowModalFloat("Radius X", ref _shapeRadius);
-                ShowModalFloat("Radius Z", ref _shapeRadius2);
-                break;
-            case FormationShapeType.SineWave:
-                ShowModalFloat("Amplitude", ref _shapeRadius);
-                ShowModalFloat("Wavelength", ref _shapeRadius2);
-                ShowModalFloat("Total length", ref _shapeWidth);
-                break;
-            case FormationShapeType.Grid:
-                ShowModalFloat("X spacing", ref _shapeSpacing);
-                ShowModalFloat("Z spacing", ref _shapeWidth);
-                ShowModalInt("Columns", ref _shapeParamInt, 1, 32);
-                break;
-            case FormationShapeType.Hypotrochoid:
-                ShowModalFloat("R", ref _shapeRadius);
-                ShowModalFloat("r", ref _shapeRadius2);
-                ShowModalFloat("d", ref _shapeWidth);
-                ShowModalFloat("Rotations", ref _shapeDepth);
-                break;
-            case FormationShapeType.RingWithCenter:
-                ShowModalFloat("Radius", ref _shapeRadius);
-                ShowModalInt("Center points", ref _shapeParamInt, 1, 16);
-                break;
+    /// <summary>
+    /// One point per visible character of <paramref name="group"/>, in group order, relative to the local player
+    /// (position and facing). Characters not visible here are skipped.
+    /// </summary>
+    private void SnapshotGroup(Formation formation, CidGroup group) {
+        var player = DalamudApi.ObjectTable.LocalPlayer;
+        if (player == null) return;
+
+        var visible = FormationCharacterLocator.FindVisible(_config, group.Cids);
+        if (visible.Count == 0) {
+            DalamudApi.ShowNotification($"No character of '{group.Name}' is visible.", NotificationType.Warning, 4000);
+            return;
         }
-    }
 
-    private static void ShowModalFloat(string label, ref float value) {
-        ImGui.Text(label);
-        ImGui.SameLine(150);
-        ImGui.SetNextItemWidth(140);
-        ImGui.DragFloat($"##shape_{label}", ref value, 0.1f, 0f, 100f, "%.2f");
-    }
+        if (!_appendMode) formation.Points.Clear();
+        foreach (var cid in group.Cids) {
+            if (!visible.TryGetValue(cid, out var obj)) continue;
+            var (offset, angleDegrees) = FormationMath.ToMopRelative(obj.Position, obj.Rotation, player.Position, player.Rotation);
+            formation.Points.Add(new FormationPoint {
+                Offset = new Vector3(offset.X, 0, offset.Z),
+                Angle = angleDegrees,
+                Cids = [cid],
+            });
+        }
 
-    private static void ShowModalInt(string label, ref int value, int min, int max) {
-        ImGui.Text(label);
-        ImGui.SameLine(150);
-        ImGui.SetNextItemWidth(140);
-        ImGui.DragInt($"##shape_{label}", ref value, 0.1f, min, max);
+        var missing = group.Cids.Count - visible.Count;
+        if (missing > 0)
+            DalamudApi.ShowNotification($"{missing} character(s) of '{group.Name}' are not visible and were skipped.", NotificationType.Info, 4000);
+
+        _selPoint = -1;
+        _configSync.Save();
     }
 
     private void SnapshotParty(Formation formation) {

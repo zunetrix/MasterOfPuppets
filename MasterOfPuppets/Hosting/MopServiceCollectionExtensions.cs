@@ -61,6 +61,7 @@ internal static class MopServiceCollectionExtensions {
         services.AddIpcHandler<ConfigIpcHandler>();
         services.AddIpcHandler<FollowIpcHandler>();
         services.AddIpcHandler<FormationIpcHandler>();
+        services.AddIpcHandler<AutoFormationIpcHandler>();
         services.AddIpcHandler<GameExitIpcHandler>();
         services.AddIpcHandler<GameIpcHandler>();
         services.AddIpcHandler<GameSettingsIpcHandler>();
@@ -103,6 +104,10 @@ internal static class MopServiceCollectionExtensions {
         services.AddSingleton<SimpleInputMovement>();
         services.AddSingleton<FormationTrackingSession>();
         services.AddSingleton<FormationLocalMovementExecutor>();
+        services.AddSingleton<AutoFormationController>();
+        services.AddSingleton<AutoFormationPreviewRenderer>();
+        // one instance shared by the Formation page's tab and its own window
+        services.AddSingleton<AutoFormationWidget>();
         services.AddSingleton<MovementControl>();
         services.AddSingleton<GameDoorManager>();
         services.AddSingleton<ResidentialTeleportManager>();

@@ -11,7 +11,8 @@ public enum FormationShapeType {
     Circle, Rectangle, Line, StaggeredLine, FigureEight, Spiral,
     Polygon, Star, Rose, Heart, Ellipse, Arc, SineWave,
     Zigzag, Grid, SpokedWheel, Hypotrochoid, Lissajous,
-    StarPolygon, LogarithmicSpiral, Chevron, RingWithCenter, Cross
+    StarPolygon, LogarithmicSpiral, Chevron, RingWithCenter, Cross,
+    Rows,
 }
 
 public enum FormationShapeFaceMode {
@@ -48,7 +49,8 @@ public static class FormationShapeGenerator {
         "Circle", "Rectangle", "Line", "Staggered Line", "Figure 8", "Spiral",
         "Polygon", "Star", "Rose", "Heart", "Ellipse", "Arc", "Sine Wave",
         "Zigzag", "Grid", "Spoked Wheel", "Hypotrochoid", "Lissajous",
-        "Star Poly", "Log Spiral", "Chevron", "Ring Center", "Cross"
+        "Star Poly", "Log Spiral", "Chevron", "Ring Center", "Cross",
+        "Rows",
     ];
 
     public static readonly string[] FaceModeNames = ["Outward", "Inward", "North", "Tangent", "Reverse Tangent"];
@@ -98,6 +100,7 @@ public static class FormationShapeGenerator {
             FormationShapeType.Chevron => GenChevron(count, 40, spec.Spacing),
             FormationShapeType.RingWithCenter => GenRingWithCenter(count, spec.Radius, spec.IntParameter),
             FormationShapeType.Cross => GenCross(count, spec.Width, spec.Spacing),
+            FormationShapeType.Rows => GenRows(count, spec.IntParameter, spec.Spacing, spec.Width, spec.Depth),
             _ => [],
         };
         return points;
@@ -375,6 +378,22 @@ public static class FormationShapeGenerator {
                 if (pts.Count >= count) break;
                 pts.Add(new FormationPoint { Offset = new Vector3(startX + c * spX, 0, startZ + r * spZ) });
             }
+        }
+        return pts;
+    }
+
+    /// <summary>Rows of <paramref name="cols"/> points; every other row is shifted sideways by <paramref name="rowOffset"/>.</summary>
+    private static List<FormationPoint> GenRows(int count, int cols, float colSpacing, float rowSpacing, float rowOffset) {
+        var pts = new List<FormationPoint>();
+        if (cols < 1) cols = 1;
+        int rows = (int)MathF.Ceiling((float)count / cols);
+        float startZ = -(rows - 1) * rowSpacing / 2;
+        for (int r = 0; r < rows; r++) {
+            int inRow = Math.Min(cols, count - pts.Count);
+            // a shorter last row stays centered
+            float startX = -(inRow - 1) * colSpacing / 2 + (r % 2 == 1 ? rowOffset : 0f);
+            for (int c = 0; c < inRow; c++)
+                pts.Add(new FormationPoint { Offset = new Vector3(startX + c * colSpacing, 0, startZ + r * rowSpacing) });
         }
         return pts;
     }
