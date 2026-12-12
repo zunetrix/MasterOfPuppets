@@ -71,23 +71,11 @@
       },
       "MessagePack": {
         "type": "Transitive",
-        "resolved": "3.1.12",
-        "contentHash": "m1QEsd59gUj82ji5tEQbZiyjV6y0F7cYfGVhil6pAlNZpyzR7ze9TucMu4lPpi8cZAV8aNl3D9/T9J1HbFz15Q==",
+        "resolved": "4.0.0",
+        "contentHash": "19yf1A4OnyYMhcen5HCf5dK9nSmLgblyNt2QHDfVhugev99CnH7aC3/CZAxxGMqckSTZPHktQfhI1JzVja71ag==",
         "dependencies": {
-          "MessagePack.Annotations": "3.1.12",
-          "MessagePackAnalyzer": "3.1.12",
-          "Microsoft.NET.StringTools": "17.11.4"
+          "SerializerFoundation": "1.4.2"
         }
-      },
-      "MessagePack.Annotations": {
-        "type": "Transitive",
-        "resolved": "3.1.12",
-        "contentHash": "LdI67sY7F3KK+JsrG02+DP1XFkowaZSoyfL2M88hjm1MOOsjf8amBLAJolV+zxoPUZf3uGbKzq1cMQD8PlpSpA=="
-      },
-      "MessagePackAnalyzer": {
-        "type": "Transitive",
-        "resolved": "3.1.12",
-        "contentHash": "iNSNatPh6bafRUbkQKlClExjpPpd8hiZgfZsodGf7bheIlkizGbMzsJ2mPui8jOHRe4Ky9eg5ou/fFzI7CT3fg=="
       },
       "Microsoft.CodeCoverage": {
         "type": "Transitive",
@@ -135,11 +123,6 @@
         "resolved": "4.0.1",
         "contentHash": "+AgZ8B7QIcy2MZyqp1eeJlSgt03h0oyPeEhNWb1aAdgV9C0l8HdboJ1yt/DMu9qv7HTOA18WJUzKWB3j/WlTqg=="
       },
-      "Microsoft.NET.StringTools": {
-        "type": "Transitive",
-        "resolved": "17.11.4",
-        "contentHash": "mudqUHhNpeqIdJoUx2YDWZO/I9uEDYVowan89R6wsomfnUJQk6HteoQTlNjZDixhT2B4IXMkMtgZtoceIjLRmA=="
-      },
       "Microsoft.TestPlatform.ObjectModel": {
         "type": "Transitive",
         "resolved": "17.12.0",
@@ -172,6 +155,11 @@
         "resolved": "3.4.51",
         "contentHash": "mMnvIjzaWYJ7aiiImpEwfH7hZduJSoHbGEQX2jyNTWnzVZJLcne4ZstkHd+0zlcgJYvYCqJx9eW08VjNPgm6ZQ=="
       },
+      "SerializerFoundation": {
+        "type": "Transitive",
+        "resolved": "1.4.2",
+        "contentHash": "EA0K1OxHMO04Av1UTkuSEOkS2ZEAThACSZKz6HTY5tzCAUOBMAB+mBFLdEhz8VU6FRZ5CSqarsLl04HWBgTmjA=="
+      },
       "Sprache": {
         "type": "Transitive",
         "resolved": "2.3.1",
@@ -189,8 +177,8 @@
       },
       "System.IO.Pipelines": {
         "type": "Transitive",
-        "resolved": "11.0.0",
-        "contentHash": "F3biHUDT5JWIKhEcZrRjKuYy7XGZOe3GOU2N6rSOQeZBx+Ko/PY7K+VaC3BwD+ofQ9k0MXIhEB7uqJSRkZAkQQ=="
+        "resolved": "11.0.1",
+        "contentHash": "feMBVdqRSSusRELiA8eS5GTUUbo3nacQMsqlLteqQ1BLkHoW960jgcW8fSwYr483UWn2QL6cZfpp7FFqmvu1tw=="
       },
       "System.Management": {
         "type": "Transitive",
@@ -210,24 +198,24 @@
       },
       "System.Text.Encodings.Web": {
         "type": "Transitive",
-        "resolved": "11.0.0",
-        "contentHash": "yNdu/KHBHq1rCu0d6TwKWNL1SvomZB4c/S0l4XKF1PX0gOIlPfnGVeBg7sQ3dmgy5e3UA+JGidak3abyBdlYAQ=="
+        "resolved": "11.0.1",
+        "contentHash": "v392Ljqdp5GlxJocaEJ+h0md6vf/7aBhSAYki0rMXw4KzZDkhFT6QdVy8njfdrl8T5Xy48GDa0QB0UTgYYzG8g=="
       },
       "System.Text.Json": {
         "type": "Transitive",
-        "resolved": "11.0.0",
-        "contentHash": "hyLfq7fRYbq8m3ENGqgEYkqxLeLx2xmNMlf6UG1a7RQo9OsTsfm4Ch/E6O+A5vYQ2ThneLUn1CHF644lmH5QhA==",
+        "resolved": "11.0.1",
+        "contentHash": "kG6MwRvVAzYZyiGYddvC9vqL5FXJva0nGCW69oAsCmWh3zxipvz2QC78o+Z42wH8lSCI4E7vP4Hk9TvhcLmCwA==",
         "dependencies": {
-          "System.IO.Pipelines": "11.0.0",
-          "System.Text.Encodings.Web": "11.0.0"
+          "System.IO.Pipelines": "11.0.1",
+          "System.Text.Encodings.Web": "11.0.1"
         }
       },
       "TinyIpc": {
         "type": "Transitive",
-        "resolved": "5.3.0",
-        "contentHash": "BQtcIPd56A8EDoby6qAJE0O+PbK3q1Nr/+OTVseNj0crB0Xd4wFgwhP9sSTKLwb+9o+Kl3aUmaFkY2Txd/hhpQ==",
+        "resolved": "6.0.0",
+        "contentHash": "NfUdxV3pbi32fFtdoysEr/jPRdFgFz7ndPBsEiIAmTIm3Cfx+6NzJDJ7G6pKUXip/Z9IblBKt4ii3JkEXxLFcw==",
         "dependencies": {
-          "MessagePack": "3.1.12",
+          "MessagePack": "4.0.0",
           "Microsoft.Extensions.DependencyInjection.Abstractions": "11.0.0",
           "Microsoft.Extensions.Logging.Abstractions": "11.0.0",
           "Microsoft.Extensions.Options": "11.0.0",
@@ -295,7 +283,8 @@
         "type": "Project",
         "dependencies": {
           "Microsoft.Extensions.DependencyInjection.Abstractions": "[11.0.0, )",
-          "TinyIpc": "[5.3.0, )",
+          "System.Text.Json": "[11.0.1, )",
+          "TinyIpc": "[6.0.0, )",
           "XivIpc": "[0.0.8, )",
           "protobuf-net": "[3.4.51, )"
         }

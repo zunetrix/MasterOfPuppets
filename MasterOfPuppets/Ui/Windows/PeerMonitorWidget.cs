@@ -113,21 +113,29 @@ internal class PeerMonitorWidget : Widget {
             .ThenBy(p => p.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
 
+        var scale = ImGuiHelpers.GlobalScale;
+        var iconSize = ImGui.GetTextLineHeight();
+        // fixed columns sized to their content; the zone takes the rest
+        float Widest(string header, Func<Peer, string> text) =>
+            peers.Select(p => ImGui.CalcTextSize(text(p)).X).Append(ImGui.CalcTextSize(header).X).Max() + 4 * scale;
+
         using var table = ImRaii.Table(
-            "##peers", 8,
+            "##peers", 10,
             ImGuiTableFlags.Borders | ImGuiTableFlags.RowBg | ImGuiTableFlags.ScrollY | ImGuiTableFlags.SizingFixedFit,
             new Vector2(0, 0));
         if (!table) return;
 
         ImGui.TableSetupScrollFreeze(0, 1);
-        ImGui.TableSetupColumn("#", ImGuiTableColumnFlags.WidthFixed, 20);
-        ImGui.TableSetupColumn("Status", ImGuiTableColumnFlags.WidthFixed, ImGui.CalcTextSize("Status").X);
-        ImGui.TableSetupColumn("Name", ImGuiTableColumnFlags.WidthStretch);
-        ImGui.TableSetupColumn("World", ImGuiTableColumnFlags.WidthFixed, 150);
-        ImGui.TableSetupColumn("Job", ImGuiTableColumnFlags.WidthFixed, 60);
-        ImGui.TableSetupColumn("Party", ImGuiTableColumnFlags.WidthFixed, ImGui.CalcTextSize("Party").X);
-        ImGui.TableSetupColumn("Zone", ImGuiTableColumnFlags.WidthFixed, 140);
+        ImGui.TableSetupColumn("#", ImGuiTableColumnFlags.WidthFixed, ImGui.CalcTextSize("00").X);
+        ImGui.TableSetupColumn("##status", ImGuiTableColumnFlags.WidthFixed, iconSize);
+        ImGui.TableSetupColumn("##job", ImGuiTableColumnFlags.WidthFixed, iconSize);
+        ImGui.TableSetupColumn("Name", ImGuiTableColumnFlags.WidthFixed, Widest("Name", NameText));
+        ImGui.TableSetupColumn("Lv", ImGuiTableColumnFlags.WidthFixed, Widest("Lv", p => p.Presence.Level.ToString()));
+        ImGui.TableSetupColumn("Home world", ImGuiTableColumnFlags.WidthFixed, Widest("Home world", p => WorldName(p.Presence.HomeWorldId)));
+        ImGui.TableSetupColumn("Current world", ImGuiTableColumnFlags.WidthFixed, Widest("Current world", p => WorldName(p.Presence.CurrentWorldId)));
+        ImGui.TableSetupColumn("Zone", ImGuiTableColumnFlags.WidthStretch, 220 * scale);
         ImGui.TableSetupColumn("Unlocks", ImGuiTableColumnFlags.WidthFixed, ImGui.CalcTextSize("Unlocks").X);
+        ImGui.TableSetupColumn("Party", ImGuiTableColumnFlags.WidthFixed, ImGui.CalcTextSize("Party").X);
         ImGui.TableHeadersRow();
 
         for (var i = 0; i < peers.Count; i++) {
@@ -146,25 +154,44 @@ internal class PeerMonitorWidget : Widget {
                 : $"{(waiting ? "Waiting for the answer" : peer.Status.ToString())}\nLast heard {FormatElapsed(DateTime.UtcNow - peer.LastSeen)} ago");
 
             ImGui.TableNextColumn();
-            ImGui.Text(peer.IsLocal ? $"{peer.Name} (you)" : peer.Name);
+            DrawJobCell(presence.ClassJobId, presence.Level, iconSize);
 
             ImGui.TableNextColumn();
-            var home = WorldName(presence.HomeWorldId);
-            ImGui.Text(presence.CurrentWorldId == presence.HomeWorldId ? home : $"{home} → {WorldName(presence.CurrentWorldId)}");
+            ImGui.Text(NameText(peer));
 
             ImGui.TableNextColumn();
-            ImGui.Text($"{JobAbbreviation(presence.ClassJobId)} {presence.Level}");
+            ImGui.Text(presence.Level > 0 ? presence.Level.ToString() : string.Empty);
 
             ImGui.TableNextColumn();
-            DrawPartyCell(peer, local);
+            ImGui.Text(WorldName(presence.HomeWorldId));
+
+            // dimmed at home, normal while visiting another world
+            ImGui.TableNextColumn();
+            var current = WorldName(presence.CurrentWorldId);
+            if (presence.CurrentWorldId == presence.HomeWorldId) ImGui.TextDisabled(current);
+            else ImGui.Text(current);
 
             ImGui.TableNextColumn();
-            ImGui.Text(ZoneName(presence.TerritoryId));
+            var zone = ZoneName(presence.TerritoryId);
+            ImGui.Text(zone);
+            if (zone.Length > 0) ImUi.ToolTip(zone);
 
             ImGui.TableNextColumn();
             DrawUnlocksCell(peer);
 
+            ImGui.TableNextColumn();
+            DrawPartyCell(peer, local);
         }
+    }
+
+    private static string NameText(Peer peer) => peer.IsLocal ? $"{peer.Name} (you)" : peer.Name;
+
+    private static void DrawJobCell(uint classJobId, int level, float size) {
+        if (classJobId == 0) return;
+        DalamudApi.TextureProvider.DrawIcon(62100 + classJobId, new Vector2(size));
+        var job = DalamudApi.DataManager.GetExcelSheet<ClassJob>().GetRowOrDefault(classJobId);
+        if (job != null)
+            ImUi.ToolTip($"{job.Value.Abbreviation} level {level}");
     }
 
     private void DrawUnlocksCell(Peer peer) {
@@ -200,9 +227,6 @@ internal class PeerMonitorWidget : Widget {
 
     private static string WorldName(uint worldId) =>
         worldId == 0 ? "" : WorldHelper.GetWorld(worldId)?.Name.ToString() ?? worldId.ToString();
-
-    private static string JobAbbreviation(uint classJobId) =>
-        DalamudApi.DataManager.GetExcelSheet<ClassJob>().GetRowOrDefault(classJobId)?.Abbreviation.ToString() ?? "";
 
     private static string ZoneName(uint territoryId) =>
         DalamudApi.DataManager.GetExcelSheet<TerritoryType>().GetRowOrDefault(territoryId)?.PlaceName.ValueNullable?.Name.ToString() ?? "";

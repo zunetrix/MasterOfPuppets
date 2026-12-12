@@ -29,6 +29,12 @@ internal sealed class AssignmentEditor {
 
     private static float Scale => ImGuiHelpers.GlobalScale;
 
+    /// <summary>Back to the combos, without a filter (an editor opening another item).</summary>
+    public void ResetView() {
+        _checklist = false;
+        _filter = string.Empty;
+    }
+
     /// <summary>"Ana, Bia +3 · Healers", or <paramref name="empty"/>.</summary>
     public static string Summary(IReadOnlyList<ulong> cids, IReadOnlyList<string> groupIds, IReadOnlyList<Character> characters, string empty) {
         static string Few(List<string> names) => names.Count switch {

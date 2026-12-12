@@ -44,8 +44,6 @@ internal partial class MacroEditorWindow : ThemedWindow {
     private string TagName = string.Empty;
     // tags created while editing: stay in the tag combo when unchecked, until the editor closes
     private readonly List<string> _createdTags = new();
-    // assignments as a checklist instead of combos; every macro opens in the combos
-    private bool _assignChecklist;
 
 
     private List<string> MacrosTags = new();
@@ -149,7 +147,7 @@ internal partial class MacroEditorWindow : ThemedWindow {
         SelectedCommandIndex = 0;
         TagName = string.Empty;
         _createdTags.Clear();
-        _assignChecklist = false;
+        _assignment.ResetView(); // every macro opens in the combos
         MarkSaved();
     }
 
@@ -707,9 +705,8 @@ internal partial class MacroEditorWindow : ThemedWindow {
         DrawCommandEditor(commandIndex);
     }
 
-    private const ImUiTone CharacterTone = ImUiTone.Info;  // blue
-    private const ImUiTone GroupTone = ImUiTone.Success;   // green: Primary follows the theme header color and looked washed out
-    private string _assignFilter = string.Empty;
+    // who runs the command: shared with the formation and window layout editors
+    private readonly AssignmentEditor _assignment = new();
 
     /// <summary>
     /// Who runs the command, in a collapsible section. Two views: two multi-select combos (compact) or a
@@ -719,204 +716,32 @@ internal partial class MacroEditorWindow : ThemedWindow {
         var command = MacroItem.Commands[commandIndex];
         var open = ImUi.Section("Assignments##MacroEditorAssignments", command.Cids.Count + command.GroupIds.Count);
         if (!open) {
-            ImUi.TextMuted(AssignmentSummary(command));
+            ImUi.TextMuted(AssignmentEditor.Summary(command.Cids, command.GroupIds, _config.Characters, NobodyRunsCommand));
             return;
         }
 
-        // view switch, right-aligned
-        var checklist = _assignChecklist;
-        var icon = checklist ? FontAwesomeIcon.CaretSquareDown : FontAwesomeIcon.ListUl;
-        ImGui.AlignTextToFramePadding();
-        ImUi.TextMuted($"{command.Cids.Count} character(s), {command.GroupIds.Count} group(s)");
-        ImGui.SameLine(MathF.Max(ImGui.GetCursorPosX(), ImGui.GetContentRegionMax().X - ImUi.GetIconButtonWidth(icon)));
-        if (ImUi.IconButton(icon, "##AssignView", checklist ? "Show as combos" : "Show as a checklist of every character and group")) {
-            _assignChecklist = !checklist;
-        }
-
-        if (checklist)
-            DrawAssignChecklist(commandIndex);
-        else
-            DrawAssignCombos(commandIndex);
+        _assignment.Draw($"Command{commandIndex}", command.Cids, command.GroupIds, _config.Characters, _config.CidsGroups,
+            CharactersUsedElsewhere(commandIndex), new Dictionary<string, string>(),
+            new AssignmentEditor.Texts(NobodyRunsCommand,
+                "Characters that run this command's actions",
+                "Groups of characters that run this command's actions. Adding or removing a character in a group updates every macro using it"));
     }
 
-    /// <summary>"Ana, Bia +3 · Healers": who runs the command, on one line.</summary>
-    private string AssignmentSummary(Command command) {
-        static string Few(List<string> names) => names.Count switch {
-            0 => string.Empty,
-            <= 3 => string.Join(", ", names),
-            _ => $"{string.Join(", ", names.Take(3))} +{names.Count - 3}",
-        };
-        var chars = Few(command.Cids.Select(cid => _config.Characters.FirstOrDefault(c => c.Cid == cid)?.Name ?? "?").ToList());
-        var groups = Few(command.GroupIds);
-        var parts = new[] { chars, groups }.Where(p => p.Length > 0).ToList();
-        return parts.Count == 0 ? "Nobody runs this command yet" : string.Join("  ·  ", parts);
-    }
+    private const string NobodyRunsCommand = "Nobody runs this command yet";
 
     /// <summary>
-    /// Characters a character runs, by command number, for the commands other than <paramref name="commandIndex"/>
+    /// Characters run by the commands other than <paramref name="commandIndex"/>, with the reason shown
     /// (a character runs one command of a macro).
     /// </summary>
-    private Dictionary<ulong, int> CharactersUsedElsewhere(int commandIndex) {
-        var usedBy = new Dictionary<ulong, int>();
+    private Dictionary<ulong, string> CharactersUsedElsewhere(int commandIndex) {
+        var usedBy = new Dictionary<ulong, string>();
         for (var c = 0; c < MacroItem.Commands.Count; c++) {
             if (c == commandIndex) continue;
             foreach (var cid in MacroItem.Commands[c].Cids)
-                usedBy.TryAdd(cid, c + 1);
+                usedBy.TryAdd(cid, $"Runs command {c + 1} of this macro");
         }
         return usedBy;
     }
-
-    #region Combos view
-
-    private void DrawAssignCombos(int commandIndex) {
-        var command = MacroItem.Commands[commandIndex];
-        var usedBy = CharactersUsedElsewhere(commandIndex);
-        var labelWidth = MathF.Max(ImGui.CalcTextSize("CHARACTERS").X, ImGui.CalcTextSize("GROUPS").X) + ImGui.GetStyle().ItemSpacing.X * 2;
-
-        // characters: every character, then assigned CIDs no longer in the list (checked, so they can be removed)
-        var characterCids = new List<ulong>();
-        var characterOptions = new List<ImUi.MultiComboOption>();
-        foreach (var character in _config.Characters) {
-            var on = command.Cids.Contains(character.Cid);
-            var reason = !on && usedBy.TryGetValue(character.Cid, out var n) ? $"Runs command {n} of this macro" : null;
-            characterCids.Add(character.Cid);
-            characterOptions.Add(new ImUi.MultiComboOption(character.Name, on, reason));
-        }
-        foreach (var cid in command.Cids.Where(cid => _config.Characters.All(c => c.Cid != cid))) {
-            characterCids.Add(cid);
-            characterOptions.Add(new ImUi.MultiComboOption($"Unknown ({cid})", true,
-                Tooltip: "Not in the character list anymore. Uncheck to remove it"));
-        }
-
-        DrawAssignComboLabel("CHARACTERS", "Characters that run this command's actions", CharacterTone, labelWidth);
-        ImGui.SetNextItemWidth(-1);
-        var toggled = ImUi.MultiSearchCombo($"##AssignChars_{commandIndex}", characterOptions,
-            _config.Characters.Count == 0 ? "No character yet" : "Nobody", searchHint: "Search characters...");
-        foreach (var index in toggled) {
-            var cid = characterCids[index];
-            if (characterOptions[index].Checked) command.Cids.Remove(cid);
-            else command.Cids.AddUnique(cid);
-        }
-
-        // groups: every group, then assigned names that no longer exist
-        var groupNames = new List<string>();
-        var groupOptions = new List<ImUi.MultiComboOption>();
-        foreach (var group in _config.CidsGroups) {
-            groupNames.Add(group.Name);
-            groupOptions.Add(new ImUi.MultiComboOption(group.Name, command.GroupIds.Contains(group.Name),
-                Tooltip: $"{group.Cids.Count} character(s)"));
-        }
-        foreach (var name in command.GroupIds.Where(name => _config.CidsGroups.All(g => g.Name != name))) {
-            groupNames.Add(name);
-            groupOptions.Add(new ImUi.MultiComboOption($"Unknown ({name})", true,
-                Tooltip: "This group does not exist anymore. Uncheck to remove it"));
-        }
-
-        DrawAssignComboLabel("GROUPS",
-            "Groups of characters that run this command's actions. Adding or removing a character in a group updates every macro using it",
-            GroupTone, labelWidth);
-        ImGui.SetNextItemWidth(-1);
-        toggled = ImUi.MultiSearchCombo($"##AssignGroups_{commandIndex}", groupOptions,
-            _config.CidsGroups.Count == 0 ? "No group yet (create groups on the Characters page)" : "None", searchHint: "Search groups...");
-        foreach (var index in toggled) {
-            var name = groupNames[index];
-            if (groupOptions[index].Checked) command.GroupIds.Remove(name);
-            else command.GroupIds.AddUnique(name);
-        }
-    }
-
-    private static void DrawAssignComboLabel(string text, string tooltip, ImUiTone tone, float width) {
-        ImGui.AlignTextToFramePadding();
-        using (ImRaii.PushColor(ImGuiCol.Text, ImUi.ToneColor(tone)))
-            ImGui.Text(text);
-        ImUi.ToolTip(tooltip);
-        ImGui.SameLine(width);
-    }
-
-    #endregion
-
-    #region Checklist view
-
-    /// <summary>
-    /// Every character and group as a checkbox, in columns, with a filter. A character used by another command
-    /// is shown disabled with that command's number (a character runs one command of a macro).
-    /// </summary>
-    private void DrawAssignChecklist(int commandIndex) {
-        var command = MacroItem.Commands[commandIndex];
-        var usedBy = CharactersUsedElsewhere(commandIndex);
-
-        ImGui.SetNextItemWidth(MathF.Min(240 * Scale, ImGui.GetContentRegionAvail().X));
-        ImGui.InputTextWithHint("##AssignFilter", "Filter characters and groups", ref _assignFilter, 64);
-        var filter = _assignFilter.Trim();
-        bool Shown(string name) => filter.Length == 0 || name.Contains(filter, StringComparison.OrdinalIgnoreCase);
-
-        var characters = _config.Characters.Where(c => Shown(c.Name)).ToList();
-        // assigned CIDs that are no longer in the character list stay visible, so they can be removed
-        var unknown = command.Cids.Where(cid => _config.Characters.All(c => c.Cid != cid)).ToList();
-        var groups = _config.CidsGroups.Where(g => Shown(g.Name)).ToList();
-        var unknownGroups = command.GroupIds.Where(name => _config.CidsGroups.All(g => g.Name != name)).ToList();
-
-        var columns = Math.Max(1, (int)(ImGui.GetContentRegionAvail().X / (170 * Scale)));
-        var rows = (characters.Count + unknown.Count + columns - 1) / columns + (groups.Count + unknownGroups.Count + columns - 1) / columns + 2;
-        var rowHeight = ImGui.GetFrameHeightWithSpacing();
-        var height = Math.Min(rows, 8) * rowHeight + ImGui.GetStyle().WindowPadding.Y * 2;
-
-        using var box = ImRaii.Child("##AssignChecklist", new Vector2(-1, height), true);
-        if (!box) return;
-
-        ImUi.SectionLabel($"Characters {command.Cids.Count}", CharacterTone);
-        if (characters.Count + unknown.Count == 0) {
-            ImUi.TextMuted(filter.Length > 0 ? "No match" : "No character yet");
-        } else if (ImGui.BeginTable("##AssignChars", columns, ImGuiTableFlags.SizingStretchSame | ImGuiTableFlags.NoSavedSettings)) {
-            foreach (var character in characters) {
-                ImGui.TableNextColumn();
-                var on = command.Cids.Contains(character.Cid);
-                var otherCommand = !on && usedBy.TryGetValue(character.Cid, out var n) ? n : 0;
-                using (ImRaii.Disabled(otherCommand > 0)) {
-                    if (ImGui.Checkbox($"{character.Name}##AssignChar_{character.Cid}", ref on)) {
-                        if (on) command.Cids.AddUnique(character.Cid);
-                        else command.Cids.Remove(character.Cid);
-                    }
-                }
-                if (otherCommand > 0)
-                    ImUi.ToolTip($"Runs command {otherCommand} of this macro");
-            }
-            foreach (var cid in unknown) {
-                ImGui.TableNextColumn();
-                var on = true;
-                if (ImGui.Checkbox($"Unknown ({cid})##AssignChar_{cid}", ref on) && !on)
-                    command.Cids.Remove(cid);
-                ImUi.ToolTip("Not in the character list anymore. Uncheck to remove it");
-            }
-            ImGui.EndTable();
-        }
-
-        ImGui.Spacing();
-        ImUi.SectionLabel($"Groups {command.GroupIds.Count}", GroupTone);
-        if (groups.Count + unknownGroups.Count == 0) {
-            ImUi.TextMuted(filter.Length > 0 ? "No match" : "No group yet (create groups on the Characters page)");
-        } else if (ImGui.BeginTable("##AssignGroups", columns, ImGuiTableFlags.SizingStretchSame | ImGuiTableFlags.NoSavedSettings)) {
-            foreach (var group in groups) {
-                ImGui.TableNextColumn();
-                var on = command.GroupIds.Contains(group.Name);
-                if (ImGui.Checkbox($"{group.Name}##AssignGroup_{group.Name}", ref on)) {
-                    if (on) command.GroupIds.AddUnique(group.Name);
-                    else command.GroupIds.Remove(group.Name);
-                }
-                ImUi.ToolTip($"{group.Cids.Count} character(s)");
-            }
-            foreach (var name in unknownGroups) {
-                ImGui.TableNextColumn();
-                var on = true;
-                if (ImGui.Checkbox($"Unknown ({name})##AssignGroup_{name}", ref on) && !on)
-                    command.GroupIds.Remove(name);
-                ImUi.ToolTip("This group does not exist anymore. Uncheck to remove it");
-            }
-            ImGui.EndTable();
-        }
-    }
-
-    #endregion
 
     private void DrawCommandEditor(int commandIndex) {
         ImGui.AlignTextToFramePadding();
