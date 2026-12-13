@@ -1,12 +1,13 @@
 namespace MasterOfPuppets.Ipc;
 
-/// <summary>Applies the configuration messages: the synced config and the custom commands.</summary>
+/// <summary>Applies the configuration messages: the synced config, the custom commands and the changelog seen.</summary>
 [AutoConstruct]
 internal sealed partial class ConfigIpcHandler : IIpcHandler {
     private readonly Configuration _config;
     private readonly GameVfxManager _vfx;
     private readonly AutoLoginManager _autoLogin;
     private readonly PluginCommandManager _commands;
+    private readonly IUiNavigator _ui;
 
     [IpcHandle(IpcMessageType.SyncConfiguration)]
     private void HandleSyncConfiguration(IpcMessage message) {
@@ -19,6 +20,14 @@ internal sealed partial class ConfigIpcHandler : IIpcHandler {
 
         if (saveConfigAfterSync)
             _config.Save();
+    }
+
+    [IpcHandle(IpcMessageType.ChangelogSeen)]
+    private void HandleChangelogSeen(IpcMessage message) {
+        // the sender saved the file; keep the value in memory so this client does not write the old one back
+        _config.LastSeenChangelogVersion = message.StringData[0];
+        if (!Changelog.HasUnseen(_config))
+            _ui.CloseChangelog();
     }
 
     [IpcHandle(IpcMessageType.RefreshCommands)]
