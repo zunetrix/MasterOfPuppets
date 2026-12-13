@@ -363,6 +363,3 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
-
-# Local refactor notes
-docs/architecture-refactor-plan.md

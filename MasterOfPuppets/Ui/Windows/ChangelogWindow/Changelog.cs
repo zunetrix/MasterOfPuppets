@@ -8,6 +8,31 @@ internal static class Changelog {
     internal sealed record Entry(string Version, string Date, string[] Added, string[] Changed, string[] Removed);
 
     public static readonly Entry[] Entries = [
+        new("1.15.0.279", "2026-12-13",
+            Added: [
+                "Bars: bars of buttons on screen, the same on every client. Each bar has a condition that picks the clients where it shows; buttons can have icons, run commands in cycle, open submenus or be spacers. Open the Bars page with /mop bars; right-click a button on a bar to edit it.",
+                "Bars: import your QoL Bar bars (the summary after the import lists what could not be converted).",
+                "Auto Formation: shapes generated on the fly around an anchor (you, your target, your focus target, a character or a fixed position), or a saved formation, with a preview and the choice of who goes where (group order or least walking).",
+                "Peer Monitor: every client's job, party and zone, with a Refresh button.",
+                "Unlocks per client: mounts, minions, emotes... lists show only what every online client has unlocked, the tooltip names the clients missing an item, and Sync reads them again on every client.",
+                "Broadcast execution queue: macros sent to every client wait in a queue instead of interrupting each other; the macro queue window shows and controls it.",
+                "Auto login: logs in again after a connection error, and retries when the lobby does not start.",
+                "XIVLauncher: extra launch arguments per account.",
+                "Characters: add the targeted player, and an All row to toggle a whole column.",
+                "Plugins page: Open button to open a plugin's main window on this client.",
+                "Help is now two pages, Slash Commands and Macro Commands, with a Try it button."
+            ],
+            Changed: [
+                "Game Settings Profiles: edit a profile in the game's own configuration and then save (or cancel to get your settings back), keys grouped by category with a default selection, and apply on this client only or on every client.",
+                "Window Layout editor redone: layout generator, monitor-aware preview, identify overlay and undo / redo.",
+                "Macro editor: three zones with resizable, collapsible sidebars; assignments and tags picked from multi-select lists.",
+                "Macro windows: selection by macro, import preview, backups and batch preview.",
+                "Character groups: one table with every character to check members and set their order.",
+                "Settings: sidebar grouped in General, Multibox and Automation; searchable theme selector.",
+                "Delete buttons and other destructive actions are disabled until you hold CTRL.",
+                "Clients share their state only on login, on change and on logout instead of every 5 seconds.",
+            ],
+            Removed: []),
         new("1.15.0.261", "2026-12-01",
             Added: [
                 "The login macro is now its own macro, kept apart from the macro list (Settings > Macros). Your previous login macro was copied there.",
