@@ -131,6 +131,7 @@ internal static class MopServiceCollectionExtensions {
         services.AddSingleton<DisconnectRecoveryManager>();
         services.AddSingleton<ServerBarProvider>();
         services.AddSingleton<GameDialogAutoAcceptTicker>();
+        services.AddSingleton<Bars.MopBars>();
 
         // Framework tick, in the order the old Plugin.OnFrameworkUpdate ran them (each skips while logged out)
         services.AddSingleton<IFrameworkTickable>(sp => sp.GetRequiredService<FollowPath>());

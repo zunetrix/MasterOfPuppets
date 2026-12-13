@@ -13,6 +13,19 @@ internal sealed partial class UiCommands : ISubcommandGroup {
         r.Add("macro", _ => _windows.TogglePage(Pages.Macros))
             .Doc(MopActionSubCategory.None, "Toggle the macros page", category: MopActionCategory.Interface);
 
+        r.Add("bars", _ => _windows.TogglePage(Pages.Bars))
+            .Doc(new MopAction {
+                Category = MopActionCategory.Interface,
+                TextCommand = "/mop bars",
+                SuggestionCommand = "/mop bars",
+                Example = """
+                /mop bars
+                """,
+                Notes = """
+                Toggle the bars page (list of bars and their editor)
+                """
+            });
+
         r.Add("queue", _ => _windows.Toggle<MacroQueueWindow>())
             .Doc(new MopAction {
                 Category = MopActionCategory.Interface,
@@ -162,6 +175,7 @@ internal sealed partial class UiCommands : ISubcommandGroup {
     // friendly names accepted by /mop window; page ids are accepted too
     private static readonly Dictionary<string, string> PageAliases = new(StringComparer.OrdinalIgnoreCase) {
         ["macros"] = Pages.Macros,
+        ["bars"] = Pages.Bars,
         ["commands"] = Pages.Commands,
         ["teleport"] = Pages.Teleport,
         ["emotes"] = Pages.Emotes,

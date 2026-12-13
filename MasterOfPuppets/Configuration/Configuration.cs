@@ -39,6 +39,8 @@ internal class Configuration : IPluginConfiguration, IDetachedPageStore, IEditab
     public AutoFormationSettings AutoFormation { get; set; } = new();
     public List<WindowLayout> WindowLayouts { get; set; } = new();
     public List<GameSettingsProfile> GameSettingsProfiles { get; set; } = new();
+    /// <summary>Bars of buttons (ZuneCommon bars module), the same on every client; see <see cref="MasterOfPuppets.Bars.MopBars"/>.</summary>
+    public List<BarConfig> Bars { get; set; } = new();
     public HashSet<string> GameSettingsProfileKeys { get; set; } = new(StringComparer.OrdinalIgnoreCase) {
         "Refreshrate",
         "Fps",
@@ -398,6 +400,7 @@ internal class Configuration : IPluginConfiguration, IDetachedPageStore, IEditab
         Formations = new();
         WindowLayouts = new();
         GameSettingsProfiles = new();
+        Bars = new();
         ListenedChatTypes = new();
         MainMenuItems = new();
     }

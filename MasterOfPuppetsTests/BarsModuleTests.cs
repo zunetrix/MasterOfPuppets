@@ -3,6 +3,7 @@ using System.Linq;
 using System.Text.Json;
 
 using ZuneCommon.Bars;
+using ZuneCommon.Extensions;
 
 using Xunit;
 
@@ -124,5 +125,35 @@ public class BarsModuleTests {
         Assert.Equal(BarItemKind.Submenu, copy.Items[1].Kind);
         Assert.True(copy.Items[1].Submenu!.StayOpen);
         Assert.Equal("B", copy.Items[1].Submenu!.Items.Single().Label);
+    }
+
+    // Configuration.Bars is saved and synced with Newtonsoft (the plugin config), not System.Text.Json
+    [Fact]
+    public void Model_Round_Trips_Through_The_Config_Serializer() {
+        var bar = new BarConfig {
+            Name = "Bar",
+            Condition = "cid == 42",
+            Placement = new BarPlacement { Position = new BarPoint(10, 20) },
+            Layout = new BarLayout { Columns = 2, Spacing = new BarPoint(3, 5) },
+            SubmenuDirection = BarSubmenuDirection.Left,
+            Items = [
+                new BarItem { Label = "A", Icon = new BarIcon { IconId = 7, Offset = new BarPoint(0.1f, 0.2f) }, Mode = BarCommandMode.Cycle },
+                new BarItem { Kind = BarItemKind.Spacer, SpacerSize = new BarPoint(30, 0) },
+                new BarItem { Kind = BarItemKind.Submenu, Submenu = new BarSubmenu { Direction = BarSubmenuDirection.Right, Items = [new BarItem { Label = "B" }] } },
+            ],
+        };
+
+        var copy = new List<BarConfig> { bar }.JsonClone()!.Single();
+
+        Assert.Equal(bar.Id, copy.Id);
+        Assert.Equal("cid == 42", copy.Condition);
+        Assert.Equal(new BarPoint(10, 20), copy.Placement.Position);
+        Assert.Equal(new BarPoint(3, 5), copy.Layout.Spacing);
+        Assert.Equal(BarSubmenuDirection.Left, copy.SubmenuDirection);
+        Assert.Equal(new BarPoint(0.1f, 0.2f), copy.Items[0].Icon!.Offset);
+        Assert.Equal(BarCommandMode.Cycle, copy.Items[0].Mode);
+        Assert.Equal(new BarPoint(30, 0), copy.Items[1].SpacerSize);
+        Assert.Equal(BarSubmenuDirection.Right, copy.Items[2].Submenu!.Direction);
+        Assert.Equal("B", copy.Items[2].Submenu!.Items.Single().Label);
     }
 }

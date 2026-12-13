@@ -131,6 +131,8 @@ public sealed class Plugin : IAsyncDalamudPlugin {
 
         // Last: windows take services by constructor, and the eager ones are created here
         RegisterWindows();
+        // draws the bars from the start; its editor opens the icon picker registered above
+        Resolve<Bars.MopBars>();
     }
 
     private T Resolve<T>() where T : notnull => _services.GetRequiredService<T>();

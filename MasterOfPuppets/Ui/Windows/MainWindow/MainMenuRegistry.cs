@@ -14,6 +14,7 @@ namespace MasterOfPuppets;
 /// <summary>Page ids of the main window, for <see cref="WindowManager.OpenPage"/> / <see cref="WindowManager.TogglePage"/>.</summary>
 public static class Pages {
     public const string Macros = "Macros";
+    public const string Bars = "Bars";
     public const string Commands = "Commands";
     public const string Teleport = "Teleport";
     public const string Emotes = "Emotes";
@@ -53,6 +54,7 @@ internal static class MainMenuRegistry {
 
     public static readonly IReadOnlyList<MainMenuItemDef> AllItems = [
         new(Pages.Macros, "Macros", FontAwesomeIcon.Scroll, Page<MacrosWidget>(), new(600, 400)),
+        new(Pages.Bars, "Bars", FontAwesomeIcon.GripLines, Page<BarsWidget>(), new(700, 400)),
         new(Pages.Commands, "Commands", FontAwesomeIcon.GripHorizontal, Page<CommandsWidget>()),
         new(Pages.Teleport, "Teleport", FontAwesomeIcon.MapMarkerAlt, Page<TeleportWidget>()),
         new(Pages.Emotes, "Emotes", FontAwesomeIcon.SmileWink, Page<EmotesWidget>()),
