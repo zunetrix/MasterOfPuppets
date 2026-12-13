@@ -127,13 +127,35 @@ public class BarsModuleTests {
         Assert.Equal("B", copy.Items[1].Submenu!.Items.Single().Label);
     }
 
+    [Fact]
+    public void Placement_Follows_The_Game_Window_Size() {
+        var placement = new BarPlacement();
+        placement.SetScreenPosition(new System.Numerics.Vector2(960, 270), System.Numerics.Vector2.Zero, new System.Numerics.Vector2(1920, 1080));
+
+        Assert.Equal(new BarPoint(0.5f, 0.25f), placement.Relative);
+        Assert.Equal(new BarPoint(960, 270), placement.Position);
+        // the window resized: same place of the window
+        Assert.Equal(new System.Numerics.Vector2(640, 180),
+            placement.ScreenPosition(System.Numerics.Vector2.Zero, new System.Numerics.Vector2(1280, 720)));
+        // a window not at the screen origin
+        Assert.Equal(new System.Numerics.Vector2(1100, 280),
+            placement.ScreenPosition(new System.Numerics.Vector2(100, 100), new System.Numerics.Vector2(2000, 720)));
+    }
+
+    [Fact]
+    public void Placement_Without_Relative_Uses_Pixels() {
+        var placement = new BarPlacement { Position = new BarPoint(300, 400) };
+        Assert.Equal(new System.Numerics.Vector2(300, 400),
+            placement.ScreenPosition(System.Numerics.Vector2.Zero, new System.Numerics.Vector2(1280, 720)));
+    }
+
     // Configuration.Bars is saved and synced with Newtonsoft (the plugin config), not System.Text.Json
     [Fact]
     public void Model_Round_Trips_Through_The_Config_Serializer() {
         var bar = new BarConfig {
             Name = "Bar",
             Condition = "cid == 42",
-            Placement = new BarPlacement { Position = new BarPoint(10, 20) },
+            Placement = new BarPlacement { Position = new BarPoint(10, 20), Relative = new BarPoint(0.25f, 0.5f) },
             Layout = new BarLayout { Columns = 2, Spacing = new BarPoint(3, 5) },
             SubmenuDirection = BarSubmenuDirection.Left,
             Items = [
@@ -148,6 +170,7 @@ public class BarsModuleTests {
         Assert.Equal(bar.Id, copy.Id);
         Assert.Equal("cid == 42", copy.Condition);
         Assert.Equal(new BarPoint(10, 20), copy.Placement.Position);
+        Assert.Equal(new BarPoint(0.25f, 0.5f), copy.Placement.Relative);
         Assert.Equal(new BarPoint(3, 5), copy.Layout.Spacing);
         Assert.Equal(BarSubmenuDirection.Left, copy.SubmenuDirection);
         Assert.Equal(new BarPoint(0.1f, 0.2f), copy.Items[0].Icon!.Offset);

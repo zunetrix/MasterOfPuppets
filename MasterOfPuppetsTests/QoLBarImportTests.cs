@@ -36,6 +36,7 @@ public class QoLBarImportTests {
         var bar = Assert.Single(result.Bars);
         Assert.Equal("Test", bar.Name);
         Assert.Equal(new BarPoint(100, 200), bar.Placement.Position); // undocked: fraction of the screen
+        Assert.Equal(new BarPoint(0.1f, 0.2f), bar.Placement.Relative); // follows a resize of the game window
         Assert.Equal(3, bar.Layout.Columns);
         Assert.Equal(100, bar.Layout.ButtonWidth); // QoL Bar default, left out of the export
         Assert.Equal(4, bar.Items.Count);
@@ -63,6 +64,16 @@ public class QoLBarImportTests {
         Assert.False(category.Submenu.CloseOnLeave);
         Assert.Null(category.Submenu.Direction); // follows the bar
         Assert.Equal("/wave", Assert.Single(category.Submenu.Items).Command);
+    }
+
+    [Fact]
+    public void Undocked_Bar_Is_Placed_In_Fractions_Of_The_Monitor() {
+        // a game window smaller than the monitor: QoL Bar places an undocked bar at p × monitor
+        var result = QoLBarImporter.FromExportString(Export(BarJson), new Vector2(1000, 500), monitor: new Vector2(2000, 1000));
+
+        var placement = Assert.Single(result.Bars).Placement;
+        Assert.Equal(new BarPoint(200, 200), placement.Position);
+        Assert.Equal(new BarPoint(0.2f, 0.4f), placement.Relative);
     }
 
     [Fact]
@@ -124,6 +135,7 @@ public class QoLBarImportTests {
         Assert.Equal(BarSubmenuDirection.Above, main.SubmenuDirection); // docked at the bottom
         // docked at the bottom, centered: half the width, from the bottom edge (approximate)
         Assert.Equal(new BarPoint(600, 900), main.Placement.Position);
+        Assert.Equal(new BarPoint(0.6f, 0.9f), main.Placement.Relative);
         var emotes = Assert.Single(main.Items);
         Assert.Equal((9u, "Emotes"), (emotes.Icon!.IconId, emotes.Label));
         Assert.Equal("/mopbr /laugh", Assert.Single(emotes.Submenu!.Items).Command);
