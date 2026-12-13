@@ -57,7 +57,7 @@ internal partial class MacroEditorWindow : ThemedWindow {
 
     private static readonly string BaseTitle = $"{Plugin.Name} {Language.MacroEditorTitle}";
 
-    public MacroEditorWindow(Configuration config, ConfigSync configSync, IpcProvider ipcProvider, MacroManager macroManager, MacroHandler macroHandler, CompletionIndex completionIndex, WindowManager windows) : base($"{BaseTitle}###MacroEditorWindow") {
+    public MacroEditorWindow(Configuration config, ConfigSync configSync, IpcProvider ipcProvider, MacroManager macroManager, MacroHandler macroHandler, CompletionIndex completionIndex, WindowManager windows) : base($"{BaseTitle}###MopMacroEditorWindow") {
         _config = config;
         _configSync = configSync;
         _ipcProvider = ipcProvider;
@@ -80,7 +80,7 @@ internal partial class MacroEditorWindow : ThemedWindow {
         base.PreDraw();
         RefreshMacrosTags();
         UpdateDirty();
-        WindowName = $"{BaseTitle}{(_isDirty ? " *" : string.Empty)}###MacroEditorWindow";
+        WindowName = $"{BaseTitle}{(_isDirty ? " *" : string.Empty)}###MopMacroEditorWindow";
     }
 
     private void UpdateDirty() {

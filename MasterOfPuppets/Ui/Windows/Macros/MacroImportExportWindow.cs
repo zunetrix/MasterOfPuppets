@@ -36,7 +36,7 @@ internal class MacroImportExportWindow : ThemedWindow {
         [MacroImportMode.OverwriteAll] = "Deletes ALL your macros and keeps only the ones in the file.",
     };
 
-    public MacroImportExportWindow(Configuration config, ConfigSync configSync, FileDialogService fileDialogService, MacroManager macroManager) : base($"{Language.MacroImportExportTitle}###MacroImportExportWindow") {
+    public MacroImportExportWindow(Configuration config, ConfigSync configSync, FileDialogService fileDialogService, MacroManager macroManager) : base($"{Language.MacroImportExportTitle}###MopMacroImportExportWindow") {
         _config = config;
         _configSync = configSync;
         _fileDialogService = fileDialogService;

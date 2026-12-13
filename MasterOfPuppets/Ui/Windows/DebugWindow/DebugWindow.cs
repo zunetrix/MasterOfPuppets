@@ -13,7 +13,7 @@ internal class DebugWindow : ThemedWindow {
     private readonly WidgetManager _widgetManager;
     private readonly SidebarNav _nav = new("Debug", 200f);
 
-    public DebugWindow(WindowManager windows, IServiceProvider services) : base($"{Plugin.Name} Debug###DebugWindow") {
+    public DebugWindow(WindowManager windows, IServiceProvider services) : base($"{Plugin.Name} Debug###MopDebugWindow") {
         Size = ImGuiHelpers.ScaledVector2(550, 450);
         SizeCondition = ImGuiCond.FirstUseEver;
 

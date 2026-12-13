@@ -36,7 +36,7 @@ internal class MacroBatchEditorWindow : ThemedWindow {
     private (MacroBatchFind Find, int Selection) _tagPreviewKey;
     private MacroBatchPreview _tagPreview = MacroBatchPreview.Empty;
 
-    public MacroBatchEditorWindow(MacroManager macroManager) : base($"{Language.MacroBatchEditorTitle}###MacroBatchEditorWindow") {
+    public MacroBatchEditorWindow(MacroManager macroManager) : base($"{Language.MacroBatchEditorTitle}###MopMacroBatchEditorWindow") {
         _macroManager = macroManager;
 
         Size = ImGuiHelpers.ScaledVector2(440, 560);

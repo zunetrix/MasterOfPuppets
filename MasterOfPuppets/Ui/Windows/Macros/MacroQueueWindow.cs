@@ -28,7 +28,7 @@ internal class MacroQueueWindow : ThemedWindow {
     private readonly int[] _lastActionIndex = [-1, -1, -1];
     private readonly string?[] _lastMacroId = new string?[3];
 
-    public MacroQueueWindow(IpcProvider ipcProvider, MacroHandler macroHandler) : base($"{Language.MacroQueueTitle}###MacroQueueWindow") {
+    public MacroQueueWindow(IpcProvider ipcProvider, MacroHandler macroHandler) : base($"{Language.MacroQueueTitle}###MopMacroQueueWindow") {
         _ipcProvider = ipcProvider;
         _macroHandler = macroHandler;
 
