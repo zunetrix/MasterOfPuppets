@@ -17,7 +17,6 @@ namespace MasterOfPuppets;
 internal static class WorldCatalog {
 
     // JP = 1, NA = 2, EU = 3, OC = 4 (global client). CN / KR / TW regions are their own clients and only see their own worlds.
-    private static bool IsGlobalRegion(uint region) => region is >= 1 and <= 4;
 
     // World.UserType of CN / KR worlds
     private const int UserTypeChina = 101;
@@ -129,24 +128,35 @@ internal static class WorldCatalog {
         return tabs.Count > 1 ? tabs.IndexOf(GetDisplayDataCenterId(world)) : -1;
     }
 
-    private static readonly Dictionary<uint, List<DataCenterGroup>> RegionCache = new();
+    private const uint RegionJapan = 1;
+    private const uint RegionNorthAmerica = 2;
+    private const uint RegionEurope = 3;
 
     /// <summary>
-    /// Worlds of <paramref name="region"/> plus Oceania (cross-DC travel targets), grouped by display DC.
-    /// Oceania is only added for global regions (CN / KR / TE clients cannot travel there). Region DCs first, Oceania last. Cached per region.
+    /// Regions a character whose home world is in <paramref name="homeRegion"/> can travel to, wherever it is now (a
+    /// visitor in OCE goes back to its home region or to one reachable from there), with their short name: home JP, JP and
+    /// OCE; home NA or EU, NA, EU and OCE; home OCE (reachable from both groups), all four. CN / KR / TW: their own region.
     /// </summary>
-    public static List<DataCenterGroup> GetDataCenterTravelGroups(uint region) {
-        if (RegionCache.TryGetValue(region, out var cached)) return cached;
-        var withOceania = IsGlobalRegion(region);
-        return RegionCache[region] = GetPublicWorlds()
-            .Where(w => GetRegion(w) is var r && (r == region || (withOceania && r == RegionOceania)))
+    public static IReadOnlyList<(uint Region, string Name)> GetDataCenterTravelRegions(uint homeRegion) => homeRegion switch {
+        RegionJapan => [(RegionJapan, "JP"), (RegionOceania, "OCE")],
+        RegionNorthAmerica or RegionEurope => [(RegionNorthAmerica, "NA"), (RegionEurope, "EU"), (RegionOceania, "OCE")],
+        RegionOceania => [(RegionJapan, "JP"), (RegionNorthAmerica, "NA"), (RegionEurope, "EU"), (RegionOceania, "OCE")],
+        _ => [(homeRegion, string.Empty)],
+    };
+
+    private static readonly Dictionary<uint, List<DataCenterGroup>> RegionOnlyCache = new();
+
+    /// <summary>Worlds of <paramref name="region"/> only, grouped by display DC, by DC name. Cached per region.</summary>
+    public static List<DataCenterGroup> GetRegionDataCenterGroups(uint region) {
+        if (RegionOnlyCache.TryGetValue(region, out var cached)) return cached;
+        return RegionOnlyCache[region] = GetPublicWorlds()
+            .Where(w => GetRegion(w) == region)
             .GroupBy(GetDisplayDataCenterId)
             .Select(g => new DataCenterGroup(
                 g.Key,
                 GetDataCenterName(g.Key),
                 g.OrderBy(w => w.Name.ExtractText(), StringComparer.OrdinalIgnoreCase).ToList()))
-            .OrderBy(g => g.Worlds[0].DataCenter.ValueNullable?.Region.RowId == RegionOceania && region != RegionOceania ? 1 : 0)
-            .ThenBy(g => g.Name, StringComparer.OrdinalIgnoreCase)
+            .OrderBy(g => g.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
     }
 

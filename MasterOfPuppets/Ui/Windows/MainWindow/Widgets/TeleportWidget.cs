@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 
@@ -14,6 +15,8 @@ namespace MasterOfPuppets;
 internal sealed class TeleportWidget : Widget {
     private readonly IpcProvider _ipcProvider;
     private readonly WindowManager _windows;
+    // region of the character when the data center tabs were last drawn: a change selects the new region's tab
+    private uint? _shownRegion;
 
     public TeleportWidget(IpcProvider ipcProvider, WindowManager windows) {
         _ipcProvider = ipcProvider;
@@ -29,34 +32,30 @@ internal sealed class TeleportWidget : Widget {
         ImGui.TextDisabled("Aetheryte and housing overlay settings");
         ImGui.Spacing();
 
-        var (cols, btnW) = CmdGrid.Layout();
+        using (ImUi.Card("House", FontAwesomeIcon.Home)) {
+            var (cols, btnW) = CmdGrid.Layout();
+            CmdGrid.Grid("##gridHouse", cols, btnW, [
+                new(FontAwesomeIcon.HouseCircleCheck, "Enter House", "/mop enterhouse", Style.Components.ButtonSuccessNormal, () => _ipcProvider.ExecuteEnterHouse()),
+                new(FontAwesomeIcon.HouseCircleXmark, "Exit House", "/mop exithouse", Style.Components.ButtonDangerNormal, () => _ipcProvider.ExecuteExitHouse()),
+                new(FontAwesomeIcon.DoorClosed, "Move To Front Door", "/mop movefrontdoor", Style.Components.ButtonBlueNormal, () => _ipcProvider.ExecuteMoveToFrontDoor()),
+                new(FontAwesomeIcon.DoorOpen, "Exit Inn Room", "/mop exitinn", Style.Components.ButtonDangerNormal, () => _ipcProvider.ExecuteExitInn()),
+            ]);
+        }
 
-        CmdGrid.Section("HOUSE", cols, btnW, [
-            new(FontAwesomeIcon.HouseCircleCheck, "Enter House", "/mop enterhouse",     Style.Components.ButtonSuccessNormal, () => _ipcProvider.ExecuteEnterHouse()),
-            new(FontAwesomeIcon.HouseCircleXmark, "Exit House", "/mop exithouse", Style.Components.ButtonDangerNormal,  () => _ipcProvider.ExecuteExitHouse()),
-            new(FontAwesomeIcon.DoorClosed, "Move To Front Door", "/mop movefrontdoor", Style.Components.ButtonBlueNormal,  () => _ipcProvider.ExecuteMoveToFrontDoor()),
-            new(FontAwesomeIcon.DoorOpen, "Exit Inn Room", "/mop exitinn", Style.Components.ButtonDangerNormal,  () => _ipcProvider.ExecuteExitInn()),
-        ]);
+        using (ImUi.Card("Estate", FontAwesomeIcon.City, trailing: "/mop estate \"Name\" fc|pe|ap")) {
+            var (cols, btnW) = CmdGrid.Layout();
+            CmdGrid.Grid("##gridEstate", cols, btnW, [
+                new(FontAwesomeIcon.City, "Free Company Estate", "/mop estate \"Name\" fc", Style.Components.ButtonBlueNormal, () => _ipcProvider.ExecuteTeleportToEstate(DalamudApi.PlayerState.CharacterName, "fc")),
+                new(FontAwesomeIcon.Home, "Private Estate", "/mop estate \"Name\" pe", Style.Components.ButtonBlueNormal, () => _ipcProvider.ExecuteTeleportToEstate(DalamudApi.PlayerState.CharacterName, "pe")),
+                new(FontAwesomeIcon.Building, "Apartments", "/mop estate \"Name\" ap", Style.Components.ButtonBlueNormal, () => _ipcProvider.ExecuteTeleportToEstate(DalamudApi.PlayerState.CharacterName, "ap")),
+            ]);
+        }
 
-        CmdGrid.Section("ESTATE", cols, btnW, [
-            new(FontAwesomeIcon.City, "Free Company Estate", "/mop estate \"Name\" fc",            Style.Components.ButtonBlueNormal, () => _ipcProvider.ExecuteTeleportToEstate(DalamudApi.PlayerState.CharacterName, "fc")),
-            new(FontAwesomeIcon.Home, "Private Estate",       "/mop estate \"Name\" pe",           Style.Components.ButtonBlueNormal,  () => _ipcProvider.ExecuteTeleportToEstate(DalamudApi.PlayerState.CharacterName, "pe")),
-            new(FontAwesomeIcon.Building, "Apartments",    "/mop estate \"Name\" ap",         Style.Components.ButtonBlueNormal, () => _ipcProvider.ExecuteTeleportToEstate(DalamudApi.PlayerState.CharacterName, "ap")),
-        ]);
-
-        ImGui.Spacing();
-
-        using (ImUi.GroupPanel("Residential Travel")) {
-            ImUi.ToolTip("/mop ward <1-30>");
+        using (ImUi.Card("Residential Travel", FontAwesomeIcon.MapMarkerAlt, trailing: "/mop ward <1-30>"))
             AetheryteTravelPanel.DrawResidential(_ipcProvider, 6);
-        }
 
-        ImGui.Spacing();
-
-        using (ImUi.GroupPanel("World Visit")) {
-            ImUi.ToolTip("/mop world <WorldName>");
+        using (ImUi.Card("World Visit", FontAwesomeIcon.Globe, trailing: "/mop world <WorldName>"))
             AetheryteTravelPanel.DrawWorldVisit(_ipcProvider);
-        }
 
         // ImGui.Spacing();
 
@@ -65,15 +64,12 @@ internal sealed class TeleportWidget : Widget {
         //     AetheryteTravelPanel.DrawAethernet(_ipcProvider, ctx.Object != null ? ctx : null);
         // }
 
-        if (HasTravelPlugin()) {
-            ImGui.Spacing();
-            ImGui.Spacing();
+        if (HasTravelPlugin())
             DrawLifestreamDataCenterTravelSection();
-        }
     }
 
     private void DrawLifestreamDataCenterTravelSection() {
-        using var group = ImUi.GroupPanel("Lifestream Data Center Travel");
+        using var card = ImUi.Card("Data Center Travel", FontAwesomeIcon.Server, trailing: "Lifestream: /li <World>");
 
         var localPlayer = DalamudApi.PlayerState;
         var currentWorld = localPlayer.IsLoaded ? localPlayer.CurrentWorld.ValueNullable : null;
@@ -83,39 +79,61 @@ internal sealed class TeleportWidget : Widget {
             return;
         }
 
-        // JP = 1, NA = 2, EU = 3, OC = 4 - grouped by display DC
-        var currentRegionId = currentWorld.Value.DataCenter.ValueNullable?.Region.RowId ?? 0;
-        // non merged datacenters
-        var datacenters = WorldCatalog.GetDataCenterTravelGroups(currentRegionId).Where(dc => !WorldCatalog.IsMergedGroup(dc)).ToList();
-        if (datacenters.Count == 0) {
+        // JP = 1, NA = 2, EU = 3, OC = 4: a tab per region the character can travel to, its data centers (display DC) as columns.
+        // What is reachable depends on the home world's region, not on where the character is visiting.
+        var currentRegionId = WorldCatalog.GetRegion(currentWorld.Value);
+        var homeWorld = localPlayer.HomeWorld.ValueNullable;
+        var homeRegionId = homeWorld != null ? WorldCatalog.GetRegion(homeWorld.Value) : currentRegionId;
+        var currentDisplayDc = WorldCatalog.GetDisplayDataCenterId(currentWorld.Value);
+        var regions = WorldCatalog.GetDataCenterTravelRegions(homeRegionId)
+            .Where(r => WorldCatalog.GetRegionDataCenterGroups(r.Region).Count > 0)
+            .ToList();
+
+        if (regions.Count == 0) {
             ImGui.TextDisabled("No data centers to show");
             return;
         }
+        // CN / KR / TW: one region, no tabs
+        if (regions.Count == 1) {
+            DrawDataCenterTable(regions[0].Region, WorldCatalog.GetRegionDataCenterGroups(regions[0].Region), currentWorld.Value.RowId, currentDisplayDc);
+            return;
+        }
 
-        var currentDisplayDc = WorldCatalog.GetDisplayDataCenterId(currentWorld.Value);
+        // opens on the character's region, again after a travel to another region
+        var selectRegion = _shownRegion != currentRegionId;
+        _shownRegion = currentRegionId;
 
-        if (ImGui.BeginTable("##DCTravelTable", datacenters.Count, ImGuiTableFlags.SizingStretchSame | ImGuiTableFlags.BordersV | ImGuiTableFlags.BordersOuter | ImGuiTableFlags.NoSavedSettings)) {
-            foreach (var dc in datacenters) {
-                var isCurrentDc = currentDisplayDc == dc.Id;
-                ImGui.TableSetupColumn($"{(isCurrentDc ? "> " : "")}{dc.Name}##dc{dc.Id}");
+        using var tabs = ImRaii.TabBar("##DCTravelRegions");
+        if (!tabs)
+            return;
+        foreach (var (region, name) in regions) {
+            var label = region == currentRegionId ? $"{name} (here)" : region == homeRegionId ? $"{name} (home)" : name;
+            var flags = selectRegion && region == currentRegionId ? ImGuiTabItemFlags.SetSelected : ImGuiTabItemFlags.None;
+            using var tab = ImRaii.TabItem($"{label}###region{region}", flags);
+            if (tab)
+                DrawDataCenterTable(region, WorldCatalog.GetRegionDataCenterGroups(region), currentWorld.Value.RowId, currentDisplayDc);
+        }
+    }
+
+    private void DrawDataCenterTable(uint region, List<WorldCatalog.DataCenterGroup> datacenters, uint currentWorldId, uint currentDisplayDc) {
+        using var table = ImRaii.Table($"##DCTravelTable{region}", datacenters.Count,
+            ImGuiTableFlags.SizingStretchSame | ImGuiTableFlags.BordersV | ImGuiTableFlags.BordersOuter | ImGuiTableFlags.NoSavedSettings);
+        if (!table)
+            return;
+
+        foreach (var dc in datacenters)
+            ImGui.TableSetupColumn($"{(currentDisplayDc == dc.Id ? "> " : "")}{dc.Name}##dc{dc.Id}");
+        ImGui.TableHeadersRow();
+        ImGui.TableNextRow();
+
+        foreach (var dc in datacenters) {
+            ImGui.TableNextColumn();
+
+            foreach (var world in dc.Worlds) {
+                var btnText = $"{(currentWorldId == world.RowId ? "> " : "")}{world.Name}";
+                if (ImGui.Button($"{btnText}##DCWorld{world.RowId}", new Vector2(ImGui.GetContentRegionAvail().X, 0)))
+                    _ipcProvider.ExecuteTextCommand($"/li {world.Name}");
             }
-            ImGui.TableHeadersRow();
-            ImGui.TableNextRow();
-
-            foreach (var dc in datacenters) {
-                ImGui.TableNextColumn();
-
-                foreach (var world in dc.Worlds) {
-                    var isCurrentWorld = currentWorld.Value.RowId == world.RowId;
-                    var btnText = $"{(isCurrentWorld ? "> " : "")}{world.Name}";
-
-                    float btnWidth = ImGui.GetContentRegionAvail().X;
-                    if (ImGui.Button($"{btnText}##DCWorld{world.RowId}", new Vector2(btnWidth, 0))) {
-                        _ipcProvider.ExecuteTextCommand($"/li {world.Name}");
-                    }
-                }
-            }
-            ImGui.EndTable();
         }
     }
 
