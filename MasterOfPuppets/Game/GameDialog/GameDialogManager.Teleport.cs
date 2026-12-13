@@ -2,7 +2,6 @@ using FFXIVClientStructs.FFXIV.Component.GUI;
 
 using Lumina.Text.ReadOnly;
 
-
 namespace MasterOfPuppets;
 
 internal static unsafe partial class GameDialogManager {

@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Globalization;
 
 namespace MasterOfPuppets;
 
@@ -21,6 +23,20 @@ public class GameSettingsProfile {
             Ui = CloneSnapshot(Ui),
             UiControl = CloneSnapshot(UiControl)
         };
+    }
+
+    /// <summary>Every stored value as display text, with the config it belongs to.</summary>
+    public Dictionary<string, (GameSettingsSource Source, string Value)> Values() {
+        var values = new Dictionary<string, (GameSettingsSource, string)>(StringComparer.OrdinalIgnoreCase);
+        void add(GameSettingsSnapshot snapshot, GameSettingsSource source) {
+            foreach (var kv in snapshot.UIntSettings) values.TryAdd(kv.Key, (source, kv.Value.ToString()));
+            foreach (var kv in snapshot.FloatSettings) values.TryAdd(kv.Key, (source, kv.Value.ToString("0.####", CultureInfo.InvariantCulture)));
+            foreach (var kv in snapshot.StringSettings) values.TryAdd(kv.Key, (source, kv.Value));
+        }
+        add(System, GameSettingsSource.System);
+        add(Ui, GameSettingsSource.Ui);
+        add(UiControl, GameSettingsSource.UiControl);
+        return values;
     }
 
     private GameSettingsSnapshot CloneSnapshot(GameSettingsSnapshot snapshot) {

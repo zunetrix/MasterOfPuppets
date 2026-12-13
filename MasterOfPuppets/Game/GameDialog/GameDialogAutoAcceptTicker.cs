@@ -12,7 +12,6 @@ namespace MasterOfPuppets;
 internal sealed partial class GameDialogAutoAcceptTicker : IFrameworkTickable {
     private readonly Configuration _config;
 
-
     public void Tick(IFramework framework) {
         if (!DalamudApi.ClientState.IsLoggedIn) return;
         if (!_config.AutoAcceptPartyInvite && !_config.AutoAcceptTeleport) return;

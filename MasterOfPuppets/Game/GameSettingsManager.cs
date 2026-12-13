@@ -7,6 +7,7 @@ using Dalamud.Memory;
 
 using FFXIVClientStructs.FFXIV.Client.Graphics.Kernel;
 using FFXIVClientStructs.FFXIV.Client.System.Framework;
+using FFXIVClientStructs.FFXIV.Client.UI.Agent;
 using FFXIVClientStructs.FFXIV.Common.Configuration;
 
 // using CSConfigType = FFXIVClientStructs.FFXIV.Common.Configuration.ConfigType;
@@ -38,7 +39,8 @@ public static class GameSettingsManager {
         if (_allSettingsKeys != null) return _allSettingsKeys;
 
         var keys = new List<string>();
-        void extract(ConfigBase* configBase) {
+        var sources = new Dictionary<string, GameSettingsSource>(StringComparer.OrdinalIgnoreCase);
+        void extract(ConfigBase* configBase, GameSettingsSource source) {
             var e = configBase->ConfigEntry;
             for (var i = 0U; i < configBase->ConfigCount; i++, e++) {
                 var ptr = (byte*)e->Name;
@@ -46,15 +48,35 @@ public static class GameSettingsManager {
                     var keyName = MemoryHelper.ReadStringNullTerminated((IntPtr)ptr);
                     if (AllowedSettingsKeys.Contains(keyName)) {
                         keys.Add(keyName);
+                        sources.TryAdd(keyName, source);
                     }
                 }
             }
         }
-        extract(&Framework.Instance()->SystemConfig.SystemConfigBase.ConfigBase);
-        extract(&Framework.Instance()->SystemConfig.UiConfig);
-        extract(&Framework.Instance()->SystemConfig.UiControlConfig);
+        extract(&Framework.Instance()->SystemConfig.SystemConfigBase.ConfigBase, GameSettingsSource.System);
+        extract(&Framework.Instance()->SystemConfig.UiConfig, GameSettingsSource.Ui);
+        extract(&Framework.Instance()->SystemConfig.UiControlConfig, GameSettingsSource.UiControl);
+        _keySources = sources;
         _allSettingsKeys = keys.Distinct().OrderBy(k => k).ToList();
         return _allSettingsKeys;
+    }
+
+    private static Dictionary<string, GameSettingsSource>? _keySources;
+
+    /// <summary>Which game config has the key, or null when the game does not have it.</summary>
+    public static GameSettingsSource? GetKeySource(string key) {
+        GetAllGameSettingsKeys();
+        return _keySources != null && _keySources.TryGetValue(key, out var source) ? source : null;
+    }
+
+    /// <summary>The game's current values of every known key (all of <see cref="AllowedSettingsKeys"/>).</summary>
+    public static GameSettingsProfile ReadCurrentSettings() => CreateProfile(string.Empty, AllowedSettingsKeys);
+
+    /// <summary>Opens the game's System Configuration or Character Configuration window.</summary>
+    public static unsafe void OpenConfigWindow(GameSettingsSource window) {
+        var agent = AgentModule.Instance()->GetAgentByInternalId(
+            window == GameSettingsSource.System ? AgentId.Config : AgentId.ConfigCharacter);
+        if (agent != null && !agent->IsAgentActive()) agent->Show();
     }
 
     public static unsafe void DebugLogUnmappedKeys() {
