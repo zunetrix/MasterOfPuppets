@@ -57,7 +57,7 @@ public sealed class UiAnimationDebugWidget : Widget {
         var today = DateOnly.FromDateTime(DateTime.Now);
         var (start, end) = theme.Period.ForYear(today.Year);
         ImGui.SameLine();
-        ImGui.TextDisabled($"{theme.Period} ({start:dd/MM/yyyy} - {end:dd/MM/yyyy}), priority {theme.Priority}");
+        ImGui.TextDisabled($"{theme.Period} ({start:dd'/'MM'/'yyyy} - {end:dd'/'MM'/'yyyy}), priority {theme.Priority}");
         ImGui.SameLine();
         ImGui.TextDisabled($"| today: {AnimationThemes.ActiveOn(today)?.Name ?? "none"}");
 

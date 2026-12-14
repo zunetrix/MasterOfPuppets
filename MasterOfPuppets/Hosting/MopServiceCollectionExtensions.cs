@@ -11,6 +11,8 @@ using MasterOfPuppets.Util.ImGuiExt.AutoComplete;
 
 using Microsoft.Extensions.DependencyInjection;
 
+using ZuneCommon.Ui.Anim;
+
 namespace MasterOfPuppets.Hosting;
 
 internal static class MopServiceCollectionExtensions {
@@ -57,6 +59,12 @@ internal static class MopServiceCollectionExtensions {
             IpcTransportFactory.CreateForHost("MasterOfPuppets.IPC", sp.GetRequiredService<IPluginLog>()),
             sp.GetRequiredService<PeerNetwork>()));
         services.AddSingleton<ConfigSync>();
+        // Also the backdrop ZuneCommon's sidebars and detached page windows draw.
+        services.AddSingleton(_ => {
+            var seasonal = new SeasonalAnimator(() => config.SeasonalAnimations);
+            WindowBackdrop.Current = seasonal;
+            return seasonal;
+        });
         services.AddIpcHandler<ActionIpcHandler>();
         services.AddIpcHandler<ConfigIpcHandler>();
         services.AddIpcHandler<FollowIpcHandler>();

@@ -10,6 +10,8 @@ using Dalamud.Interface.Windowing;
 
 using MasterOfPuppets.Debug;
 
+using ZuneCommon.Ui.Anim;
+
 namespace MasterOfPuppets;
 
 internal partial class MainWindow : ThemedWindow {
@@ -24,10 +26,12 @@ internal partial class MainWindow : ThemedWindow {
 
     // one page per MainMenuRegistry entry (same ids)
     private readonly WidgetManager _widgetManager;
+    private readonly SeasonalAnimator _seasonal;
 
-    public MainWindow(Configuration config, WindowManager windows, IServiceProvider services) : base($"{Plugin.Name} {Version}###MopMainWindow") {
+    public MainWindow(Configuration config, WindowManager windows, SeasonalAnimator seasonal, IServiceProvider services) : base($"{Plugin.Name} {Version}###MopMainWindow") {
         _config = config;
         Windows = windows;
+        _seasonal = seasonal;
 
         Size = ImGuiHelpers.ScaledVector2(750, 500);
         SizeCondition = ImGuiCond.FirstUseEver;
@@ -57,8 +61,14 @@ internal partial class MainWindow : ThemedWindow {
     }
 
     public override void Draw() {
-        DrawSidebar();
-        DrawContent();
+        // The seasonal scene goes first, under everything; the sidebar panels draw it again inside themselves.
+        _seasonal.BeginWindow("MainWindow");
+        try {
+            DrawSidebar();
+            DrawContent();
+        } finally {
+            _seasonal.EndWindow();
+        }
     }
 
     private void DrawContent() {

@@ -8,17 +8,21 @@ using Dalamud.Interface.Utility.Raii;
 
 using MasterOfPuppets.Resources;
 
+using ZuneCommon.Ui.Anim;
+
 namespace MasterOfPuppets;
 
 internal class InterfaceSettingsWidget : Widget {
     private readonly Configuration _config;
     private readonly ConfigSync _configSync;
     private readonly WindowManager _windows;
+    private readonly SeasonalAnimator _seasonal;
 
-    public InterfaceSettingsWidget(Configuration config, ConfigSync configSync, WindowManager windows) {
+    public InterfaceSettingsWidget(Configuration config, ConfigSync configSync, WindowManager windows, SeasonalAnimator seasonal) {
         _config = config;
         _configSync = configSync;
         _windows = windows;
+        _seasonal = seasonal;
     }
 
     public override void Draw() {
@@ -141,5 +145,10 @@ internal class InterfaceSettingsWidget : Widget {
                 _windows.Get<MainWindow>().UpdateWindowConfig();
             }
         }
+
+        ImGui.Spacing();
+
+        // Synced: Save sends the change to the other clients.
+        SeasonalAnimationSettingsUi.Draw(_config.SeasonalAnimations, _configSync.Save, _seasonal);
     }
 }

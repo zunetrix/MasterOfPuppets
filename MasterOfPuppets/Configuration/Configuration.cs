@@ -14,6 +14,8 @@ using Dalamud.Plugin;
 using MasterOfPuppets.Formations;
 using MasterOfPuppets.WindowLayouts;
 
+using ZuneCommon.Ui.Anim;
+
 namespace MasterOfPuppets;
 
 internal class Configuration : IPluginConfiguration, IDetachedPageStore, IEditableThemeStore {
@@ -274,6 +276,8 @@ internal class Configuration : IPluginConfiguration, IDetachedPageStore, IEditab
     public bool AllowResize { get; set; } = true;
     public bool ShowSettingsButton { get; set; } = true;
     public bool AllowCloseWithEscape { get; set; } = false;
+    // Seasonal animations in the main window (synced: turned off on one client, off on all)
+    public SeasonalAnimationSettings SeasonalAnimations { get; set; } = new();
     public List<string> DetachedPages { get; set; } = new();
     ICollection<string> IDetachedPageStore.DetachedPages => DetachedPages;
     public bool ShowPanelMacroTags { get; set; } = true;
