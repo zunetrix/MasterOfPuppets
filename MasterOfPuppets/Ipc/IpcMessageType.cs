@@ -129,4 +129,8 @@ public enum IpcMessageType {
 
     // "don't show the changelog again", sent with or without Sync Clients (the config file is shared)
     ChangelogSeen,
+
+    // fixed time and weather (Settings > Optimizations)
+    EnableFixedWeather,
+    DisableFixedWeather,
 }

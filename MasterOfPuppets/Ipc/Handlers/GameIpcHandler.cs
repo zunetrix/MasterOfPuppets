@@ -2,11 +2,12 @@ using MasterOfPuppets.Camera;
 
 namespace MasterOfPuppets.Ipc;
 
-/// <summary>Applies the game messages: abandon duty, camera, render and VFX hacks, and the map flag.</summary>
+/// <summary>Applies the game messages: abandon duty, camera, render and VFX hacks, fixed weather, and the map flag.</summary>
 [AutoConstruct]
 internal sealed partial class GameIpcHandler : IIpcHandler {
     private readonly GameRenderManager _render;
     private readonly GameVfxManager _vfx;
+    private readonly GameWeatherManager _weather;
     private readonly GameCameraManager _camera;
 
     [IpcHandle(IpcMessageType.ExecuteAbandonDuty)]
@@ -42,6 +43,16 @@ internal sealed partial class GameIpcHandler : IIpcHandler {
     [IpcHandle(IpcMessageType.DisableVfx)]
     private void HandleDisableVfxHack(IpcMessage message) {
         _vfx.SetBlocking(false);
+    }
+
+    [IpcHandle(IpcMessageType.EnableFixedWeather)]
+    private void HandleEnableFixedWeather(IpcMessage message) {
+        _weather.SetFixed(true);
+    }
+
+    [IpcHandle(IpcMessageType.DisableFixedWeather)]
+    private void HandleDisableFixedWeather(IpcMessage message) {
+        _weather.SetFixed(false);
     }
 
     [IpcHandle(IpcMessageType.SetFlagMapMarker)]

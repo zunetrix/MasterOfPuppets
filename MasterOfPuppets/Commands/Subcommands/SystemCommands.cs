@@ -19,6 +19,7 @@ internal sealed partial class SystemCommands : ISubcommandGroup {
     private readonly GameCameraManager _camera;
     private readonly GameRenderManager _render;
     private readonly GameVfxManager _vfx;
+    private readonly GameWeatherManager _weather;
     private readonly Lazy<RemoteControlHost> _remoteControl;
 
     public void Register(SubcommandRegistry r) {
@@ -234,8 +235,34 @@ internal sealed partial class SystemCommands : ISubcommandGroup {
                 /mopbrc "Character Name" /mop vfxlist on
                 """,
                 Notes = """
-                Blocks only the VFX paths configured in Settings > Multibox > VFX block list.
+                Blocks only the VFX paths configured in Settings > Optimizations > VFX block list.
                 The list is shared between clients, each client chooses whether to apply it.
+                """
+            });
+
+        r.Add("weather", ctx => ctx.Switch(1,
+        () => _weather.SetFixed(true),
+        () => _weather.SetFixed(false),
+        () => _weather.SetFixed(!_weather.Enabled)))
+            .Requires(1)
+            .Doc(new MopAction {
+                Category = MopActionCategory.PluginCommand,
+                SubCategory = MopActionSubCategory.RenderAndCamera,
+                TextCommand = "/mop weather on|off|toggle",
+                SuggestionCommand = "/mop weather ",
+                Example = """
+                /mop weather on
+                /mop weather off
+                /mop weather toggle
+
+                Broadcast:
+                /mopbr /mop weather on
+                """,
+                Notes = """
+                Fixes the time and weather set in Settings > Optimizations on this client (default 06:00, Clear Skies; only what is drawn changes).
+                Applies in open world, cities, housing and quest areas, not in duties, PvP or cutscenes.
+                Weather is only changed in zones where the chosen weather can occur.
+                Do not use together with the Weatherman plugin: both change the same game code.
                 """
             });
 

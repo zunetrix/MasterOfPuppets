@@ -117,6 +117,7 @@ public sealed class Plugin : IAsyncDalamudPlugin {
         Resolve<MultiboxManager>();
         Resolve<GameRenderManager>();
         Resolve<GameVfxManager>();
+        Resolve<GameWeatherManager>();
         Resolve<GameWindowManager>();
         Resolve<WindowLayouts.WindowIdentifyOverlay>();
         Resolve<KeyboardBroadcastManager>();

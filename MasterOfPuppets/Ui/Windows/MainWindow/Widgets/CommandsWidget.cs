@@ -78,6 +78,7 @@ internal sealed class CommandsWidget : Widget {
             new(FontAwesomeIcon.Keyboard, "Key Broadcast", "/mop keybroadcast on", "/mop keybroadcast off", () => _keyboardBroadcastManager.EnableBroadcast(), () => _keyboardBroadcastManager.DisableBroadcast()),
             new(FontAwesomeIcon.Desktop,  "RenderHack",    "/mop renderhack on",   "/mop renderhack off",   () => _ipcProvider.EnableRenderHack(),        () => _ipcProvider.DisableRenderHack()),
             new(FontAwesomeIcon.Magic,    "VfxHack",       "/mop vfxhack on",      "/mop vfxhack off",      () => _ipcProvider.EnableVfxHack(),           () => _ipcProvider.DisableVfxHack()),
+            new(FontAwesomeIcon.Sun,      "Fixed Weather", "/mop weather on",      "/mop weather off", () => _ipcProvider.EnableFixedWeather(), () => _ipcProvider.DisableFixedWeather()),
             new(FontAwesomeIcon.Tv,       "CamHack",       "/mop camhack on",      "/mop camhack off",      () => _ipcProvider.EnableCamHack(),           () => _ipcProvider.DisableCamHack()),
         ], _collapse);
 

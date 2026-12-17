@@ -31,6 +31,14 @@ internal partial class IpcProvider {
         BroadCast(IpcMessage.Create(IpcMessageType.DisableVfx).Serialize(), includeSelf: false);
     }
 
+    public void EnableFixedWeather() {
+        BroadCast(IpcMessage.Create(IpcMessageType.EnableFixedWeather).Serialize(), includeSelf: true);
+    }
+
+    public void DisableFixedWeather() {
+        BroadCast(IpcMessage.Create(IpcMessageType.DisableFixedWeather).Serialize(), includeSelf: true);
+    }
+
     public void BroadcastMyFlagMapMarker() {
         var flagPos = GameMapManager.GetFlagPosition();
         if (flagPos == null) return;

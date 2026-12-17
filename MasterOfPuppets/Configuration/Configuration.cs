@@ -318,6 +318,11 @@ internal class Configuration : IPluginConfiguration, IDetachedPageStore, IEditab
     // VFX block list
     public List<string> BlockedVfxPaths { get; set; } = new();
 
+    // Fixed weather (Settings > Optimizations): values shared by every client, each client turns it on
+    public bool FixedTimeEnabled { get; set; } = true;
+    public int FixedTimeSeconds { get; set; } = GameWeatherManager.DefaultTimeSeconds;
+    public int FixedWeatherId { get; set; } = GameWeatherManager.ClearSkiesWeatherId; // 0 = keep the real weather
+
     // Theme
     public string SelectedThemeId { get; set; } = ThemeManager.DefaultThemeId;
     public List<UiTheme> CustomThemes { get; set; } = new();

@@ -5,6 +5,7 @@ namespace MasterOfPuppets.Ipc;
 internal sealed partial class ConfigIpcHandler : IIpcHandler {
     private readonly Configuration _config;
     private readonly GameVfxManager _vfx;
+    private readonly GameWeatherManager _weather;
     private readonly AutoLoginManager _autoLogin;
     private readonly PluginCommandManager _commands;
     private readonly IUiNavigator _ui;
@@ -15,6 +16,7 @@ internal sealed partial class ConfigIpcHandler : IIpcHandler {
         bool saveConfigAfterSync = bool.TryParse(message.StringData[1], out var parsed) && parsed;
         _config.UpdateFromJson(configString);
         _vfx.RefreshBlockList();
+        _weather.RefreshSettings();
         if (!AutoLoginPlanner.HasEnabledCandidates(_config.Characters))
             _autoLogin.Stop();
 

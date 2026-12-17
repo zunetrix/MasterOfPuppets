@@ -132,6 +132,7 @@ internal static class MopServiceCollectionExtensions {
         services.AddSingleton<MultiboxManager>();
         services.AddSingleton<GameRenderManager>();
         services.AddSingleton<GameVfxManager>();
+        services.AddSingleton<GameWeatherManager>();
         services.AddSingleton<GameWindowManager>();
         services.AddSingleton<WindowLayouts.WindowIdentifyOverlay>();
         services.AddSingleton<KeyboardBroadcastManager>();

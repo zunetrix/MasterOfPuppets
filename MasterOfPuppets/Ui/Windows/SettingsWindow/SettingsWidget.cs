@@ -24,7 +24,7 @@ internal class SettingsWidget : Widget {
 
     // sidebar groups, in tab order
     private static string GroupOf(string tabId) => tabId switch {
-        "Multibox" or "Broadcast" => "Multibox",
+        "Multibox" or OptimizationsSettingsWidget.TabId or "Broadcast" => "Multibox",
         "Macros" or "Commands" or "RemoteControl" => "Automation",
         _ => "General",
     };
@@ -38,6 +38,7 @@ internal class SettingsWidget : Widget {
         _widgetManager.Add(OverlaySettingsWidget.TabId, "Overlays", FontAwesomeIcon.LayerGroup, () => ActivatorUtilities.CreateInstance<OverlaySettingsWidget>(services));
         _widgetManager.Add("Appearance", "Appearance", FontAwesomeIcon.PaintBrush, () => ActivatorUtilities.CreateInstance<AppearanceSettingsWidget>(services));
         _widgetManager.Add("Multibox", "Multibox", FontAwesomeIcon.Clone, () => ActivatorUtilities.CreateInstance<MultiboxSettingsWidget>(services));
+        _widgetManager.Add(OptimizationsSettingsWidget.TabId, "Optimizations", FontAwesomeIcon.Leaf, () => ActivatorUtilities.CreateInstance<OptimizationsSettingsWidget>(services));
         _widgetManager.Add("Broadcast", "Broadcast", FontAwesomeIcon.BroadcastTower, () => ActivatorUtilities.CreateInstance<BroadcastSettingsWidget>(services));
         _widgetManager.Add("Macros", "Macros", FontAwesomeIcon.Scroll, () => ActivatorUtilities.CreateInstance<MacrosSettingsWidget>(services));
         _widgetManager.Add("Commands", "Commands", FontAwesomeIcon.Terminal, () => ActivatorUtilities.CreateInstance<CommandsSettingsWidget>(services));
