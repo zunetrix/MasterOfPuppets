@@ -10,7 +10,7 @@ using Dalamud.Interface.Utility.Raii;
 namespace MasterOfPuppets;
 
 /// <summary>
-/// Shared pieces of the screen-docked overlays (<see cref="AetheryteOverlayWindow"/>, <see cref="HousingOverlayWindow"/>):
+/// Shared pieces of the screen-docked overlays (<see cref="AetheryteOverlayWindow"/>, <see cref="HousingOverlayWindow"/>, <see cref="TargetOverlayWindow"/>):
 /// window flags, side docking and the category / action buttons.
 /// </summary>
 internal static class OverlayBar {

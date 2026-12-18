@@ -158,6 +158,7 @@ public sealed class Plugin : IAsyncDalamudPlugin {
         // overlays decide visibility in DrawConditions, so they must exist from the start
         RegisterWindow<AetheryteOverlayWindow>(eager: true);
         RegisterWindow<HousingOverlayWindow>(eager: true);
+        RegisterWindow<TargetOverlayWindow>(eager: true);
     }
 
     private void RegisterWindow<T>(bool eager = false) where T : Window =>

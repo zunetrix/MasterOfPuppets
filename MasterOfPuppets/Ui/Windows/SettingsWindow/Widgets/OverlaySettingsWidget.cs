@@ -7,7 +7,7 @@ using MasterOfPuppets.Resources;
 
 namespace MasterOfPuppets;
 
-/// <summary>Settings of the screen overlays (aetheryte travel, housing). Opened from the Teleport page too.</summary>
+/// <summary>Settings of the screen overlays (aetheryte travel, housing, NPC target). Opened from the Teleport page too.</summary>
 internal class OverlaySettingsWidget : Widget {
     public const string TabId = "Overlays";
 
@@ -151,6 +151,58 @@ internal class OverlaySettingsWidget : Widget {
                     ImGui.SetNextItemWidth(150f * ImGuiHelpers.GlobalScale);
                     if (ImGui.SliderFloat("Vertical offset##HousingOverlayOffsetY", ref offsetY, -50f, 50f, "%.0f%%"))
                         _config.HousingOverlayOffsetY = offsetY / 100f;
+                    if (ImGui.IsItemDeactivatedAfterEdit())
+                        _configSync.Save();
+                }
+
+                ImGui.Unindent();
+            }
+        }
+
+        ImGui.Spacing();
+        ImGui.Spacing();
+
+        DrawTargetOverlay();
+    }
+
+    private void DrawTargetOverlay() {
+        using (ImUi.Card("NPC Target Overlay", FontAwesomeIcon.Crosshairs)) {
+            var showOverlay = _config.ShowTargetOverlay;
+            if (ImGui.Checkbox("Show overlay when targeting an NPC", ref showOverlay)) {
+                _config.ShowTargetOverlay = showOverlay;
+                _configSync.Save();
+            }
+            ImUi.ToolTip("Buttons to broadcast Interact With My Target (all clients) and Move To My Target (other clients). Hidden in combat and cutscenes. Uses the same per-character overlay toggle as the aetheryte overlay");
+
+            using (ImRaii.Disabled(!showOverlay)) {
+                ImGui.Indent();
+
+                var showObjects = _config.TargetOverlayShowObjects;
+                if (ImGui.Checkbox("Also for objects (doors, aetherytes, chests...)##TargetOverlayObjects", ref showObjects)) {
+                    _config.TargetOverlayShowObjects = showObjects;
+                    _configSync.Save();
+                }
+
+                ImGui.Spacing();
+
+                var iconsOnly = _config.TargetOverlayIconsOnly;
+                if (ImGui.Checkbox("Show icons only##TargetOverlayIconsOnly", ref iconsOnly)) {
+                    _config.TargetOverlayIconsOnly = iconsOnly;
+                    _configSync.Save();
+                }
+
+                var dock = (int)_config.TargetOverlayDock;
+                ImGui.SetNextItemWidth(150f * ImGuiHelpers.GlobalScale);
+                if (ImGui.Combo("Position##TargetOverlayDock", ref dock, ["Left side", "Right side", "Free (drag)"])) {
+                    _config.TargetOverlayDock = (AetheryteOverlayDock)dock;
+                    _configSync.Save();
+                }
+
+                using (ImRaii.Disabled(_config.TargetOverlayDock == AetheryteOverlayDock.Free)) {
+                    var offsetY = _config.TargetOverlayOffsetY * 100f;
+                    ImGui.SetNextItemWidth(150f * ImGuiHelpers.GlobalScale);
+                    if (ImGui.SliderFloat("Vertical offset##TargetOverlayOffsetY", ref offsetY, -50f, 50f, "%.0f%%"))
+                        _config.TargetOverlayOffsetY = offsetY / 100f;
                     if (ImGui.IsItemDeactivatedAfterEdit())
                         _configSync.Save();
                 }

@@ -315,6 +315,13 @@ internal class Configuration : IPluginConfiguration, IDetachedPageStore, IEditab
     public bool HousingOverlayShowAnywhereInside { get; set; } = false;
     public bool HousingOverlayShowInnExit { get; set; } = true;
 
+    // NPC target overlay
+    public bool ShowTargetOverlay { get; set; } = true;
+    public bool TargetOverlayShowObjects { get; set; } = false; // event objects too (doors, aetherytes, chests...)
+    public AetheryteOverlayDock TargetOverlayDock { get; set; } = AetheryteOverlayDock.Right;
+    public float TargetOverlayOffsetY { get; set; } = 0f; // fraction of screen height from the middle (-0.5 .. 0.5)
+    public bool TargetOverlayIconsOnly { get; set; } = true;
+
     // VFX block list
     public List<string> BlockedVfxPaths { get; set; } = new();
 
