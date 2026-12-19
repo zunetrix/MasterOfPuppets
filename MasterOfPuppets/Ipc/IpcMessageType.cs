@@ -133,4 +133,8 @@ public enum IpcMessageType {
     // fixed time and weather (Settings > Optimizations)
     EnableFixedWeather,
     DisableFixedWeather,
+
+    // shop mirror: purchases made at an NPC by the client that has it on
+    NpcPurchase,
+    NpcShopClose,
 }

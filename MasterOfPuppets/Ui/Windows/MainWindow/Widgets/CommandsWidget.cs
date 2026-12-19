@@ -17,14 +17,16 @@ internal sealed class CommandsWidget : Widget {
     private readonly IpcProvider _ipcProvider;
     private readonly KeyboardBroadcastManager _keyboardBroadcastManager;
     private readonly MovementControl _movementControl;
+    private readonly NpcPurchaseMirror _shopMirror;
     private readonly CmdGrid.CollapseState _collapse;
 
-    public CommandsWidget(Configuration config, ConfigSync configSync, IpcProvider ipcProvider, KeyboardBroadcastManager keyboardBroadcastManager, MovementControl movementControl) {
+    public CommandsWidget(Configuration config, ConfigSync configSync, IpcProvider ipcProvider, KeyboardBroadcastManager keyboardBroadcastManager, MovementControl movementControl, NpcPurchaseMirror shopMirror) {
         _config = config;
         _configSync = configSync;
         _ipcProvider = ipcProvider;
         _keyboardBroadcastManager = keyboardBroadcastManager;
         _movementControl = movementControl;
+        _shopMirror = shopMirror;
         _collapse = new CmdGrid.CollapseState(
             () => _config.CollapsedCommandSections ??= new(),
             () => {
@@ -75,6 +77,7 @@ internal sealed class CommandsWidget : Widget {
         ImGui.Spacing();
 
         CmdGrid.ToggleSection("TOGGLES", [
+            new(FontAwesomeIcon.ShoppingCart, "Shop Mirror", "Other clients buy what you buy at NPCs (this client only)\n/mop shopmirror on", "/mop shopmirror off", () => _shopMirror.SetEnabled(true), () => _shopMirror.SetEnabled(false)),
             new(FontAwesomeIcon.Keyboard, "Key Broadcast", "/mop keybroadcast on", "/mop keybroadcast off", () => _keyboardBroadcastManager.EnableBroadcast(), () => _keyboardBroadcastManager.DisableBroadcast()),
             new(FontAwesomeIcon.Desktop,  "RenderHack",    "/mop renderhack on",   "/mop renderhack off",   () => _ipcProvider.EnableRenderHack(),        () => _ipcProvider.DisableRenderHack()),
             new(FontAwesomeIcon.Magic,    "VfxHack",       "/mop vfxhack on",      "/mop vfxhack off",      () => _ipcProvider.EnableVfxHack(),           () => _ipcProvider.DisableVfxHack()),

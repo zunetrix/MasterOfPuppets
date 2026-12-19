@@ -78,6 +78,7 @@ internal static class MopServiceCollectionExtensions {
         services.AddIpcHandler<KeyboardIpcHandler>();
         services.AddIpcHandler<MacroIpcHandler>();
         services.AddIpcHandler<MovementIpcHandler>();
+        services.AddIpcHandler<NpcPurchaseIpcHandler>();
         services.AddIpcHandler<PartyIpcHandler>();
         services.AddIpcHandler<PluginsIpcHandler>();
         services.AddIpcHandler<RidePillionIpcHandler>();
@@ -123,6 +124,7 @@ internal static class MopServiceCollectionExtensions {
         services.AddSingleton<AethernetMapPreview>();
         services.AddSingleton<AethernetTeleportManager>();
         services.AddSingleton<GameRepairManager>();
+        services.AddSingleton<NpcPurchaseMirror>();
         services.AddSingleton<GameCameraManager>();
         services.AddSingleton<GameSettingsDebugLog>();
         services.AddSingleton<XivLauncherManager>();
@@ -149,6 +151,7 @@ internal static class MopServiceCollectionExtensions {
         services.AddSingleton<IFrameworkTickable>(sp => sp.GetRequiredService<KeyboardBroadcastManager>());
         services.AddSingleton<IFrameworkTickable>(sp => sp.GetRequiredService<IpcProvider>());
         services.AddSingleton<IFrameworkTickable>(sp => sp.GetRequiredService<GameDialogAutoAcceptTicker>());
+        services.AddSingleton<IFrameworkTickable>(sp => sp.GetRequiredService<NpcPurchaseMirror>());
 
         return services;
     }

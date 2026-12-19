@@ -15,8 +15,7 @@ namespace MasterOfPuppets;
 /// Fixes the time of day and the weather drawn on this client, chosen in Settings > Optimizations
 /// (<see cref="Configuration.FixedTimeEnabled"/>, <see cref="Configuration.FixedTimeSeconds"/>, <see cref="Configuration.FixedWeatherId"/>).
 /// </summary>
-internal sealed class GameWeatherManager : IDisposable
-{
+internal sealed class GameWeatherManager : IDisposable {
     // based on: Weatherman (NightmareXIV/Weatherman)
     private const string TimeFunctionSig = "48 89 5C 24 ?? 57 48 83 EC 30 4C 8B 15";
     private const string WeatherFunctionSig = "48 89 5C 24 ?? 57 48 83 EC 30 80 B9 ?? ?? ?? ?? ?? 49 8B F8 0F 29 74 24 ?? 48 8B D9 0F 28 F1";
@@ -62,8 +61,7 @@ internal sealed class GameWeatherManager : IDisposable
     /// <summary>Weathers that occur in at least one zone, for the settings combo.</summary>
     public IReadOnlyList<(byte Id, string Name)> Weathers { get; }
 
-    public GameWeatherManager(Configuration config)
-    {
+    public GameWeatherManager(Configuration config) {
         _config = config;
 
         var territories = DalamudApi.DataManager.GetExcelSheet<TerritoryType>();
@@ -86,8 +84,7 @@ internal sealed class GameWeatherManager : IDisposable
             .Where(w => w.Item2.Length > 0)
             .ToList();
 
-        try
-        {
+        try {
             // mov r9, [r10+1778h] -> mov r9, imm32 (see TimePatch)
             _timeAddress = FindInstruction("time", TimeFunctionSig, 0x19, [0x4D, 0x8B, 0x8A, 0x78, 0x17, 0x00, 0x00]);
             // mov rcx, [r10+1778h] -> mov rcx, 0 (day 1 of the moon cycle)
@@ -95,9 +92,7 @@ internal sealed class GameWeatherManager : IDisposable
                 _dayPatch = new MemoryReplacement(dayAddress, [0x48, 0xC7, 0xC1, 0x00, 0x00, 0x00, 0x00]);
             // movzx edx, byte [rax+26h] -> mov dl, imm8; nop; nop (see WeatherPatch)
             _weatherAddress = FindInstruction("weather", WeatherFunctionSig, 0x55, [0x0F, 0xB6, 0x50, 0x26]);
-        }
-        catch (Exception ex)
-        {
+        } catch (Exception ex) {
             DalamudApi.PluginLog.Error(ex, "[FixedWeather] failed to find the game code");
         }
     }
@@ -107,30 +102,24 @@ internal sealed class GameWeatherManager : IDisposable
         _zoneWeathers.TryGetValue(DalamudApi.ClientState.TerritoryType, out var weathers) && weathers.Contains(weatherId);
 
     /// <summary>Applies the time and weather in the configuration (call after changing or syncing them).</summary>
-    public void RefreshSettings()
-    {
+    public void RefreshSettings() {
         if (_enabled)
             Apply();
     }
 
     /// <summary>Turns the fixed time and weather on or off on this client.</summary>
-    public void SetFixed(bool enabled)
-    {
+    public void SetFixed(bool enabled) {
         if (enabled == _enabled) return;
-        if (enabled && !Available)
-        {
+        if (enabled && !Available) {
             DalamudApi.ChatGui.PrintError("MOP: Fixed Weather unavailable (game code not found)");
             return;
         }
 
         _enabled = enabled;
-        if (enabled)
-        {
+        if (enabled) {
             Subscribe();
             Apply();
-        }
-        else
-        {
+        } else {
             Unsubscribe();
             DisablePatches();
         }
@@ -139,16 +128,14 @@ internal sealed class GameWeatherManager : IDisposable
         else DalamudApi.ChatGui.Print("", "MOP: Fixed Weather OFF", Style.Colors.SeRed);
     }
 
-    private void Subscribe()
-    {
+    private void Subscribe() {
         DalamudApi.ClientState.TerritoryChanged += OnTerritoryChanged;
         DalamudApi.ClientState.Login += Apply;
         DalamudApi.ClientState.Logout += OnLogout;
         DalamudApi.Condition.ConditionChange += OnConditionChange;
     }
 
-    private void Unsubscribe()
-    {
+    private void Unsubscribe() {
         DalamudApi.ClientState.TerritoryChanged -= OnTerritoryChanged;
         DalamudApi.ClientState.Login -= Apply;
         DalamudApi.ClientState.Logout -= OnLogout;
@@ -159,15 +146,13 @@ internal sealed class GameWeatherManager : IDisposable
 
     private void OnLogout(int type, int code) => DisablePatches();
 
-    private void OnConditionChange(ConditionFlag flag, bool value)
-    {
+    private void OnConditionChange(ConditionFlag flag, bool value) {
         if (flag is ConditionFlag.OccupiedInCutSceneEvent or ConditionFlag.WatchingCutscene78)
             Apply();
     }
 
     /// <summary>Turns each patch on or off for the current zone and cutscene state.</summary>
-    private void Apply()
-    {
+    private void Apply() {
         var territory = DalamudApi.ClientState.TerritoryType;
         var active = DalamudApi.ClientState.IsLoggedIn
                      && _allowedTerritories.Contains(territory)
@@ -185,11 +170,9 @@ internal sealed class GameWeatherManager : IDisposable
     }
 
     /// <summary>mov r9, time: the seconds since midnight the scene is drawn at.</summary>
-    private MemoryReplacement? TimePatch(uint time)
-    {
+    private MemoryReplacement? TimePatch(uint time) {
         if (_timeAddress == null) return null;
-        if (_timePatch == null || _timePatchValue != time)
-        {
+        if (_timePatch == null || _timePatchValue != time) {
             _timePatch?.Disable();
             _timePatch = new MemoryReplacement(_timeAddress.Value, [0x49, 0xC7, 0xC1, .. BitConverter.GetBytes(time)]);
             _timePatchValue = time;
@@ -198,11 +181,9 @@ internal sealed class GameWeatherManager : IDisposable
     }
 
     /// <summary>mov dl, weather; nop; nop: the weather the scene is drawn with.</summary>
-    private MemoryReplacement? WeatherPatch(byte weatherId)
-    {
+    private MemoryReplacement? WeatherPatch(byte weatherId) {
         if (_weatherAddress == null) return null;
-        if (_weatherPatch == null || _weatherPatchValue != weatherId)
-        {
+        if (_weatherPatch == null || _weatherPatchValue != weatherId) {
             _weatherPatch?.Disable();
             _weatherPatch = new MemoryReplacement(_weatherAddress.Value, [0xB2, weatherId, 0x90, 0x90]);
             _weatherPatchValue = weatherId;
@@ -211,33 +192,28 @@ internal sealed class GameWeatherManager : IDisposable
     }
 
     // Enable/Disable keep the original bytes and do nothing when already in that state
-    private static void SetPatch(MemoryReplacement? patch, bool on)
-    {
+    private static void SetPatch(MemoryReplacement? patch, bool on) {
         if (patch == null) return;
         if (on) patch.Enable();
         else patch.Disable();
     }
 
-    private void DisablePatches()
-    {
+    private void DisablePatches() {
         _timePatch?.Disable();
         _dayPatch?.Disable();
         _weatherPatch?.Disable();
     }
 
     /// <summary>Finds the instruction and checks its bytes before patching (null when the game code changed).</summary>
-    private static nint? FindInstruction(string name, string signature, int offset, byte[] expected)
-    {
-        if (!DalamudApi.SigScanner.TryScanText(signature, out var function))
-        {
+    private static nint? FindInstruction(string name, string signature, int offset, byte[] expected) {
+        if (!DalamudApi.SigScanner.TryScanText(signature, out var function)) {
             DalamudApi.PluginLog.Warning($"[FixedWeather] {name}: signature not found");
             return null;
         }
 
         var address = function + offset;
         var current = MemoryHelper.ReadRaw(address, expected.Length);
-        if (!current.AsSpan().SequenceEqual(expected))
-        {
+        if (!current.AsSpan().SequenceEqual(expected)) {
             DalamudApi.PluginLog.Warning($"[FixedWeather] {name}: unexpected bytes at {address:X} ({Convert.ToHexString(current)}, expected {Convert.ToHexString(expected)})");
             return null;
         }
@@ -245,8 +221,7 @@ internal sealed class GameWeatherManager : IDisposable
         return address;
     }
 
-    public void Dispose()
-    {
+    public void Dispose() {
         Unsubscribe();
         DisablePatches();
     }

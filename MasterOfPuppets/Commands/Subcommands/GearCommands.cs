@@ -8,6 +8,7 @@ namespace MasterOfPuppets;
 internal sealed partial class GearCommands : ISubcommandGroup {
     private readonly ItemMover _itemMover;
     private readonly GameRepairManager _repair;
+    private readonly NpcPurchaseMirror _shopMirror;
 
     public void Register(SubcommandRegistry r) {
         r.Add("gs", ctx => {
@@ -185,6 +186,24 @@ internal sealed partial class GearCommands : ISubcommandGroup {
                 otherwise the nearest mender within 10 yalms. Dismounts, targets and walks to the NPC,
                 picks the repair option, clicks Repair All and confirms.
                 Does nothing when no equipped item is damaged.
+                """
+            });
+
+        r.Add("shopmirror", ctx => ctx.Switch(1, () => _shopMirror.SetEnabled(true), () => _shopMirror.SetEnabled(false), _shopMirror.Toggle))
+            .Requires(1)
+            .Doc(new MopAction {
+                Category = MopActionCategory.PluginCommand,
+                SubCategory = MopActionSubCategory.GearAndItems,
+                TextCommand = "/mop shopmirror on|off|toggle",
+                SuggestionCommand = "/mop shopmirror ",
+                Example = """
+                /mop shopmirror on
+                /mop shopmirror off
+                /mop shopmirror toggle
+                """,
+                Notes = """
+                Run it on the client that leads (not broadcast). While on, every item bought at an NPC shop
+                is bought by the other clients too. Closing the shop closes it on the other clients.
                 """
             });
     }
