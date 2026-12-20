@@ -120,7 +120,7 @@ internal class PeerMonitorWidget : Widget {
             peers.Select(p => ImGui.CalcTextSize(text(p)).X).Append(ImGui.CalcTextSize(header).X).Max() + 4 * scale;
 
         using var table = ImRaii.Table(
-            "##peers", 10,
+            "##peers", 11,
             ImGuiTableFlags.Borders | ImGuiTableFlags.RowBg | ImGuiTableFlags.ScrollY | ImGuiTableFlags.SizingFixedFit,
             new Vector2(0, 0));
         if (!table) return;
@@ -134,6 +134,7 @@ internal class PeerMonitorWidget : Widget {
         ImGui.TableSetupColumn("Home world", ImGuiTableColumnFlags.WidthFixed, Widest("Home world", p => WorldName(p.Presence.HomeWorldId)));
         ImGui.TableSetupColumn("Current world", ImGuiTableColumnFlags.WidthFixed, Widest("Current world", p => WorldName(p.Presence.CurrentWorldId)));
         ImGui.TableSetupColumn("Zone", ImGuiTableColumnFlags.WidthStretch, 220 * scale);
+        ImGui.TableSetupColumn("FPS", ImGuiTableColumnFlags.WidthFixed, ImGui.CalcTextSize("000 ").X + iconSize);
         ImGui.TableSetupColumn("Unlocks", ImGuiTableColumnFlags.WidthFixed, ImGui.CalcTextSize("Unlocks").X);
         ImGui.TableSetupColumn("Party", ImGuiTableColumnFlags.WidthFixed, ImGui.CalcTextSize("Party").X);
         ImGui.TableHeadersRow();
@@ -177,6 +178,9 @@ internal class PeerMonitorWidget : Widget {
             if (zone.Length > 0) ImUi.ToolTip(zone);
 
             ImGui.TableNextColumn();
+            DrawFpsCell(peer);
+
+            ImGui.TableNextColumn();
             DrawUnlocksCell(peer);
 
             ImGui.TableNextColumn();
@@ -192,6 +196,32 @@ internal class PeerMonitorWidget : Widget {
         var job = DalamudApi.DataManager.GetExcelSheet<ClassJob>().GetRowOrDefault(classJobId);
         if (job != null)
             ImUi.ToolTip($"{job.Value.Abbreviation} level {level}");
+    }
+
+    /// <summary>
+    /// The local client reads its own frame rate live; the others' is as fresh as their last message
+    /// (a refresh, the heartbeat or a presence change).
+    /// </summary>
+    private static void DrawFpsCell(Peer peer) {
+        var (fps, inactive) = peer.IsLocal
+            ? PeerNetwork.ReadFrameRate()
+            : (peer.Presence.FrameRate, peer.Presence.WindowInactive);
+        if (fps <= 0) {
+            ImGui.TextDisabled("-");
+            ImUi.ToolTip(peer.IsLocal ? "Not measured yet" : "Unknown: the client runs an older version");
+            return;
+        }
+
+        var color = fps < 20 ? Style.Colors.Red : fps < 40 ? Style.Colors.Yellow : Style.Colors.Green;
+        ImGui.TextColored(color, $"{fps:0}");
+        if (inactive) {
+            ImGui.SameLine(0, 2 * ImGuiHelpers.GlobalScale);
+            ImUi.TextIcon(FontAwesomeIcon.Moon, Style.Colors.Gray);
+        }
+
+        var age = peer.IsLocal ? "now" : $"{FormatElapsed(DateTime.UtcNow - peer.LastSeen)} ago";
+        ImUi.ToolTip($"{fps:0.0} fps, measured {age}" +
+                     (inactive ? "\nGame window in the background (the game may limit the frame rate)" : ""));
     }
 
     private void DrawUnlocksCell(Peer peer) {
