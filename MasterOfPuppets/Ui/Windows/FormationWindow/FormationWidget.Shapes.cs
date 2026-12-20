@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 
 using MasterOfPuppets.Formations;
-using MasterOfPuppets.Movement;
 
 namespace MasterOfPuppets;
 

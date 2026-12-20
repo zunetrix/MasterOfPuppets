@@ -1,5 +1,3 @@
-using System;
-
 using MasterOfPuppets.Extensions.Dalamud;
 
 namespace MasterOfPuppets.Ipc;
