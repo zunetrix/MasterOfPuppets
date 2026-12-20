@@ -43,35 +43,38 @@ internal sealed partial class RemoteCommandDispatcher {
             if (parts.Count == 0)
                 return CommandResult.Fail("Could not parse command.");
 
-            var verb = parts[0];
+            // "/mopbr" as typed in game works too
+            var verb = parts[0].TrimStart('/');
+            // the command is taken as written (not rebuilt from tokens): its quotes must survive
+            var (_, rest) = SplitFirst(raw);
 
             if (verb.Equals("mopbr", StringComparison.OrdinalIgnoreCase)) {
-                var args = string.Join(" ", parts.GetRange(1, parts.Count - 1));
-                if (string.IsNullOrWhiteSpace(args))
+                if (string.IsNullOrWhiteSpace(rest))
                     return CommandResult.Fail("mopbr requires at least one argument.");
-                _ipcProvider.EnqueueMacroActions(args, includeSelf: true);
+                _ipcProvider.EnqueueMacroActions(rest, includeSelf: true);
                 return CommandResult.Success();
             }
 
             if (verb.Equals("mopbrn", StringComparison.OrdinalIgnoreCase)) {
-                var args = string.Join(" ", parts.GetRange(1, parts.Count - 1));
-                if (string.IsNullOrWhiteSpace(args))
+                if (string.IsNullOrWhiteSpace(rest))
                     return CommandResult.Fail("mopbrn requires at least one argument.");
-                _ipcProvider.EnqueueMacroActions(args, includeSelf: false);
+                _ipcProvider.EnqueueMacroActions(rest, includeSelf: false);
                 return CommandResult.Success();
             }
 
             if (verb.Equals("mopbrc", StringComparison.OrdinalIgnoreCase)) {
-                if (parts.Count < 3)
+                var (character, command) = SplitFirst(rest);
+                if (string.IsNullOrWhiteSpace(character) || string.IsNullOrWhiteSpace(command))
                     return CommandResult.Fail("mopbrc requires <character> <command>.");
-                _ipcProvider.EnqueueCharacterMacroActions(parts[2], parts[1]);
+                _ipcProvider.EnqueueCharacterMacroActions(command, character);
                 return CommandResult.Success();
             }
 
             if (verb.Equals("mopbrg", StringComparison.OrdinalIgnoreCase)) {
-                if (parts.Count < 3)
+                var (group, command) = SplitFirst(rest);
+                if (string.IsNullOrWhiteSpace(group) || string.IsNullOrWhiteSpace(command))
                     return CommandResult.Fail("mopbrg requires <group> <command>.");
-                _ipcProvider.EnqueueGroupMacroActions(parts[2], parts[1]);
+                _ipcProvider.EnqueueGroupMacroActions(command, group);
                 return CommandResult.Success();
             }
 
@@ -81,4 +84,29 @@ internal sealed partial class RemoteCommandDispatcher {
             return CommandResult.Fail(ex.Message);
         }
     }
+
+    /// <summary>
+    /// First argument and the untouched rest: <c>"Group A" /clap motion</c> → (<c>Group A</c>, <c>/clap motion</c>).
+    /// A quoted first argument loses its quotes; the rest is kept as written.
+    /// </summary>
+    internal static (string First, string Remainder) SplitFirst(string text) {
+        text = text.TrimStart();
+        if (text.Length == 0) return (string.Empty, string.Empty);
+
+        if (text[0] == '"') {
+            var close = text.IndexOf('"', 1);
+            return close < 0
+                ? (text[1..], string.Empty)
+                : (text[1..close], text[(close + 1)..].Trim());
+        }
+
+        var space = text.IndexOfAny([' ', '\t']);
+        return space < 0 ? (text, string.Empty) : (text[..space], text[(space + 1)..].Trim());
+    }
+
+    // Commands as remote clients (client mode) receive them in pluginCommand messages
+    internal static string Quote(string value) => "\"" + value.Replace("\"", string.Empty) + "\"";
+    public static string BroadcastAll(string command) => "mopbr " + command.Trim();
+    public static string BroadcastCharacter(string character, string command) => $"mopbrc {Quote(character)} {command.Trim()}";
+    public static string BroadcastGroup(string group, string command) => $"mopbrg {Quote(group)} {command.Trim()}";
 }

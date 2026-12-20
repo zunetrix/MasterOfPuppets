@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>MoP Board</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/board/board.css">
+</head>
+<body class="density-standard">
+<div class="app-shell">
+
+  <header class="deck-header">
+    <div class="deck-header-top">
+      <div class="brand-section">
+        <div class="deck-badge">
+          <span class="logo-icon">✦</span>
+          <span class="title" id="boardTitle">MoP Board</span>
+          <span class="subtitle">FFXIV Controller</span>
+        </div>
+        <div id="statusPill" class="status-pill offline" title="Board status">
+          <i></i>
+          <span class="status-text">Connecting...</span>
+        </div>
+        <div class="quick-stats">
+          <span id="activeCommandsCount">0</span> Active
+        </div>
+      </div>
+
+      <div class="deck-controls">
+        <div class="control-select-wrap" title="Grid layout columns">
+          <span>Grid:</span>
+          <select id="quickColsSelect">
+            <option value="auto">Auto-fit</option>
+            <option value="4">4 Cols</option>
+            <option value="6">6 Cols</option>
+            <option value="8">8 Cols</option>
+            <option value="10">10 Cols</option>
+            <option value="12">12 Cols</option>
+          </select>
+        </div>
+        <div class="control-select-wrap" title="Button keycap size">
+          <span>Size:</span>
+          <select id="quickDensitySelect">
+            <option value="compact">Compact (Max Keys)</option>
+            <option value="standard">Standard</option>
+            <option value="large">Large Touch</option>
+          </select>
+        </div>
+        <button id="resetViewBtn" class="control-btn" title="Back to the board's default columns, size and favorites" hidden><span>⟲</span></button>
+        <button id="fullscreenBtn" class="control-btn" title="Toggle fullscreen view"><span>⛶</span></button>
+        <button id="refreshBtn" class="control-btn" title="Reload the board"><span>↻</span></button>
+      </div>
+    </div>
+
+    <div class="deck-header-bottom">
+      <div class="search-wrapper">
+        <span class="search-icon">🔍</span>
+        <input id="globalSearch" class="search-input" type="search"
+               placeholder="Search... [/]" autocomplete="off" spellcheck="false">
+        <button id="searchClearBtn" class="search-clear" title="Clear search (Esc)">×</button>
+      </div>
+      <nav id="categoryTabsNav" class="category-tabs" aria-label="Categories"></nav>
+    </div>
+  </header>
+
+  <div id="searchStatusBar" class="search-status-bar">
+    <span id="searchStatusText"></span>
+    <button type="button" id="clearFilterLink">Clear filter (Esc)</button>
+  </div>
+
+  <main id="mainDeck">
+    <div id="layoutContainer" hidden></div>
+    <div id="deckContainer"></div>
+    <div id="emptyState" class="empty-state">
+      <div class="empty-icon">🔍</div>
+      <h3 id="emptyTitle">Nothing here</h3>
+      <p id="emptyText">Try a different search, or reset the filter.</p>
+    </div>
+  </main>
+</div>
+<script src="/board/board.js"></script>
+</body>
+</html>

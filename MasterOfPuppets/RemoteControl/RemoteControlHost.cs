@@ -21,6 +21,7 @@ internal sealed partial class RemoteControlHost : IHostedService, IDisposable {
     private readonly MacroHandler _macroHandler;
     private readonly MacroManager _macroManager;
     private readonly RemoteCommandDispatcher _dispatcher;
+    private readonly PublicBoard _board;
 
     public RemoteControlServer? Server { get; private set; }
     public TunnelService? Tunnel { get; private set; }
@@ -60,7 +61,8 @@ internal sealed partial class RemoteControlHost : IHostedService, IDisposable {
         if (string.IsNullOrWhiteSpace(_config.RemoteControlToken))
             RegenerateToken();
 
-        var server = new RemoteControlServer(_config, _ipcProvider, _macroHandler, _macroManager, _dispatcher);
+        var server = new RemoteControlServer(_config, _ipcProvider, _macroHandler, _macroManager, _dispatcher, _board,
+            () => Tunnel?.PublicUrl);
         server.Start(_config.RemoteControlPort, _config.RemoteControlToken);
         Server = server;
 

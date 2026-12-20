@@ -13,7 +13,7 @@ namespace MasterOfPuppets;
 /// Remote control settings, laid out like MidiBard's: server card (toggles, port, token, one table with every page
 /// and socket the server exposes), tunnel command, client mode and connected clients.
 /// </summary>
-internal class RemoteControlSettingsWidget : Widget {
+internal partial class RemoteControlSettingsWidget : Widget {
     private const string EnableServerFirstHint = "(enable Remote Control first)";
 
     // takes the host (not RemoteControlServer): the server/tunnel/client instances are recreated at runtime
@@ -21,18 +21,22 @@ internal class RemoteControlSettingsWidget : Widget {
     private readonly ConfigSync _configSync;
     private readonly RemoteControlHost _remoteControlHost;
     private readonly FileDialogService _fileDialogs;
+    private readonly PublicBoard _board;
 
-    public RemoteControlSettingsWidget(Configuration config, ConfigSync configSync, RemoteControlHost remoteControlHost, FileDialogService fileDialogs) {
+    public RemoteControlSettingsWidget(Configuration config, ConfigSync configSync, RemoteControlHost remoteControlHost, FileDialogService fileDialogs, PublicBoard board) {
         _config = config;
         _configSync = configSync;
         _remoteControlHost = remoteControlHost;
         _fileDialogs = fileDialogs;
+        _board = board;
     }
 
     public override void Draw() {
         var cfg = _config;
 
         DrawServerSection(cfg);
+        ImGui.Spacing();
+        DrawBoardSection(cfg);
         ImGui.Spacing();
         DrawTunnelSection(cfg);
         ImGui.Spacing();
@@ -77,7 +81,7 @@ internal class RemoteControlSettingsWidget : Widget {
 
         var tokenHelp =
             "Clients must include this token as 'Authorization: Bearer <token>' header\n" +
-            "Leave empty to allow unauthenticated access (localhost only)";
+            "Regenerate it to revoke every link already shared (the public board needs no token)";
         if (RemoteControlUi.TokenField("API Token", cfg.RemoteControlToken, tokenHelp)) {
             _remoteControlHost.RegenerateToken();
             if (cfg.RemoteControlEnabled)
@@ -279,6 +283,14 @@ internal class RemoteControlSettingsWidget : Widget {
                 ? tunnelUrl + "/#server=" + Uri.EscapeDataString(tunnelUrl) + "&token=" + encodedToken
                 : null;
             endpoints.Add(new("Controller", true, tunnelUrl, tunnelAccessUrl, tunnelAccessUrl, tunnelStatus, tunnelState));
+        }
+
+        // public board: no token, so the plain URL is the link to share
+        var boardOff = !cfg.PublicBoard.Enabled;
+        endpoints.Add(new("Board", false, localBase + "/board", localBase + "/board", null, serverStatus, serverState, Dimmed: boardOff));
+        if (cfg.TunnelEnabled) {
+            var tunnelBoardUrl = tunnelUrl == null ? null : tunnelUrl + "/board";
+            endpoints.Add(new("Board", true, tunnelBoardUrl, tunnelBoardUrl, null, tunnelStatus, tunnelState, Dimmed: boardOff));
         }
 
         endpoints.Add(new("API Docs", false, localBase + "/api/docs", null, null, serverStatus, serverState));

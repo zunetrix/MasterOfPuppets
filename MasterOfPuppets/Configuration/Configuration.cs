@@ -236,6 +236,7 @@ internal class Configuration : IPluginConfiguration, IDetachedPageStore, IEditab
     public bool RemoteControlClientEnabled { get; set; } = false;
     public string RemoteControlClientUrl { get; set; } = string.Empty;
     public string RemoteControlClientToken { get; set; } = string.Empty;
+    public RemoteControl.PublicBoardConfig PublicBoard { get; set; } = new();
 
     // General
     public bool MultiboxEnabled { get; set; } = false;
@@ -265,8 +266,6 @@ internal class Configuration : IPluginConfiguration, IDetachedPageStore, IEditab
 
     // What's new window: changelog version the user chose not to see again
     public string LastSeenChangelogVersion { get; set; } = string.Empty;
-    // public bool ApplyGameSettingsProfileOnLogin { get; set; } = false;
-    // public string LoginGameSettingsProfile { get; set; } = string.Empty;
 
     // Interface
     public List<MainMenuItemConfig> MainMenuItems { get; set; } = new();

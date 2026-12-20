@@ -61,7 +61,11 @@ internal sealed class StatusResponse {
     [JsonPropertyName("characterName")] public string? CharacterName { get; init; }
     [JsonPropertyName("isLoggedIn")] public bool IsLoggedIn { get; init; }
     [JsonPropertyName("macroRunning")] public bool MacroRunning { get; init; }
+    [JsonPropertyName("currentMacro")] public string? CurrentMacro { get; init; }
     [JsonPropertyName("connectedClients")] public int ConnectedClients { get; init; }
+    [JsonPropertyName("boardEnabled")] public bool BoardEnabled { get; init; }
+    /// <summary>The tunnel's public address, null when no tunnel is up.</summary>
+    [JsonPropertyName("publicUrl")] public string? PublicUrl { get; init; }
     [JsonPropertyName("serverVersion")] public string ServerVersion { get; init; } = "1.0";
 }
 
@@ -73,6 +77,30 @@ internal sealed class MacroEntry {
 
 internal sealed class MacrosResponse {
     [JsonPropertyName("macros")] public MacroEntry[] Macros { get; init; } = [];
+}
+
+internal sealed class CommandEntry {
+    /// <summary>Syntax, e.g. <c>/mop run &lt;"Macro Name"&gt;</c>.</summary>
+    [JsonPropertyName("command")] public string Command { get; init; } = string.Empty;
+    /// <summary>Text the input gets when the entry is picked, e.g. <c>/mop run </c>.</summary>
+    [JsonPropertyName("insert")] public string Insert { get; init; } = string.Empty;
+    [JsonPropertyName("group")] public string Group { get; init; } = string.Empty;
+    [JsonPropertyName("example")] public string Example { get; init; } = string.Empty;
+    [JsonPropertyName("notes")] public string Notes { get; init; } = string.Empty;
+}
+
+internal sealed class CommandsResponse {
+    [JsonPropertyName("commands")] public CommandEntry[] Commands { get; init; } = [];
+}
+
+internal sealed class TargetsResponse {
+    [JsonPropertyName("characters")] public string[] Characters { get; init; } = [];
+    [JsonPropertyName("groups")] public string[] Groups { get; init; } = [];
+}
+
+internal sealed class BoardImportResponse {
+    [JsonPropertyName("added")] public int Added { get; init; }
+    [JsonPropertyName("board")] public PublicBoardAdminDto Board { get; init; } = new();
 }
 
 // WebSocket - Messages
