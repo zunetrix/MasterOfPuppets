@@ -30,8 +30,9 @@ internal sealed unsafe class DisconnectRecoveryManager : IDisposable {
     // the lobby "Dialogue" error popup shows up ~2-3s after the error, and the lobby needs ~2-3s to reload after OK:
     // the title must stay ready with no dialog open for this long before auto-login is scheduled
     private const int TitleSettleMs = 4_000;
-    // ClientState.Logout(type, code): type 2 opens the lobby "Dialogue" box; code 10000 = normal logout, 90002 = connection lost
-    private const int LogoutTypeErrorDialog = 2;
+    // ClientState.Logout(type, code): type 0 / code 10000 = normal logout. Disconnects come as type 1 or 2
+    // (seen: "Type 2, Code 90001", "Type 1, Code 90006"), both leave the lobby "Dialogue" box open on a black screen
+    private const int LogoutTypeNormal = 0;
     private const int LogoutCodeNormal = 10000;
 
     private delegate byte LobbyErrorHandlerDelegate(nint a1, nint a2, nint a3);
@@ -88,8 +89,10 @@ internal sealed unsafe class DisconnectRecoveryManager : IDisposable {
     /// the client goes back to title and shows the "Dialogue" error box, so relogin is armed from here.
     /// </summary>
     private void OnLogout(int type, int code) {
-        if (type != LogoutTypeErrorDialog || code == LogoutCodeNormal)
+        if (type == LogoutTypeNormal || code == LogoutCodeNormal) {
+            DalamudApi.PluginLog.Debug($"[DisconnectRecovery] Normal logout ignored (type {type}, code {code}).");
             return;
+        }
 
         DalamudApi.PluginLog.Information($"[DisconnectRecovery] Disconnect logout detected (type {type}, code {code}).");
         if (!_config.AutoReloginOnGameDisconnect)
