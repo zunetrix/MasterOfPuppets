@@ -147,6 +147,23 @@ internal class InterfaceSettingsWidget : Widget {
         }
 
         ImGui.Spacing();
+        ImGui.Spacing();
+
+        using (ImUi.Card("Server Info Bar", FontAwesomeIcon.Bars)) {
+            // the entry follows the config through Configuration.OnConfigurationChanged
+            var showServerBarEntry = _config.ShowServerBarEntry;
+            if (ImGui.Checkbox("Show MoP in the server info bar", ref showServerBarEntry)) {
+                _config.ShowServerBarEntry = showServerBarEntry;
+                _configSync.Save();
+            }
+            ImUi.HelpMarker("""
+                Click: quick toggles
+                Right click: main window
+                The letters turn green while key broadcast or shop mirror is on.
+                """);
+        }
+
+        ImGui.Spacing();
 
         // Synced: Save sends the change to the other clients.
         SeasonalAnimationSettingsUi.Draw(_config.SeasonalAnimations, _configSync.Save, _seasonal);

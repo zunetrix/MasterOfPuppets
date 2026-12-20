@@ -244,7 +244,7 @@ internal class Configuration : IPluginConfiguration, IDetachedPageStore, IEditab
     public bool AutoAcceptPartyInviteOnlyFromCharacters { get; set; } = false;
     public bool AutoAcceptTeleport { get; set; } = false;
     public HashSet<int> KeyboardBroadcastIgnoredKeys { get; set; } = new();
-    public bool ShowKeyBroadcastBarInfo = false;
+    public bool ShowServerBarEntry { get; set; } = false;
     public bool ShowCharacterNameInWindowTitle { get; set; } = true;
     public bool AllowFreeGameWindowResize { get; set; } = true;
     // Login / logout macros: own definitions, not entries of Macros

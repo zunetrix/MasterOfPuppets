@@ -76,6 +76,9 @@ internal sealed unsafe class NpcPurchaseMirror : IFrameworkTickable, IDisposable
 
     public bool Enabled => _enabled;
 
+    /// <summary>Raised after <see cref="Enabled"/> changes through <see cref="SetEnabled"/>.</summary>
+    public event Action? EnabledChanged;
+
     public NpcPurchaseMirror(IpcProvider ipc, MovementManager movement) {
         _ipc = ipc;
         _movement = movement;
@@ -101,6 +104,7 @@ internal sealed unsafe class NpcPurchaseMirror : IFrameworkTickable, IDisposable
         DalamudApi.PluginLog.Info($"{Tag} {(enabled ? "on" : "off")}");
         if (enabled) DalamudApi.ChatGui.Print("", "MOP: Shop Mirror ON", Style.Colors.SeGreen);
         else DalamudApi.ChatGui.Print("", "MOP: Shop Mirror OFF", Style.Colors.SeRed);
+        EnabledChanged?.Invoke();
     }
 
     public void Toggle() => SetEnabled(!_enabled);

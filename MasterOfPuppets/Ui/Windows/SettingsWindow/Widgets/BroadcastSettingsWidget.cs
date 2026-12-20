@@ -46,15 +46,13 @@ internal class BroadcastSettingsWidget : Widget {
     private readonly Configuration _config;
     private readonly ConfigSync _configSync;
     private readonly KeyboardBroadcastManager _keyboardBroadcastManager;
-    private readonly ServerBarProvider _serverBarProvider;
     private readonly WindowManager _windows;
 
-    public BroadcastSettingsWidget(ChatWatcher chatWatcher, Configuration config, ConfigSync configSync, KeyboardBroadcastManager keyboardBroadcastManager, ServerBarProvider serverBarProvider, WindowManager windows) {
+    public BroadcastSettingsWidget(ChatWatcher chatWatcher, Configuration config, ConfigSync configSync, KeyboardBroadcastManager keyboardBroadcastManager, WindowManager windows) {
         _chatWatcher = chatWatcher;
         _config = config;
         _configSync = configSync;
         _keyboardBroadcastManager = keyboardBroadcastManager;
-        _serverBarProvider = serverBarProvider;
         _windows = windows;
     }
 
@@ -81,13 +79,6 @@ internal class BroadcastSettingsWidget : Widget {
             ImGui.SameLine();
             if (ImGui.Button("Key Filter##KbFilterBtn"))
                 ImGui.OpenPopup(KbFilterPopupId);
-
-            var showKeyBroadcastBarInfo = _config.ShowKeyBroadcastBarInfo;
-            if (ImGui.Checkbox("Show key broadcast icon in server bar", ref showKeyBroadcastBarInfo)) {
-                _config.ShowKeyBroadcastBarInfo = showKeyBroadcastBarInfo;
-                _configSync.Save();
-                _serverBarProvider.Update();
-            }
 
             DrawKeyboardFilterPopup();
         }
