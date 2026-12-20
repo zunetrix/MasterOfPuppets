@@ -18,7 +18,8 @@ namespace MasterOfPuppets;
 /// One MoP entry in the server info bar: the boxed letters M O P, drawn green while key broadcast or shop mirror is
 /// on (the modes where this client leads the others). Left click opens a popup with the on/off buttons of the main
 /// window's Commands page, which do the same thing: key broadcast and shop mirror on this client, render and VFX
-/// hack on the other clients, fixed weather on every client. Right click opens the main window.
+/// hack on the other clients, fixed weather on every client. Ctrl + left click toggles key broadcast directly.
+/// Right click opens the main window.
 /// </summary>
 [AutoConstruct]
 internal sealed partial class ServerBarProvider : IDisposable {
@@ -94,12 +95,14 @@ internal sealed partial class ServerBarProvider : IDisposable {
         if (state.Broadcast) active.Add("Key Broadcast");
         if (state.Mirror) active.Add("Shop Mirror");
         _entry.Tooltip = (active.Count > 0 ? $"On: {string.Join(", ", active)}\n" : "") +
-                         "Click: toggles\nRight click: main window";
+                         "Click: toggles\nCtrl + click: key broadcast on/off\nRight click: main window";
     }
 
     private void OnClick(DtrInteractionEvent ev) {
         if (ev.ClickType == MouseClickType.Right) {
             _ui.ToggleMainWindow();
+        } else if (ev.ClickType == MouseClickType.Left && ev.ModifierKeys.HasFlag(ClickModifierKeys.Ctrl)) {
+            _keyboardBroadcast.ToggleBroadcast();
         } else if (ev.ClickType == MouseClickType.Left) {
             _openPopupAt = ev.Position;
         }

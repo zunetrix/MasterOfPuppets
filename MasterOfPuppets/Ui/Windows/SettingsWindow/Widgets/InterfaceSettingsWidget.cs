@@ -26,98 +26,106 @@ internal class InterfaceSettingsWidget : Widget {
     }
 
     public override void Draw() {
-        if (ImUi.Section("Main Window Menu Options##MainWindowMenuOptions", defaultOpen: false)) {
-            ImGui.TextDisabled("Drag items to reorder the sidebar menu. Check or uncheck to display or hide options.");
-            ImGui.Spacing();
-
-            if (ImUi.ButtonStyled("Reset to Default Order##ResetMainMenu", ImUiTone.Default)) {
-                _config.ResetMainMenuItems();
-                _configSync.Save();
-            }
-
-            ImGui.Spacing();
-
-            var items = _config.MainMenuItems;
-            var tableFlags = ImGuiTableFlags.RowBg | ImGuiTableFlags.BordersInnerV | ImGuiTableFlags.BordersOuterH | ImGuiTableFlags.PadOuterX;
-
-            using var table = ImRaii.Table("##MainMenuCustomizationTable", 4, tableFlags);
-            if (table) {
-                ImGui.TableSetupColumn("#", ImGuiTableColumnFlags.WidthFixed, 30f * ImGuiHelpers.GlobalScale);
-                ImGui.TableSetupColumn("Opens in", ImGuiTableColumnFlags.WidthFixed, 65f * ImGuiHelpers.GlobalScale);
-                ImGui.TableSetupColumn("Category", ImGuiTableColumnFlags.WidthStretch);
-                ImGui.TableSetupColumn("Show", ImGuiTableColumnFlags.WidthFixed, 45f * ImGuiHelpers.GlobalScale);
-                ImGui.TableHeadersRow();
-
-                for (int i = 0; i < items.Count; i++) {
-                    var item = items[i];
-                    if (!MainMenuRegistry.TryGetDef(item.Id, out var def)) continue;
-
-                    ImGui.TableNextRow();
-
-                    // Col 0: Order index (#)
-                    ImGui.TableNextColumn();
-                    ImGui.AlignTextToFramePadding();
-                    ImGui.TextDisabled($"{i + 1}");
-
-                    // Col 1: where the page opens (detached = its own window)
-                    ImGui.TableNextColumn();
-                    ImGui.AlignTextToFramePadding();
-                    if (_config.DetachedPages.Contains($"{nameof(MainWindow)}/{def.Id}")) {
-                        ImGui.TextColored(new Vector4(1f, 0.75f, 0.3f, 1f), "Window");
-                        ImUi.ToolTip("Opens in its own window (use the dock button to bring it back)");
-                    } else {
-                        ImGui.TextColored(new Vector4(0.4f, 0.8f, 1f, 1f), "Panel");
-                        ImUi.ToolTip("Opens in the main window panel");
-                    }
-
-                    // Col 2: Category (Icon + Label) with Selectable & DND
-                    ImGui.TableNextColumn();
-                    ImGui.AlignTextToFramePadding();
-
-                    ImGui.Selectable($"{def.Label}##MenuSelectable_{item.Id}", false, ImGuiSelectableFlags.None);
-                    ImUi.ToolTip("Drag to reorder");
-
-                    if (ImGui.BeginDragDropSource()) {
-                        unsafe {
-                            int draggedIdx = i;
-                            ImGui.SetDragDropPayload("DND_MAIN_MENU_ITEM", new ReadOnlySpan<byte>(&draggedIdx, sizeof(int)), ImGuiCond.None);
-                            ImGui.Button($"({i + 1}) {def.Label}");
-                        }
-                        ImGui.EndDragDropSource();
-                    }
-
-                    using (ImRaii.PushColor(ImGuiCol.DragDropTarget, Style.Components.DragDropTarget)) {
-                        if (ImGui.BeginDragDropTarget()) {
-                            var dragDropPayload = ImGui.AcceptDragDropPayload("DND_MAIN_MENU_ITEM");
-                            bool isDropping = false;
-                            unsafe { isDropping = !dragDropPayload.IsNull; }
-                            if (isDropping && dragDropPayload.IsDelivery()) {
-                                unsafe {
-                                    int originalIndex = *(int*)dragDropPayload.Data;
-                                    if (originalIndex != i && originalIndex >= 0 && originalIndex < items.Count) {
-                                        _config.MoveMainMenuItemToIndex(originalIndex, i);
-                                        _configSync.Save();
-                                    }
-                                }
-                            }
-                            ImGui.EndDragDropTarget();
-                        }
-                    }
-
-                    // Col 3: Show checkbox
-                    ImGui.TableNextColumn();
-                    bool enabled = item.Enabled;
-                    if (ImGui.Checkbox($"##Show_{item.Id}", ref enabled)) {
-                        item.Enabled = enabled;
-                        _configSync.Save();
-                    }
-                }
-            }
+        using (var menuCard = ImUi.CollapsibleCard("Main Window Menu Options##MainWindowMenuOptions", FontAwesomeIcon.ListOl, defaultOpen: false)) {
+            if (menuCard.Open) DrawMainMenuOptions();
         }
 
         ImGui.Spacing();
         ImGui.Spacing();
 
+        DrawWindowBehavior();
+    }
+
+    private void DrawMainMenuOptions() {
+        ImGui.TextDisabled("Drag items to reorder the sidebar menu. Check or uncheck to display or hide options.");
+        ImGui.Spacing();
+
+        if (ImUi.ButtonStyled("Reset to Default Order##ResetMainMenu", ImUiTone.Default)) {
+            _config.ResetMainMenuItems();
+            _configSync.Save();
+        }
+
+        ImGui.Spacing();
+
+        var items = _config.MainMenuItems;
+        var tableFlags = ImGuiTableFlags.RowBg | ImGuiTableFlags.BordersInnerV | ImGuiTableFlags.BordersOuterH | ImGuiTableFlags.PadOuterX;
+
+        using var table = ImRaii.Table("##MainMenuCustomizationTable", 4, tableFlags);
+        if (table) {
+            ImGui.TableSetupColumn("#", ImGuiTableColumnFlags.WidthFixed, 30f * ImGuiHelpers.GlobalScale);
+            ImGui.TableSetupColumn("Opens in", ImGuiTableColumnFlags.WidthFixed, 65f * ImGuiHelpers.GlobalScale);
+            ImGui.TableSetupColumn("Category", ImGuiTableColumnFlags.WidthStretch);
+            ImGui.TableSetupColumn("Show", ImGuiTableColumnFlags.WidthFixed, 45f * ImGuiHelpers.GlobalScale);
+            ImGui.TableHeadersRow();
+
+            for (int i = 0; i < items.Count; i++) {
+                var item = items[i];
+                if (!MainMenuRegistry.TryGetDef(item.Id, out var def)) continue;
+
+                ImGui.TableNextRow();
+
+                // Col 0: Order index (#)
+                ImGui.TableNextColumn();
+                ImGui.AlignTextToFramePadding();
+                ImGui.TextDisabled($"{i + 1}");
+
+                // Col 1: where the page opens (detached = its own window)
+                ImGui.TableNextColumn();
+                ImGui.AlignTextToFramePadding();
+                if (_config.DetachedPages.Contains($"{nameof(MainWindow)}/{def.Id}")) {
+                    ImGui.TextColored(new Vector4(1f, 0.75f, 0.3f, 1f), "Window");
+                    ImUi.ToolTip("Opens in its own window (use the dock button to bring it back)");
+                } else {
+                    ImGui.TextColored(new Vector4(0.4f, 0.8f, 1f, 1f), "Panel");
+                    ImUi.ToolTip("Opens in the main window panel");
+                }
+
+                // Col 2: Category (Icon + Label) with Selectable & DND
+                ImGui.TableNextColumn();
+                ImGui.AlignTextToFramePadding();
+
+                ImGui.Selectable($"{def.Label}##MenuSelectable_{item.Id}", false, ImGuiSelectableFlags.None);
+                ImUi.ToolTip("Drag to reorder");
+
+                if (ImGui.BeginDragDropSource()) {
+                    unsafe {
+                        int draggedIdx = i;
+                        ImGui.SetDragDropPayload("DND_MAIN_MENU_ITEM", new ReadOnlySpan<byte>(&draggedIdx, sizeof(int)), ImGuiCond.None);
+                        ImGui.Button($"({i + 1}) {def.Label}");
+                    }
+                    ImGui.EndDragDropSource();
+                }
+
+                using (ImRaii.PushColor(ImGuiCol.DragDropTarget, Style.Components.DragDropTarget)) {
+                    if (ImGui.BeginDragDropTarget()) {
+                        var dragDropPayload = ImGui.AcceptDragDropPayload("DND_MAIN_MENU_ITEM");
+                        bool isDropping = false;
+                        unsafe { isDropping = !dragDropPayload.IsNull; }
+                        if (isDropping && dragDropPayload.IsDelivery()) {
+                            unsafe {
+                                int originalIndex = *(int*)dragDropPayload.Data;
+                                if (originalIndex != i && originalIndex >= 0 && originalIndex < items.Count) {
+                                    _config.MoveMainMenuItemToIndex(originalIndex, i);
+                                    _configSync.Save();
+                                }
+                            }
+                        }
+                        ImGui.EndDragDropTarget();
+                    }
+                }
+
+                // Col 3: Show checkbox
+                ImGui.TableNextColumn();
+                bool enabled = item.Enabled;
+                if (ImGui.Checkbox($"##Show_{item.Id}", ref enabled)) {
+                    item.Enabled = enabled;
+                    _configSync.Save();
+                }
+            }
+        }
+    }
+
+    private void DrawWindowBehavior() {
         using (ImUi.Card("Window Behavior", FontAwesomeIcon.WindowRestore)) {
             var allowCloseWithEscape = _config.AllowCloseWithEscape;
             if (ImGui.Checkbox(Language.SettingsWindowAllowCloseWithEscape, ref allowCloseWithEscape)) {
@@ -158,6 +166,7 @@ internal class InterfaceSettingsWidget : Widget {
             }
             ImUi.HelpMarker("""
                 Click: quick toggles
+                Ctrl + click: key broadcast on/off
                 Right click: main window
                 The letters turn green while key broadcast or shop mirror is on.
                 """);
