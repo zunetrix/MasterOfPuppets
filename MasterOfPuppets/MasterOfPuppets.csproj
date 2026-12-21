@@ -26,7 +26,6 @@ Use it to trigger custom actions like emotes, minions, mounts, glamour changes, 
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <ProduceReferenceAssembly>false</ProduceReferenceAssembly>
-    <!-- <UseWpf>true</UseWpf> -->
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Any CPU'">
     <Version>1.15.0.267</Version>
