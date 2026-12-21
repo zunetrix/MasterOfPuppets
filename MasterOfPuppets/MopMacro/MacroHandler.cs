@@ -460,7 +460,17 @@ internal partial class MacroHandler : IDisposable {
         } else {
             // No regex match OR unrecognised command - forward raw to chat
             DalamudApi.PluginLog.Debug($"[Execute Action] {action}");
-            _ = DalamudApi.Framework.RunOnFrameworkThread(() => { Chat.SendMessage(action); });
+            // One game command per frame, like QoLBar and the game's own macros: two commands sent in the
+            // same frame (e.g. "/gs change 35" then "/wringhands") can make the game drop the first one.
+            // Awaited, so the next line never shares a frame with this one.
+            await DalamudApi.Framework.RunOnTick(() => {
+                try {
+                    Chat.SendMessageNow(action);
+                } catch (Exception ex) {
+                    DalamudApi.PluginLog.Error(ex, $"[Execute Action] could not send \"{action}\"");
+                }
+            }, cancellationToken: token);
+            await DalamudApi.Framework.DelayTicks(1, token);
             if (!CommandSkipsGlobalDelay(command ?? string.Empty, _config.GlobalDelayExcludedCommands) && delayBetweenActions > 0.0) {
                 var delayMs = TimeSpan.FromSeconds(Math.Round(delayBetweenActions, 2, MidpointRounding.AwayFromZero));
                 await Task.Delay(delayMs, token);
