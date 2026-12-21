@@ -30,6 +30,10 @@ internal class GeneralSettingsWidget : Widget {
                 _configSync.Save();
             }
             ImUi.HelpMarker("Enable for accounts with individual config file");
+
+            ImGui.SameLine(ImUi.GetWindowContentRegionWidth() - ImGui.GetFrameHeightWithSpacing() - ImUi.CalcIconSize(FontAwesomeIcon.ExchangeAlt).X);
+            if (ImUi.IconButtonStyled(FontAwesomeIcon.ExchangeAlt, ImUiTone.Success, "##BtnSyncConfigNow", Language.SettingsWindowSyncConfigNow))
+                _configSync.SyncNow();
         }
 
         ImGui.Spacing();

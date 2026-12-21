@@ -25,6 +25,13 @@ internal sealed partial class ConfigSync {
         _ipcProvider.BroadcastConfiguration();
     }
 
+    /// <summary>Saves and sends the configuration to the other clients right away, even with Sync Clients off.</summary>
+    public void SyncNow() {
+        _config.Save();
+        _ipcProvider.SyncConfigurationNow();
+        DalamudApi.ShowNotification("Configuration synced to the other clients", NotificationType.Info, 5000);
+    }
+
     /// <summary>Replaces the configuration with the file on disk and sends it to the other clients.</summary>
     public void ReloadFromDisk() {
         try {

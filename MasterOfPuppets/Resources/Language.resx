@@ -138,6 +138,9 @@ Right-click to copy formation command</value>
     <data name="SettingsWindowSaveConfigAfterSync" xml:space="preserve">
         <value>Save config after sync</value>
     </data>
+    <data name="SettingsWindowSyncConfigNow" xml:space="preserve">
+        <value>Sync all Master Of Puppets settings on this pc</value>
+    </data>
     <data name="SettingsWindowSyncClients" xml:space="preserve">
         <value>Sync clients</value>
     </data>

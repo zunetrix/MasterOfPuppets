@@ -28,6 +28,19 @@ internal partial class IpcProvider {
     }
 
     /// <summary>
+    /// Sends the whole configuration to the other clients now, with or without Sync Clients: the sync button of
+    /// Settings > General is an explicit request. A pending debounced broadcast is replaced by this one.
+    /// </summary>
+    public void SyncConfigurationNow() {
+        lock (_configBroadcastLock) {
+            _configPendingSince = 0;
+        }
+
+        var message = IpcMessage.Create(IpcMessageType.SyncConfiguration, _config.JsonSerialize(), _config.SaveConfigAfterSync.ToString()).Serialize();
+        _bus.Broadcast(message, includeSelf: false);
+    }
+
+    /// <summary>
     /// The "don't show the changelog again" choice. Every client on this PC shares the config file, so all of them take it,
     /// with or without Sync Clients: a client that kept the old value would write it back on its next save.
     /// </summary>

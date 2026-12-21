@@ -254,6 +254,11 @@ internal class Language {
             return ResourceManager.GetString("SettingsWindowSaveConfigAfterSync", resourceCulture);
         }
     }
+    internal static string SettingsWindowSyncConfigNow {
+        get {
+            return ResourceManager.GetString("SettingsWindowSyncConfigNow", resourceCulture);
+        }
+    }
     internal static string SettingsWindowSyncClients {
         get {
             return ResourceManager.GetString("SettingsWindowSyncClients", resourceCulture);
