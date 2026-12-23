@@ -143,6 +143,8 @@ internal static class MopServiceCollectionExtensions {
         services.AddSingleton<DisconnectRecoveryManager>();
         services.AddSingleton<ServerBarProvider>();
         services.AddSingleton<GameDialogAutoAcceptTicker>();
+        services.AddSingleton<PerformanceUiManager>();
+        services.AddSingleton<PerformanceUiMonitor>();
         services.AddSingleton<Bars.MopBars>();
 
         // Framework tick, in the order the old Plugin.OnFrameworkUpdate ran them (each skips while logged out)
@@ -152,6 +154,9 @@ internal static class MopServiceCollectionExtensions {
         services.AddSingleton<IFrameworkTickable>(sp => sp.GetRequiredService<KeyboardBroadcastManager>());
         services.AddSingleton<IFrameworkTickable>(sp => sp.GetRequiredService<IpcProvider>());
         services.AddSingleton<IFrameworkTickable>(sp => sp.GetRequiredService<GameDialogAutoAcceptTicker>());
+        // before the manager, so its log shows what the game wrote
+        services.AddSingleton<IFrameworkTickable>(sp => sp.GetRequiredService<PerformanceUiMonitor>());
+        services.AddSingleton<IFrameworkTickable>(sp => sp.GetRequiredService<PerformanceUiManager>());
         services.AddSingleton<IFrameworkTickable>(sp => sp.GetRequiredService<NpcPurchaseMirror>());
 
         return services;

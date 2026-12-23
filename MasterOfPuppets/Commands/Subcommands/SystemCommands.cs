@@ -20,6 +20,7 @@ internal sealed partial class SystemCommands : ISubcommandGroup {
     private readonly GameRenderManager _render;
     private readonly GameVfxManager _vfx;
     private readonly GameWeatherManager _weather;
+    private readonly PerformanceUiManager _performanceUi;
     private readonly Lazy<RemoteControlHost> _remoteControl;
 
     public void Register(SubcommandRegistry r) {
@@ -263,6 +264,45 @@ internal sealed partial class SystemCommands : ISubcommandGroup {
                 Applies in open world, cities, housing and quest areas, not in duties, PvP or cutscenes.
                 Weather is only changed in zones where the chosen weather can occur.
                 Do not use together with the Weatherman plugin: both change the same game code.
+                """
+            });
+
+        r.Add("performance", ctx => {
+            var options = PerformanceOptions.All;
+            if (ctx.Has(2)) {
+                switch (ctx[2].ToLowerInvariant()) {
+                    case "chat": options = PerformanceOptions.Chat; break;
+                    case "target": options = PerformanceOptions.Target; break;
+                    case "nameplates": options = PerformanceOptions.Nameplates; break;
+                    default: ctx.Fail(ctx[2]); return;
+                }
+            }
+            ctx.Switch(1,
+                () => _performanceUi.SetEnabled(options, true),
+                () => _performanceUi.SetEnabled(options, false),
+                () => _performanceUi.Toggle(options));
+        })
+            .Requires(1)
+            .Doc(new MopAction {
+                Category = MopActionCategory.PluginCommand,
+                SubCategory = MopActionSubCategory.Settings,
+                TextCommand = "/mop performance on|off|toggle [chat|target|nameplates]",
+                SuggestionCommand = "/mop performance ",
+                Example = """
+                /mop performance on
+                /mop performance off
+                /mop performance toggle
+                /mop performance on nameplates
+
+                Single character:
+                /mopbrc "Character Name" /mop performance on
+                """,
+                Notes = """
+                Gives back what the game blocks while playing an instrument, on this client only:
+                    chat - context menus of the chat
+                    target - changing target
+                    nameplates - nameplates stay visible
+                Without a part, changes the three. Not saved: use it in the login macro to turn it on at every login.
                 """
             });
 

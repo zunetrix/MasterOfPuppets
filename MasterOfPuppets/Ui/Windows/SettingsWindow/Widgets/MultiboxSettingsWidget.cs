@@ -17,13 +17,15 @@ internal class MultiboxSettingsWidget : Widget {
     private readonly DisconnectRecoveryManager _disconnectRecoveryManager;
     private readonly IpcProvider _ipcProvider;
     private readonly WindowManager _windows;
+    private readonly PerformanceUiManager _performanceUi;
 
-    public MultiboxSettingsWidget(Configuration config, ConfigSync configSync, DisconnectRecoveryManager disconnectRecoveryManager, IpcProvider ipcProvider, WindowManager windows) {
+    public MultiboxSettingsWidget(Configuration config, ConfigSync configSync, DisconnectRecoveryManager disconnectRecoveryManager, IpcProvider ipcProvider, WindowManager windows, PerformanceUiManager performanceUi) {
         _config = config;
         _configSync = configSync;
         _disconnectRecoveryManager = disconnectRecoveryManager;
         _ipcProvider = ipcProvider;
         _windows = windows;
+        _performanceUi = performanceUi;
     }
 
     public override void Draw() {
@@ -97,6 +99,11 @@ internal class MultiboxSettingsWidget : Widget {
         }
 
         DrawPreferredMountGroup();
+
+        ImGui.Spacing();
+        ImGui.Spacing();
+
+        DrawInstrumentPerformance();
     }
 
     private void DrawDisconnectRecovery() {
@@ -191,5 +198,31 @@ internal class MultiboxSettingsWidget : Widget {
                 _configSync.Save();
             }
         }
+    }
+
+    private void DrawInstrumentPerformance() {
+        using var card = ImUi.Card("Performance", FontAwesomeIcon.Music);
+
+        // not saved: the config file is shared by every client
+        ImUi.TextMuted("This client only, not saved");
+
+        using (ImRaii.Disabled(!_performanceUi.ChatMenuAvailable)) {
+            var chatMenu = _config.PerformanceChatMenu;
+            if (ImGui.Checkbox("Allow chat context menus", ref chatMenu))
+                _config.PerformanceChatMenu = chatMenu;
+        }
+        ImUi.HelpMarker("Right-click a name in the chat while performing, for example to send a tell.");
+
+        using (ImRaii.Disabled(!_performanceUi.TargetAvailable)) {
+            var target = _config.PerformanceTarget;
+            if (ImGui.Checkbox("Allow changing target", ref target))
+                _config.PerformanceTarget = target;
+        }
+        ImUi.HelpMarker("Select characters while performing.");
+
+        var nameplates = _config.PerformanceNameplates;
+        if (ImGui.Checkbox("Show nameplates", ref nameplates))
+            _config.PerformanceNameplates = nameplates;
+        ImUi.HelpMarker("Keeps the nameplates visible while performing.");
     }
 }

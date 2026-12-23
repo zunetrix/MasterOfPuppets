@@ -127,6 +127,7 @@ public sealed class Plugin : IAsyncDalamudPlugin {
         Resolve<ServerBarProvider>();
         Resolve<RemoteControlHost>();
         Resolve<GameDialogAutoAcceptTicker>();
+        Resolve<PerformanceUiManager>();
         // hooks FireCallback (enabled only while the shop mirror is on) and watches the inventory
         Resolve<NpcPurchaseMirror>();
         // After every service: the handlers apply messages to them

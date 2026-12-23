@@ -6,7 +6,7 @@ namespace MasterOfPuppets;
 /// <summary>
 /// Starting point for the login macro: the main client keeps its normal settings, the other clients switch to
 /// the lowest settings to save resources. Lines that need something the user creates first (settings profiles,
-/// window layout) are commented out with what to do.
+/// window layout) and optional ones are commented out with what to do.
 /// </summary>
 internal static class LoginMacroTemplate {
     public const string OtherClientsGroupName = "Alts";
@@ -17,6 +17,8 @@ internal static class LoginMacroTemplate {
         # /mop settingsprofile "normal-graphics"
         /mop sound on
         /mop vfxlist on
+        # Chat menus, target and nameplates while playing an instrument: remove the # below to turn them on
+        # /mop performance on
         # 2. Create a window layout (Windows Layout page), put its name below and remove the #
         # /mop layout "bard-window-layout"
         /mop getleader

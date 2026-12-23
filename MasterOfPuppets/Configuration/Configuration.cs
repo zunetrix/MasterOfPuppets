@@ -244,6 +244,18 @@ internal class Configuration : IPluginConfiguration, IDetachedPageStore, IEditab
     public bool AutoAcceptPartyInvite { get; set; } = false;
     public bool AutoAcceptPartyInviteOnlyFromCharacters { get; set; } = false;
     public bool AutoAcceptTeleport { get; set; } = false;
+    // Performance mode: give back what the game disables while playing an instrument. Only for the client being played:
+    // not saved, because every
+    // client loads the same config file (NoSync alone would turn it on for all of them)
+    [NoSync]
+    [Newtonsoft.Json.JsonIgnore]
+    public bool PerformanceChatMenu { get; set; } = false;
+    [NoSync]
+    [Newtonsoft.Json.JsonIgnore]
+    public bool PerformanceTarget { get; set; } = false;
+    [NoSync]
+    [Newtonsoft.Json.JsonIgnore]
+    public bool PerformanceNameplates { get; set; } = false;
     public HashSet<int> KeyboardBroadcastIgnoredKeys { get; set; } = new();
     public bool ShowServerBarEntry { get; set; } = false;
     public bool ShowCharacterNameInWindowTitle { get; set; } = true;
