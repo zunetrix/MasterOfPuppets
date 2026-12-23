@@ -8,6 +8,27 @@ internal static class Changelog {
     internal sealed record Entry(string Version, string Date, string[] Added, string[] Changed, string[] Removed);
 
     public static readonly Entry[] Entries = [
+        new("1.15.0.292", "2026-12-23",
+            Added: [
+                "Performance: while playing an instrument, use the chat's right-click menus, change target and see nameplates. Choose them in Settings > Multibox or with /mop performance on; they apply to this client only and are not saved, so add the command to your login macro to always have them.",
+                "Shop Mirror: what you buy at an NPC shop is bought by the other clients too (/mop shopmirror on, on the client that leads).",
+                "Fixed Weather: keeps the time and weather you choose on screen (Settings > Optimizations or /mop weather on).",
+                "Target overlay: when you target an NPC, buttons to make every client interact with it or move to it (Settings > Overlays).",
+                "Server info bar: click the MoP entry for quick on / off buttons (turn it on in Settings > Interface).",
+                "Remote Control: public board, a page with the buttons you choose that anyone with the link can press, without the token.",
+                "Teleport page: data center travel through Lifestream.",
+                "Seasonal animations behind the plugin windows (Settings > Interface).",
+                "Peer Monitor: FPS of each client.",
+                "Settings > General: button to send your settings to the other local clients right away, even with client sync off.",
+            ],
+            Changed: [
+                "VFX block list: Blocked and Recorder tabs with search. The recorder also shows the effects already in the list, marked as Blocked, and one button adds or removes the performance music notes.",
+                "Keyboard broadcast: pick the ignored keys on an on-screen keyboard.",
+                "Macros: chat commands are sent one per frame, so the game no longer drops one of two commands in a row.",
+                "Auto login: also recovers from more types of disconnect.",
+                "Bars: position kept relative to the game window, background and button colors and opacity.",
+            ],
+            Removed: []),
         new("1.15.0.279", "2026-12-13",
             Added: [
                 "Bars: bars of buttons on screen, the same on every client. Each bar has a condition that picks the clients where it shows; buttons can have icons, run commands in cycle, open submenus or be spacers. Open the Bars page with /mop bars; right-click a button on a bar to edit it.",
