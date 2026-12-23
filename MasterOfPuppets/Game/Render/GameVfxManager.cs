@@ -91,8 +91,8 @@ internal sealed unsafe class GameVfxManager : IDisposable {
         }
     }
 
-    /// <summary>Recorded paths, most recent first, without the ones already covered by the list.</summary>
-    public IEnumerable<string> RecentPaths => _recentPaths.Reverse().Select(e => e.Path).Where(p => !IsListed(p));
+    /// <summary>Recorded paths, most recent first, including the ones already covered by the list (<see cref="IsListed"/>).</summary>
+    public IEnumerable<string> RecentPaths => _recentPaths.Reverse().Select(e => e.Path);
 
     public GameVfxManager(Configuration config) {
         _config = config;
@@ -159,7 +159,7 @@ internal sealed unsafe class GameVfxManager : IDisposable {
         foreach (var path in _config.BlockedVfxPaths) {
             var normalized = NormalizePath(path);
             if (normalized.Length == 0) continue;
-            if (normalized.EndsWith(".avfx")) exact.Add(Crc32(Encoding.ASCII.GetBytes(normalized)));
+            if (IsFullPath(normalized)) exact.Add(Crc32(Encoding.ASCII.GetBytes(normalized)));
             else prefixes.Add(normalized);
         }
         _list = new BlockList(exact, prefixes.Select(Encoding.ASCII.GetBytes).ToArray(), prefixes.ToArray());
@@ -181,6 +181,9 @@ internal sealed unsafe class GameVfxManager : IDisposable {
     }
 
     public static string NormalizePath(string path) => path.Trim().Replace('\\', '/').ToLowerInvariant();
+
+    /// <summary>True when a normalized entry names one file; false when it is a prefix.</summary>
+    public static bool IsFullPath(string normalized) => normalized.EndsWith(".avfx", StringComparison.Ordinal);
 
     private bool CheckAvailable() {
         if (Available) return true;
@@ -216,9 +219,8 @@ internal sealed unsafe class GameVfxManager : IDisposable {
         // the list is only checked when it is used (list blocking or recording); the two block modes never overlap
         if (_blockList || _recording) {
             var pathHash = Crc32LowerCase(path);
-            var listed = MatchesList(_list, path, pathHash);
-            if (_recording && !listed) Record(path, pathHash);
-            if (!_blockAll && !(_blockList && listed)) return;
+            if (_recording) Record(path, pathHash);
+            if (!_blockAll && !(_blockList && MatchesList(_list, path, pathHash))) return;
         } else if (!_blockAll) return;
 
         path = _nothingPath;

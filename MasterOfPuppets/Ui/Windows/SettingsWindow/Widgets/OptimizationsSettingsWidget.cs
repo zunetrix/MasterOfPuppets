@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
 
 using Dalamud.Bindings.ImGui;
@@ -13,11 +12,10 @@ using MasterOfPuppets.Camera;
 namespace MasterOfPuppets;
 
 /// <summary>Per-client switches that save CPU/GPU or keep the scene steady: render, VFX, camera, fixed weather.</summary>
-internal class OptimizationsSettingsWidget : Widget {
+internal partial class OptimizationsSettingsWidget : Widget {
     public const string TabId = "Optimizations";
 
     private float _cameraYOffset = GameCameraManager.MaxYOffset;
-    private string _vfxPathInput = string.Empty;
 
     private readonly Configuration _config;
     private readonly ConfigSync _configSync;
@@ -51,32 +49,6 @@ internal class OptimizationsSettingsWidget : Widget {
         ImGui.Spacing();
         ImGui.Spacing();
 
-        using (ImUi.Card("VFX", FontAwesomeIcon.Magic)) {
-            bool vfxBlocked = _gameVfxManager.Enabled;
-            using (ImRaii.Disabled(!_gameVfxManager.Available)) {
-                if (ImGui.Checkbox("Block All VFX", ref vfxBlocked))
-                    _gameVfxManager.SetBlocking(vfxBlocked);
-            }
-            ImUi.HelpMarker("Blocks every VFX (spells, abilities, environment effects) to save GPU resources (turns Block VFX List off)");
-
-            bool listBlocked = _gameVfxManager.ListEnabled;
-            using (ImRaii.Disabled(!_gameVfxManager.Available)) {
-                if (ImGui.Checkbox("Block VFX List", ref listBlocked))
-                    _gameVfxManager.SetListBlocking(listBlocked);
-            }
-            ImUi.HelpMarker("""
-            Blocks only the VFX paths in the list below (turns Block All VFX off).
-            Entries ending in .avfx must match the full path, anything else blocks every path starting with it (e.g. vfx/common/eff/emt_played).
-            """);
-
-            if (ImUi.Section("VFX Block List##VfxBlockList")) {
-                DrawVfxBlockList();
-            }
-        }
-
-        ImGui.Spacing();
-        ImGui.Spacing();
-
         using (ImUi.Card("Cam Hack", FontAwesomeIcon.Video)) {
             bool enabled = _gameCameraManager.Enabled;
             if (ImGui.Checkbox("Cam Hack", ref enabled)) {
@@ -104,6 +76,12 @@ internal class OptimizationsSettingsWidget : Widget {
                 _gameCameraManager.SetHeight(GameCameraManager.MaxYOffset, true);
             }
         }
+
+        ImGui.Spacing();
+        ImGui.Spacing();
+
+        // last: its list takes the height left in the page
+        DrawVfx();
     }
 
     private void DrawFixedWeather() {
@@ -209,80 +187,6 @@ internal class OptimizationsSettingsWidget : Widget {
 
     private void SaveFixedWeather() {
         _gameWeatherManager.RefreshSettings();
-        _configSync.Save();
-    }
-
-    private void DrawVfxBlockList() {
-        var vfx = _gameVfxManager;
-        var paths = _config.BlockedVfxPaths;
-
-        ImGui.SetNextItemWidth(300 * ImGuiHelpers.GlobalScale);
-        var submit = ImGui.InputTextWithHint("##VfxPathInput", "full path (.avfx) or partial: vfx/common/eff/emt_", ref _vfxPathInput, 256, ImGuiInputTextFlags.EnterReturnsTrue);
-        ImGui.SameLine();
-        if ((ImUi.IconButton(FontAwesomeIcon.Plus, "##AddVfxPath", "Add") || submit) && AddVfxPath(_vfxPathInput))
-            _vfxPathInput = string.Empty;
-        ImGui.SameLine();
-        if (ImUi.IconButton(FontAwesomeIcon.Music, "##AddPerformancePreset", "Add preset: Performance music notes"))
-            AddVfxPaths(GameVfxManager.PerformanceNotesPreset);
-
-        string? remove = null;
-        using (var child = ImRaii.Child("##VfxBlockList", new(0, 120 * ImGuiHelpers.GlobalScale), true)) {
-            if (child) {
-                foreach (var path in paths) {
-                    if (ImUi.IconButton(FontAwesomeIcon.Trash, $"##RemoveVfx{path}", "Remove"))
-                        remove = path;
-                    ImGui.SameLine();
-                    ImGui.TextUnformatted(path);
-                }
-            }
-        }
-        if (remove != null) {
-            paths.Remove(remove);
-            SaveVfxList();
-        }
-
-        // recorder: lists the .avfx paths requested by the game so they can be added
-        var recording = vfx.Recording;
-        using (ImRaii.Disabled(!vfx.Available)) {
-            if (ImGui.Checkbox("Record requested VFX##VfxRecord", ref recording))
-                vfx.Recording = recording;
-        }
-        ImUi.HelpMarker("Logs the VFX paths loaded by the game (most recent first, each path once). Paths already covered by the list are hidden. Use the + button to add one to the list");
-        ImGui.SameLine();
-        if (ImUi.IconButton(FontAwesomeIcon.Eraser, "##ClearRecentVfx", "Clear"))
-            vfx.ClearRecentPaths();
-
-        using (var child = ImRaii.Child("##VfxRecentList", new(0, 150 * ImGuiHelpers.GlobalScale), true)) {
-            if (child) {
-                string? add = null;
-                foreach (var path in vfx.RecentPaths) {
-                    if (ImUi.IconButton(FontAwesomeIcon.Plus, $"##AddRecentVfx{path}", "Add to list"))
-                        add = path;
-                    ImGui.SameLine();
-                    ImGui.TextUnformatted(path);
-                }
-                if (add != null) AddVfxPath(add);
-            }
-        }
-    }
-
-    private bool AddVfxPath(string path) => AddVfxPaths([path]);
-
-    /// <summary>Adds the paths missing from the list (existing entries are kept), saves and syncs once.</summary>
-    private bool AddVfxPaths(IEnumerable<string> paths) {
-        var added = false;
-        foreach (var path in paths) {
-            var normalized = GameVfxManager.NormalizePath(path);
-            if (normalized.Length == 0 || _config.BlockedVfxPaths.Contains(normalized)) continue;
-            _config.BlockedVfxPaths.Add(normalized);
-            added = true;
-        }
-        if (added) SaveVfxList();
-        return added;
-    }
-
-    private void SaveVfxList() {
-        _gameVfxManager.RefreshBlockList();
         _configSync.Save();
     }
 }
