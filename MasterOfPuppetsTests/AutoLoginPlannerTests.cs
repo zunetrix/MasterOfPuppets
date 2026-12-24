@@ -474,6 +474,54 @@ public class AutoLoginPlannerTests {
         Assert.Contains("configured home world is unknown", reason);
     }
 
+    [Theory]
+    [InlineData(1_000)]
+    [InlineData(AutoLoginPlanner.WorldResendMs)]
+    [InlineData(AutoLoginPlanner.WorldLoadTimeoutMs - 1)]
+    public void GetWorldScanStep_WaitsWhileNamesAreVisibleButLobbyIsEmpty(long elapsedMs) {
+        Assert.Equal(AutoLoginWorldScanStep.Wait, AutoLoginPlanner.GetWorldScanStep(
+            "Coeurl", ["Test Character"], [], worldConfirmed: false, selectionResent: false, elapsedMs));
+    }
+
+    [Fact]
+    public void GetWorldScanStep_IsInconclusiveWhenLobbyNeverLoads() {
+        Assert.Equal(AutoLoginWorldScanStep.AdvanceInconclusive, AutoLoginPlanner.GetWorldScanStep(
+            "Coeurl", ["Test Character"], [], worldConfirmed: true, selectionResent: false, AutoLoginPlanner.WorldLoadTimeoutMs));
+    }
+
+    [Theory]
+    [InlineData("Coeurl", "Goblin")]
+    [InlineData("Seraph", "Coeurl")]
+    public void GetWorldScanStep_AdvancesWhenListIsLoadedForWorld(string currentWorld, string homeWorld) {
+        Assert.Equal(AutoLoginWorldScanStep.AdvanceNotHere, AutoLoginPlanner.GetWorldScanStep(
+            "Coeurl", ["Other Character"], [LobbyEntry(7, "Other Character", currentWorld, homeWorld)],
+            worldConfirmed: true, selectionResent: false, 1_000));
+    }
+
+    [Fact]
+    public void GetWorldScanStep_DoesNotTrustListFromPreviousWorld() {
+        AutoLoginLobbyEntry[] lobby = [LobbyEntry(7, "Other Character", "Coeurl", "Goblin")];
+
+        Assert.Equal(AutoLoginWorldScanStep.Wait, AutoLoginPlanner.GetWorldScanStep(
+            "Zalera", ["Other Character"], lobby, worldConfirmed: false, selectionResent: false, 1_000));
+        Assert.Equal(AutoLoginWorldScanStep.ResendSelection, AutoLoginPlanner.GetWorldScanStep(
+            "Zalera", ["Other Character"], lobby, worldConfirmed: false, selectionResent: false, AutoLoginPlanner.WorldResendMs));
+        Assert.Equal(AutoLoginWorldScanStep.Wait, AutoLoginPlanner.GetWorldScanStep(
+            "Zalera", ["Other Character"], lobby, worldConfirmed: false, selectionResent: true, AutoLoginPlanner.WorldResendMs));
+    }
+
+    [Fact]
+    public void GetWorldScanStep_AdvancesFromEmptyWorld() {
+        AutoLoginLobbyEntry[] lobby = [LobbyEntry(7, "Other Character", "Coeurl", "Goblin")];
+
+        Assert.Equal(AutoLoginWorldScanStep.Wait, AutoLoginPlanner.GetWorldScanStep(
+            "Zalera", [], lobby, worldConfirmed: true, selectionResent: false, AutoLoginPlanner.WorldEmptyMs - 1));
+        Assert.Equal(AutoLoginWorldScanStep.AdvanceNotHere, AutoLoginPlanner.GetWorldScanStep(
+            "Zalera", [], lobby, worldConfirmed: true, selectionResent: false, AutoLoginPlanner.WorldEmptyMs));
+        Assert.Equal(AutoLoginWorldScanStep.AdvanceInconclusive, AutoLoginPlanner.GetWorldScanStep(
+            "Zalera", [], [], worldConfirmed: true, selectionResent: false, AutoLoginPlanner.WorldLoadTimeoutMs));
+    }
+
     private static AutoLoginLobbyEntry LobbyEntry(
         ulong cid,
         string name,

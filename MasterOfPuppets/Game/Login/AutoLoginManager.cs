@@ -19,7 +19,7 @@ namespace MasterOfPuppets;
 
 [AutoConstruct]
 internal sealed unsafe partial class AutoLoginManager : IDisposable {
-    private readonly record struct WorldSelectorSnapshot(List<AutoLoginWorldEntry> Worlds, bool UsedAddonWorldEntries, int SelectedWorldIndex);
+    private readonly record struct WorldSelectorSnapshot(List<AutoLoginWorldEntry> Worlds, int SelectedWorldIndex);
 
     private enum LoginState {
         Idle,
@@ -50,6 +50,11 @@ internal sealed unsafe partial class AutoLoginManager : IDisposable {
     private bool _loggedWaitingWorldListAfterTitleAction;
     private bool _waitingForWorldSelectionSettle;
     private bool _loggedWaitingForWorldSelectionSettle;
+    private readonly Stopwatch _lobbyWaitTimer = new();
+    private bool _loggedWaitingForLobby;
+    private bool _worldSelectionResent;
+    private bool _scanInconclusive;
+    private int _scanPass;
     private int _titleStartAttempts;
     private IActiveNotification? _cancelNotification;
 
@@ -64,6 +69,9 @@ internal sealed unsafe partial class AutoLoginManager : IDisposable {
     private const int CharacterSelectDelayMinMs = 2_000;
     private const int CharacterSelectDelayMaxMs = 4_000;
     private const int WorldSelectSettleMs = 1_000;
+    // no world is selected before the lobby data arrives, unless it takes longer than this
+    private const int LobbyDataTimeoutMs = 15_000;
+    private const int MaxScanPasses = 2;
 
     private static AtkArrayDataHolder* AtkArrayDataHolder =>
         &Framework.Instance()->GetUIModule()->GetRaptureAtkModule()->AtkModule.AtkArrayDataHolder;
@@ -100,6 +108,7 @@ internal sealed unsafe partial class AutoLoginManager : IDisposable {
         _waitingForWorldSelectionSettle = false;
         _loggedWaitingForWorldSelectionSettle = false;
         _titleStartAttempts = 0;
+        ResetScanProgress();
         EzThrottler.Reset(TitleStartThrottleKey);
         ClearPendingCharacterSelection();
         DalamudApi.PluginLog.Information(
@@ -133,6 +142,7 @@ internal sealed unsafe partial class AutoLoginManager : IDisposable {
         _waitingForWorldSelectionSettle = false;
         _loggedWaitingForWorldSelectionSettle = false;
         _titleStartAttempts = 0;
+        ResetScanProgress();
         EzThrottler.Reset(TitleStartThrottleKey);
         ClearPendingCharacterSelection();
         if (dismissNotification)
@@ -270,6 +280,9 @@ internal sealed unsafe partial class AutoLoginManager : IDisposable {
             return;
 
         var lobbyEntries = ReadLobbyEntries();
+        if (!IsLobbyDataReady(lobbyEntries))
+            return;
+
         LogWorldSelectorSnapshot(worldSelectorSnapshot, lobbyEntries);
         if (_worldQueue.Count == 0) {
             var currentLobbyWorlds = GetCurrentLobbyWorlds(lobbyEntries);
@@ -277,7 +290,7 @@ internal sealed unsafe partial class AutoLoginManager : IDisposable {
             _worldQueue = queueResult.Worlds;
             _worldIndex = 0;
             DalamudApi.PluginLog.Debug(
-                $"[AutoLogin] World selector source: {(worldSelectorSnapshot.UsedAddonWorldEntries ? "AddonCharaSelectWorldServer.WorldEntries" : "StringArrays[1] fallback")}; selectedWorldIndex={worldSelectorSnapshot.SelectedWorldIndex}; currentLobbyWorlds=[{(currentLobbyWorlds.Count == 0 ? "<empty>" : string.Join(", ", currentLobbyWorlds))}].");
+                $"[AutoLogin] World selector: selectedWorldIndex={worldSelectorSnapshot.SelectedWorldIndex}; currentLobbyWorlds=[{(currentLobbyWorlds.Count == 0 ? "<empty>" : string.Join(", ", currentLobbyWorlds))}].");
             foreach (var diagnostic in queueResult.Diagnostics)
                 DalamudApi.PluginLog.Debug($"[AutoLogin] World scan diagnostic: {diagnostic}");
             DalamudApi.PluginLog.Information(
@@ -292,6 +305,33 @@ internal sealed unsafe partial class AutoLoginManager : IDisposable {
         }
 
         SelectNextWorldCandidate();
+    }
+
+    /// <summary>
+    /// The world list opens before the lobby sends the character data. Selecting worlds meanwhile finds nothing
+    /// (characters cannot be identified) and may disturb the loading, so wait for it first.
+    /// </summary>
+    private bool IsLobbyDataReady(IReadOnlyList<AutoLoginLobbyEntry> lobbyEntries) {
+        if (!_lobbyWaitTimer.IsRunning) {
+            _lobbyWaitTimer.Restart();
+            _stateTimer.Restart(); // the state timeout must not cut this wait short
+        }
+
+        if (lobbyEntries.Count == 0 && _lobbyWaitTimer.ElapsedMilliseconds < LobbyDataTimeoutMs) {
+            if (!_loggedWaitingForLobby) {
+                _loggedWaitingForLobby = true;
+                DalamudApi.PluginLog.Information("[AutoLogin] World list is open but the lobby character data is empty; waiting for it before selecting a world.");
+            }
+
+            return false;
+        }
+
+        if (lobbyEntries.Count == 0)
+            DalamudApi.PluginLog.Warning($"[AutoLogin] Lobby character data still empty after {_lobbyWaitTimer.ElapsedMilliseconds}ms; scanning worlds anyway.");
+        else
+            DalamudApi.PluginLog.Information($"[AutoLogin] Lobby character data ready {_lobbyWaitTimer.ElapsedMilliseconds}ms after the world list opened ({lobbyEntries.Count} entries).");
+
+        return true;
     }
 
     private bool TryResumeFromOpenCharacterList() {
@@ -328,9 +368,6 @@ internal sealed unsafe partial class AutoLoginManager : IDisposable {
     }
 
     private void HandleWaitingCharacterList() {
-        if (!GameDialogManager.IsAddonVisible("_CharaSelectListMenu"))
-            return;
-
         if (_waitingForWorldSelectionSettle && _stateTimer.ElapsedMilliseconds < WorldSelectSettleMs) {
             if (!_loggedWaitingForWorldSelectionSettle) {
                 _loggedWaitingForWorldSelectionSettle = true;
@@ -343,17 +380,22 @@ internal sealed unsafe partial class AutoLoginManager : IDisposable {
 
         _waitingForWorldSelectionSettle = false;
 
-        var visibleCharacters = CharacterNames;
-        if (visibleCharacters.Count == 0)
-            return;
-
+        // hidden list: same as no characters yet, GetWorldScanStep decides how long to wait
+        List<string> visibleCharacters = GameDialogManager.IsAddonVisible("_CharaSelectListMenu") ? CharacterNames : [];
         var lobbyEntries = ReadLobbyEntries();
-        LogCharacterListSnapshot(CurrentWorldLabel, visibleCharacters, lobbyEntries);
+        if (visibleCharacters.Count > 0)
+            LogCharacterListSnapshot(CurrentWorldLabel, visibleCharacters, lobbyEntries);
 
         if (!_hasPendingCharacterSelection ||
             _pendingCharacterIndex < 0 ||
             _pendingCharacterIndex >= visibleCharacters.Count ||
             !visibleCharacters[_pendingCharacterIndex].Equals(_pendingCharacterName, StringComparison.InvariantCultureIgnoreCase)) {
+            if (_hasPendingCharacterSelection) {
+                // the list changed during the selection delay: evaluate it as a freshly selected world
+                ClearPendingCharacterSelection();
+                _stateTimer.Restart();
+            }
+
             if (!AutoLoginPlanner.TryFindVisibleCandidateMatch(
                     _candidates,
                     lobbyEntries,
@@ -361,9 +403,7 @@ internal sealed unsafe partial class AutoLoginManager : IDisposable {
                     CurrentWorldLabel,
                     out var match,
                     out var reason)) {
-                DalamudApi.PluginLog.Information(
-                    $"[AutoLogin] No whitelisted character visible on {CurrentWorldLabel}. Reason: {reason}. Checked: {string.Join(", ", _candidates.Select(FormatCandidate))}. Visible: {string.Join(", ", visibleCharacters)}. Lobby: {FormatLobbySnapshot(lobbyEntries)}.");
-                SelectNextWorldCandidate();
+                HandleNoMatchOnWorld(visibleCharacters, lobbyEntries, reason);
                 return;
             }
 
@@ -397,6 +437,35 @@ internal sealed unsafe partial class AutoLoginManager : IDisposable {
                 $"[AutoLogin] No checked character was visible. Checked: {string.Join(", ", _candidates.Select(FormatCandidate))}. Visible: {string.Join(", ", visibleCharacters)}. Match: {FormatPendingCharacterMatch()}.");
             Stop();
         }
+    }
+
+    private void HandleNoMatchOnWorld(IReadOnlyList<string> visibleCharacters, IReadOnlyList<AutoLoginLobbyEntry> lobbyEntries, string reason) {
+        var elapsedMs = _stateTimer.ElapsedMilliseconds;
+        var step = AutoLoginPlanner.GetWorldScanStep(
+            CurrentWorldLabel,
+            visibleCharacters,
+            lobbyEntries,
+            CurrentLobbyWorldName.Equals(CurrentWorldLabel, StringComparison.InvariantCultureIgnoreCase),
+            _worldSelectionResent,
+            elapsedMs);
+
+        switch (step) {
+            case AutoLoginWorldScanStep.Wait:
+                return;
+            case AutoLoginWorldScanStep.ResendSelection:
+                _worldSelectionResent = true;
+                var resent = SelectWorld(CurrentWorldLabel, out var worldIndex);
+                DalamudApi.PluginLog.Information(
+                    $"[AutoLogin] Game still on world '{LogValue(CurrentLobbyWorldName)}' {elapsedMs}ms after selecting {CurrentWorldLabel}; selection sent again at world index {worldIndex} (success={resent}).");
+                return;
+        }
+
+        if (step == AutoLoginWorldScanStep.AdvanceInconclusive)
+            _scanInconclusive = true;
+
+        DalamudApi.PluginLog.Information(
+            $"[AutoLogin] No whitelisted character found on {CurrentWorldLabel} after {elapsedMs}ms ({step}; lobby world: {LogValue(CurrentLobbyWorldName)}). Reason: {reason}. Checked: {string.Join(", ", _candidates.Select(FormatCandidate))}. Visible: {string.Join(", ", visibleCharacters)}. Lobby: {FormatLobbySnapshot(lobbyEntries)}.");
+        SelectNextWorldCandidate();
     }
 
     private void HandleConfirmingLogin() {
@@ -436,7 +505,21 @@ internal sealed unsafe partial class AutoLoginManager : IDisposable {
                 $"[AutoLogin] Checking whitelisted characters on {world} at world index {selectedWorldIndex} ({_worldIndex}/{_worldQueue.Count}).");
             _waitingForWorldSelectionSettle = true;
             _loggedWaitingForWorldSelectionSettle = false;
+            _worldSelectionResent = false;
             SetState(LoginState.WaitingCharacterList);
+            return;
+        }
+
+        if (_scanInconclusive && _scanPass < MaxScanPasses) {
+            DalamudApi.PluginLog.Information("[AutoLogin] Some worlds did not finish loading; scanning the worlds again.");
+            _scanPass++;
+            _scanInconclusive = false;
+            _worldQueue = [];
+            _worldIndex = 0;
+            _loggedWorldSelectorSnapshot = false;
+            _loggedWaitingForLobby = false;
+            _lobbyWaitTimer.Reset();
+            SetState(LoginState.WaitingWorldList);
             return;
         }
 
@@ -475,7 +558,7 @@ internal sealed unsafe partial class AutoLoginManager : IDisposable {
             $"{FormatAddonState("_CharaSelectListMenu")}; " +
             $"{FormatAddonState(GameDialogManager.AddonName.SelectYesno)}; " +
             $"{FormatAddonState(GameDialogManager.AddonName.SelectOk)}; " +
-            $"worldSelectorSource={(worldSelectorSnapshot.UsedAddonWorldEntries ? "WorldEntries" : "StringArrayFallback")}; " +
+            $"lobbyWorld={LogValue(TryReadLobbyWorldName())}; " +
             $"selectedWorldIndex={worldSelectorSnapshot.SelectedWorldIndex}; " +
             $"worlds={worldSelectorWorlds.Count} [{FormatWorldSelectorSnapshot(worldSelectorWorlds)}]; " +
             $"characters={characterNames.Count} [{Preview(characterNames)}]; " +
@@ -491,8 +574,8 @@ internal sealed unsafe partial class AutoLoginManager : IDisposable {
             return;
 
         _loggedWorldSelectorSnapshot = true;
-        DalamudApi.PluginLog.Debug(
-            $"[AutoLogin] World selector snapshot: source={(snapshot.UsedAddonWorldEntries ? "WorldEntries" : "StringArrayFallback")}; selectedWorldIndex={snapshot.SelectedWorldIndex}; worlds={snapshot.Worlds.Count} [{FormatWorldSelectorSnapshot(snapshot.Worlds)}]; lobbyEntries={lobbyEntries.Count} [{FormatLobbySnapshot(lobbyEntries)}].");
+        DalamudApi.PluginLog.Information(
+            $"[AutoLogin] World selector snapshot: lobbyWorld={LogValue(CurrentLobbyWorldName)}; addonOrder=[{Preview(ReadAddonWorldNames())}]; selectedWorldIndex={snapshot.SelectedWorldIndex}; worlds={snapshot.Worlds.Count} [{FormatWorldSelectorSnapshot(snapshot.Worlds)}]; lobbyEntries={lobbyEntries.Count} [{FormatLobbySnapshot(lobbyEntries)}].");
     }
 
     private void LogCharacterListSnapshot(string selectedWorldName, IReadOnlyList<string> characterNames, IReadOnlyList<AutoLoginLobbyEntry> lobbyEntries) {
@@ -615,6 +698,33 @@ internal sealed unsafe partial class AutoLoginManager : IDisposable {
         ? "the selected world"
         : _target.Value.WorldName;
 
+    /// <summary>World the lobby agent has selected, empty when unknown.</summary>
+    private static string CurrentLobbyWorldName {
+        get {
+            var lobby = AgentLobby.Instance();
+            if (lobby == null || lobby->WorldId == 0)
+                return string.Empty;
+
+            return WorldHelper.GetWorld(lobby->WorldId)?.Name.ToString() ?? string.Empty;
+        }
+    }
+
+    private static string TryReadLobbyWorldName() {
+        try {
+            return CurrentLobbyWorldName;
+        } catch {
+            return string.Empty;
+        }
+    }
+
+    private void ResetScanProgress() {
+        _lobbyWaitTimer.Reset();
+        _loggedWaitingForLobby = false;
+        _worldSelectionResent = false;
+        _scanInconclusive = false;
+        _scanPass = 1;
+    }
+
     private void ClearPendingCharacterSelection() {
         _pendingCharacterName = string.Empty;
         _pendingCharacterIndex = -1;
@@ -674,15 +784,15 @@ internal sealed unsafe partial class AutoLoginManager : IDisposable {
         return true;
     }
 
+    /// <summary>
+    /// Always read from the string array, whose order is the index the select callback is given (same as Lifestream and
+    /// SimpleTweaks). The addon's own WorldEntries can fill in later and in another order, so it is only logged.
+    /// </summary>
     private static WorldSelectorSnapshot ReadWorldSelectorSnapshot() {
-        var addonWorldEntries = ReadWorldSelectorEntries();
-        if (addonWorldEntries.Count > 0)
-            return new WorldSelectorSnapshot(addonWorldEntries, true, SelectedWorldIndex);
-
-        var fallbackEntries = WorldNames
+        var worlds = WorldNames
             .Select((world, index) => new AutoLoginWorldEntry(world, 0, index, null))
             .ToList();
-        return new WorldSelectorSnapshot(fallbackEntries, false, SelectedWorldIndex);
+        return new WorldSelectorSnapshot(worlds, SelectedWorldIndex);
     }
 
     private static List<string> WorldNames {
@@ -698,7 +808,7 @@ internal sealed unsafe partial class AutoLoginManager : IDisposable {
         }
     }
 
-    private static List<AutoLoginWorldEntry> ReadWorldSelectorEntries() {
+    private static List<string> ReadAddonWorldNames() {
         if (!GameDialogManager.IsAddonOpen("_CharaSelectWorldServer"))
             return [];
 
@@ -708,14 +818,14 @@ internal sealed unsafe partial class AutoLoginManager : IDisposable {
 
         var addon = (AddonCharaSelectWorldServer*)addonAddress;
         var entries = addon->WorldEntries;
-        var result = new List<AutoLoginWorldEntry>((int)entries.Count);
+        var result = new List<string>((int)entries.Count);
         for (var i = 0; i < entries.Count; i++) {
             var entry = entries[i];
             var name = entry.DisplayName.ToString();
             if (string.IsNullOrWhiteSpace(name))
                 continue;
 
-            result.Add(new AutoLoginWorldEntry(name, entry.WorldId, i, checked((int)entry.CharacterCount)));
+            result.Add($"{name}({entry.CharacterCount})");
         }
 
         return result;

@@ -53,6 +53,18 @@ public enum AutoLoginMatchConfidence {
     NameAndHomeWorld,
 }
 
+/// <summary>What to do with the selected world while no configured character could be matched on it.</summary>
+public enum AutoLoginWorldScanStep {
+    /// <summary>The list or the lobby data is still loading.</summary>
+    Wait,
+    /// <summary>The lobby is loaded but the game did not switch world: send the selection again.</summary>
+    ResendSelection,
+    /// <summary>The world is loaded and no configured character is on it.</summary>
+    AdvanceNotHere,
+    /// <summary>The world never finished loading: go on, but it is worth scanning again.</summary>
+    AdvanceInconclusive,
+}
+
 public readonly record struct AutoLoginCharacterMatch(
     AutoLoginCandidate Candidate,
     AutoLoginTarget Target,
@@ -61,6 +73,54 @@ public readonly record struct AutoLoginCharacterMatch(
     string Reason);
 
 public static class AutoLoginPlanner {
+    /// <summary>The selection is sent again once when the game still reports another world after this time.</summary>
+    public const int WorldResendMs = 4_000;
+    /// <summary>A world without visible characters is considered empty after this time.</summary>
+    public const int WorldEmptyMs = 5_000;
+    /// <summary>Longest wait for one world to load.</summary>
+    public const int WorldLoadTimeoutMs = 10_000;
+
+    /// <summary>
+    /// Decides the next step on a world where no configured character was matched. The character names (UI) can show up
+    /// before the lobby data that identifies them, so missing lobby data means "still loading", never "not here".
+    /// </summary>
+    public static AutoLoginWorldScanStep GetWorldScanStep(
+        string worldName,
+        IReadOnlyList<string> visibleCharacters,
+        IReadOnlyList<AutoLoginLobbyEntry> lobbyEntries,
+        bool worldConfirmed,
+        bool selectionResent,
+        long elapsedMs) {
+        if (IsCharacterListLoadedForWorld(worldName, visibleCharacters, lobbyEntries))
+            return AutoLoginWorldScanStep.AdvanceNotHere;
+
+        if (visibleCharacters.Count == 0 && lobbyEntries.Count > 0 && worldConfirmed && elapsedMs >= WorldEmptyMs)
+            return AutoLoginWorldScanStep.AdvanceNotHere;
+
+        if (elapsedMs >= WorldLoadTimeoutMs)
+            return AutoLoginWorldScanStep.AdvanceInconclusive;
+
+        // never resend while the lobby is empty: it is loading, and another click could restart the request
+        if (!worldConfirmed && !selectionResent && lobbyEntries.Count > 0 && elapsedMs >= WorldResendMs)
+            return AutoLoginWorldScanStep.ResendSelection;
+
+        return AutoLoginWorldScanStep.Wait;
+    }
+
+    /// <summary>
+    /// True when every visible character has a lobby entry tied to the world (current or home world: characters visiting
+    /// another data center stay listed on their home world). False for a list left over from the previous world.
+    /// </summary>
+    public static bool IsCharacterListLoadedForWorld(
+        string worldName,
+        IReadOnlyList<string> visibleCharacters,
+        IReadOnlyList<AutoLoginLobbyEntry> lobbyEntries) =>
+        visibleCharacters.Count > 0 &&
+        visibleCharacters.All(name => lobbyEntries.Any(entry =>
+            entry.Name.Equals(name, StringComparison.InvariantCultureIgnoreCase) &&
+            (entry.CurrentWorldName.Equals(worldName, StringComparison.InvariantCultureIgnoreCase) ||
+             entry.HomeWorldName.Equals(worldName, StringComparison.InvariantCultureIgnoreCase))));
+
     public static List<AutoLoginCandidate> BuildCandidates(IEnumerable<Character> characters) {
         return characters
             .Where(character => character.AutoLoginEnabled)
