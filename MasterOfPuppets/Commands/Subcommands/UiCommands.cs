@@ -8,21 +8,46 @@ namespace MasterOfPuppets;
 [AutoConstruct]
 internal sealed partial class UiCommands : ISubcommandGroup {
     private readonly WindowManager _windows;
+    private readonly Lazy<Bars.MopBars> _bars;
+
+    private void SetBars(CommandContext ctx, bool? visible) {
+        if (ctx.Count > 3) ctx.Fail("a name with spaces needs double quotes");
+        else if (ctx.Has(2)) _bars.Value.SetVisible(ctx[2], visible);
+        else _bars.Value.SetAllVisible(visible);
+    }
 
     public void Register(SubcommandRegistry r) {
         r.Add("macro", _ => _windows.TogglePage(Pages.Macros))
             .Doc(MopActionSubCategory.None, "Toggle the macros page", category: MopActionCategory.Interface);
 
-        r.Add("bars", _ => _windows.TogglePage(Pages.Bars))
+        r.Add("bars", ctx => {
+            if (!ctx.Has(1)) {
+                _windows.TogglePage(Pages.Bars);
+                return;
+            }
+            ctx.Switch(1, () => SetBars(ctx, true), () => SetBars(ctx, false), () => SetBars(ctx, null));
+        })
             .Doc(new MopAction {
                 Category = MopActionCategory.Interface,
-                TextCommand = "/mop bars",
+                TextCommand = "/mop bars [on|off|toggle] [\"name\"]",
                 SuggestionCommand = "/mop bars",
                 Example = """
                 /mop bars
+                /mop bars off
+                /mop bars toggle "My Bar"
+
+                Broadcast:
+                /mopbr /mop bars off
+
+                Single character:
+                /mopbrc "Character Name" /mop bars off "My Bar"
                 """,
                 Notes = """
-                Toggle the bars page (list of bars and their editor)
+                Without arguments, toggles the bars page (list of bars and their editor).
+                on, off and toggle show or hide the bars on this client only: every bar, or the ones with exactly the given name (case included).
+                A name with spaces needs double quotes.
+                Not saved: use it in the login macro to hide a bar at every login.
+                on does not show a bar that is turned off in the bars page or whose condition is false.
                 """
             });
 
