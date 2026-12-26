@@ -8,6 +8,14 @@ internal static class Changelog {
     internal sealed record Entry(string Version, string Date, string[] Added, string[] Changed, string[] Removed);
 
     public static readonly Entry[] Entries = [
+        new("1.15.0.294", "2026-12-26",
+            Added: [
+                "Bars: show or hide the bars with /mop bars on|off|toggle, or a single one with /mop bars off \"My Bar\" (the exact name). It applies to this client only and is not saved: use /mopbr for every client, or add it to your login macro. The Bars page tells you when bars are hidden this way, with a Show all button.",
+            ],
+            Changed: [
+                "Commands: quotes are needed only for a value with spaces, so /mop performance on nameplates works without them.",
+            ],
+            Removed: []),
         new("1.15.0.292", "2026-12-23",
             Added: [
                 "Performance: while playing an instrument, use the chat's right-click menus, change target and see nameplates. Choose them in Settings > Multibox or with /mop performance on; they apply to this client only and are not saved, so add the command to your login macro to always have them.",
