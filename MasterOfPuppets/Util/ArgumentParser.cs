@@ -82,13 +82,10 @@ public static partial class ArgumentParser {
     /// (outside quotes) and everything after it is extracted as one raw trailing token.
     /// Escaped quotes (\") inside a quoted group are unescaped in the resulting token.
     ///
-    /// Fast path (no quotes, no slash, no single-dash flag):
-    ///   0 spaces  -> single token:  "mopstop"           -> ["mopstop"]
-    ///   1 space   -> two tokens:    "run 1"              -> ["run", "1"]
-    ///   2+ spaces -> single token:  "text with spaces"   -> ["text with spaces"]
-    ///     (2+ spaces without quotes is treated as a single broadcast argument)
+    /// Text is split on spaces; quotes are needed only for a value with spaces.
     ///
-    /// Full tokenization:
+    /// Examples:
+    ///   "performance on nameplates"                     -> ["performance", "on", "nameplates"]
     ///   "run \"Macro Name\""                            -> ["run", "Macro Name"]
     ///   "\"Character Name\" /clap"                      -> ["Character Name", "/clap"]
     ///   "\"Character Name\" /moptarget \"Name2\""       -> ["Character Name", "/moptarget \"Name2\""]
@@ -108,25 +105,6 @@ public static partial class ArgumentParser {
         if (flagsIdx >= 0) {
             flagsToken = input[(flagsIdx + 1)..];
             input = input[..flagsIdx];
-        }
-
-        if (!input.Contains('"') && !input.Contains('/')) {
-            int spaceCount = input.Count(c => c == ' ');
-            if (spaceCount == 0) {
-                result.Add(input);
-                if (flagsToken != null) result.Add(flagsToken);
-                return result;
-            }
-            if (spaceCount == 1) {
-                result.AddRange(input.Split(new[] { ' ' }, 2, StringSplitOptions.RemoveEmptyEntries));
-                if (flagsToken != null) result.Add(flagsToken);
-                return result;
-            }
-
-            // 2+ spaces without quotes or slash: treat entire input as single broadcast argument
-            result.Add(input);
-            if (flagsToken != null) result.Add(flagsToken);
-            return result;
         }
 
         var rawMatches = TokenRegex().Matches(input);

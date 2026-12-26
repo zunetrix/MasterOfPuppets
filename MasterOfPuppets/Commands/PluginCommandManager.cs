@@ -158,10 +158,6 @@ internal class PluginCommandManager : IDisposable {
     /// </summary>
     public void ExecuteSubcommand(string arguments) {
         var parsedArgs = ArgumentParser.ParseCommandArgs(arguments);
-        if (parsedArgs.Count == 1 && parsedArgs[0].StartsWith("gamemacro ", StringComparison.OrdinalIgnoreCase)) {
-            parsedArgs = ArgumentParser.ParseMacroArgs(parsedArgs[0]);
-        }
-
         if (parsedArgs.Count == 0) {
             _ui.ToggleMainWindow();
             return;

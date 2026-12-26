@@ -22,6 +22,8 @@ public class ArgsParserTests
     [InlineData("mopstop", "mopstop")]
     [InlineData("mopbr Text", "mopbr", "Text")]
     [InlineData("mopbr \"Text with spaces\"", "mopbr", "Text with spaces")]
+    [InlineData("mopbr Text with spaces", "mopbr", "Text", "with", "spaces")]
+    [InlineData("mopformation Circle target precise", "mopformation", "Circle", "target", "precise")]
     [InlineData("mopbr /command", "mopbr", "/command")]
     [InlineData("mopbr /gs change 6", "mopbr", "/gs change 6")]
     [InlineData("mopbr /command param", "mopbr", "/command param")]
@@ -53,7 +55,7 @@ public class ArgsParserTests
     [InlineData("move \"10.01 11.02 12.03\"", "move", "10.01 11.02 12.03")]
 
     // /mopbr
-    [InlineData("text with space", "text with space")]
+    [InlineData("text with space", "text", "with", "space")]
     [InlineData("\"text with space\"", "text with space")]
     [InlineData("/clap", "/clap")]
     [InlineData("/moptarget \"Character Name\"", "/moptarget \"Character Name\"")]
@@ -75,6 +77,24 @@ public class ArgsParserTests
         {
             Assert.Equal(expected[i], result[i]);
         }
+    }
+
+    // /mop: quotes only join a value with spaces
+    [Theory]
+    [InlineData("")]
+    [InlineData("bars", "bars")]
+    [InlineData("bars off", "bars", "off")]
+    [InlineData("bars off Combat", "bars", "off", "Combat")]
+    [InlineData("bars off  Combat", "bars", "off", "Combat")]
+    [InlineData("bars off \"Combat\"", "bars", "off", "Combat")]
+    [InlineData("bars toggle \"My Bar\"", "bars", "toggle", "My Bar")]
+    [InlineData("performance on nameplates", "performance", "on", "nameplates")]
+    [InlineData("gamemacro 01 i", "gamemacro", "01", "i")]
+    [InlineData("run 1 -var=$x=a b;$y=2", "run", "1", "-var=$x=a b;$y=2")]
+    [InlineData("run \"My Macro\" -var=$x=1", "run", "My Macro", "-var=$x=1")]
+    public void ParseCommandArgs_SplitsOnSpacesOutsideQuotes(string input, params string[] expected)
+    {
+        Assert.Equal(expected, ArgumentParser.ParseCommandArgs(input));
     }
 
     [Fact]
