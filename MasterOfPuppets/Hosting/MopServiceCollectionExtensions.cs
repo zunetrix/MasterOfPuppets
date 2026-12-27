@@ -145,6 +145,9 @@ internal static class MopServiceCollectionExtensions {
         services.AddSingleton<GameDialogAutoAcceptTicker>();
         services.AddSingleton<PerformanceUiManager>();
         services.AddSingleton<PerformanceUiMonitor>();
+        // images used as icons on the bars: <plugin config folder>/icons
+        services.AddSingleton(_ => new CustomIconFolder(
+            System.IO.Path.Combine(DalamudApi.PluginInterface.ConfigDirectory.FullName, "icons")));
         services.AddSingleton<Bars.MopBars>();
 
         // Framework tick, in the order the old Plugin.OnFrameworkUpdate ran them (each skips while logged out)

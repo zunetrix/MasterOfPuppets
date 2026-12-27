@@ -26,12 +26,13 @@ internal sealed class BarsDebugWidget : Widget {
     private readonly List<string> _log = [];
     private bool _drawing;
 
-    public BarsDebugWidget(IUiBuilder uiBuilder, ITextureProvider textures, MacroHandler macroHandler, Configuration config, WindowManager windows) {
+    public BarsDebugWidget(IUiBuilder uiBuilder, ITextureProvider textures, MacroHandler macroHandler, Configuration config, WindowManager windows,
+        CustomIconFolder customIcons) {
         _uiBuilder = uiBuilder;
         _runner = new DebugRunner(new MopBarCommandRunner(macroHandler));
-        _bars = new BarsService(_store, textures, _runner, new MopBarConditionEvaluator(config));
+        _bars = new BarsService(_store, textures, _runner, new MopBarConditionEvaluator(config), customIcons);
         _editor = new BarEditorWindow("Bar Editor (debug)###MopBarsDebugEditor", _bars, new MopBarConditionCatalog(config),
-            (icon, picked) => windows.Get<IconPickerDialogWindow>().Open(icon, picked));
+            (icon, picked) => windows.Get<IconPickerDialogWindow>().Open(icon, customIcons, picked));
         windows.AddWindow(_editor);
         _list = new BarListView(_editor);
 
@@ -92,7 +93,7 @@ internal sealed class BarsDebugWidget : Widget {
             _log.RemoveAt(0);
     }
 
-    private static string Label(BarItem item) => item.Label.Length > 0 ? item.Label : $"icon {item.Icon?.IconId}";
+    private static string Label(BarItem item) => item.Label.Length > 0 ? item.Label : $"icon {item.Icon?.File ?? item.Icon?.IconId.ToString()}";
 
     private static ulong LocalCid() =>
         DalamudApi.PlayerState != null && DalamudApi.PlayerState.IsLoaded ? DalamudApi.PlayerState.ContentId : 0;

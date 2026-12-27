@@ -39,13 +39,13 @@ internal sealed class MopBars : IDisposable {
     private readonly BarVisibility _visibility = new();
 
     public MopBars(IUiBuilder uiBuilder, ITextureProvider textures, Configuration config, ConfigSync configSync,
-        MacroHandler macroHandler, WindowManager windows) {
+        MacroHandler macroHandler, WindowManager windows, CustomIconFolder customIcons) {
         _uiBuilder = uiBuilder;
         _store = new MopBarStore(config, configSync);
         Service = new BarsService(_store, textures,
-            new MopBarCommandRunner(macroHandler), new MopBarConditionEvaluator(config));
+            new MopBarCommandRunner(macroHandler), new MopBarConditionEvaluator(config), customIcons);
         Editor = new BarEditorWindow("Bar Editor###MopBarEditor", Service, new MopBarConditionCatalog(config),
-            (icon, picked) => windows.Get<IconPickerDialogWindow>().Open(icon, picked));
+            (icon, picked) => windows.Get<IconPickerDialogWindow>().Open(icon, customIcons, picked));
         windows.AddWindow(Editor);
         List = new BarListView(Editor);
 
