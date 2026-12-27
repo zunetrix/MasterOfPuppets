@@ -8,6 +8,15 @@ internal static class Changelog {
     internal sealed record Entry(string Version, string Date, string[] Added, string[] Changed, string[] Removed);
 
     public static readonly Entry[] Entries = [
+        new("1.15.0.295", "2026-12-27",
+            Added: [
+                "Bars: use your own images as button icons. In the bar editor, Custom image... > Add image... takes a png, jpg, bmp, gif, webp or tif file; one from another folder is copied to the plugin's icons folder. Clients with a separate config folder need the images copied there too.",
+                "Bars: importing from QoL Bar brings its custom icons along. For an export string this is optional, because the string has only their numbers, not the images; the summary lists the ones to add by hand.",
+            ],
+            Changed: [
+                "Bars: the game's icon 0 can be used as an icon; picking it used to leave a text button. Use the X next to the icon to remove it.",
+            ],
+            Removed: []),
         new("1.15.0.294", "2026-12-26",
             Added: [
                 "Bars: show or hide the bars with /mop bars on|off|toggle, or a single one with /mop bars off \"My Bar\" (the exact name). It applies to this client only and is not saved: use /mopbr for every client, or add it to your login macro. The Bars page tells you when bars are hidden this way, with a Show all button.",
