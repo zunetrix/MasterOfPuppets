@@ -18,7 +18,7 @@ internal sealed record MovementRequest {
     /// <summary>Where the origin of <see cref="Path"/> is now; null while it is not found.</summary>
     public Func<Vector3?>? PathOrigin { get; init; }
 
-    public SimpleMovementMode Mode { get; init; } = SimpleMovementMode.Precise;
+    public MovementMode Mode { get; init; } = MovementMode.Precise;
 
     /// <summary>Distance from the destination accepted when the character cannot get closer.</summary>
     public float Precision { get; init; } = 0.1f;

@@ -10,7 +10,7 @@ internal sealed partial class SimpleInputMovement {
     public const float ContinuousPassEpsilon = 0.01f;
 
     // macros run outside the framework thread
-    private static readonly ConcurrentDictionary<SimpleMovementMode, byte> WarnedModes = new();
+    private static readonly ConcurrentDictionary<MovementMode, byte> WarnedModes = new();
 
     private readonly MovementEngine _engine;
 
@@ -29,7 +29,7 @@ internal sealed partial class SimpleInputMovement {
         Vector3 destination,
         float precision = 0.3f,
         float? faceDirection = null,
-        SimpleMovementMode movementMode = SimpleMovementMode.Precise,
+        MovementMode movementMode = MovementMode.Precise,
         bool stopOnStuck = false,
         float stuckTolerance = 0.05f,
         int stuckTimeoutMs = 500,
@@ -49,7 +49,7 @@ internal sealed partial class SimpleInputMovement {
             return;
         }
 
-        if (movementMode == SimpleMovementMode.Natural && trackingKey != null && _engine.IsLiveMove(trackingKey)) {
+        if (movementMode == MovementMode.Natural && trackingKey != null && _engine.IsLiveMove(trackingKey)) {
             _engine.UpdateLiveMove(destination, faceDirection?.Radians(), useFormationRelativeMovement);
             return;
         }
@@ -62,7 +62,7 @@ internal sealed partial class SimpleInputMovement {
             TrackingKey = trackingKey,
             RelativeToFacing = useFormationRelativeMovement,
 #pragma warning disable CS0618 // old macros still use it
-            ForceRun = movementMode is SimpleMovementMode.Precise or SimpleMovementMode.Forward,
+            ForceRun = movementMode is MovementMode.Precise or MovementMode.Forward,
 #pragma warning restore CS0618
             IgnoreUserInput = true,
             StopOnStuck = stopOnStuck,
@@ -88,69 +88,55 @@ internal sealed partial class SimpleInputMovement {
     }
 
     /// <summary>Modes that only old macros still use.</summary>
-    public static bool IsObsolete(SimpleMovementMode mode) =>
-        mode is not (SimpleMovementMode.Precise or SimpleMovementMode.Natural);
+    public static bool IsObsolete(MovementMode mode) =>
+        mode is not (MovementMode.Precise or MovementMode.Natural);
 
     /// <summary>Tells the user, once per mode, that a command uses a mode that will be removed.</summary>
-    public static void WarnIfObsolete(string command, SimpleMovementMode mode) {
+    public static void WarnIfObsolete(string command, MovementMode mode) {
         if (!IsObsolete(mode) || !WarnedModes.TryAdd(mode, 0))
             return;
         DalamudApi.PluginLog.Warning(
             $"[{command}] the movement mode \"{FormatMode(mode)}\" is obsolete and will be removed: use \"precise\", or /moppath to go through several points without stopping");
     }
 
-    public static string FormatMode(SimpleMovementMode mode) =>
+    public static string FormatMode(MovementMode mode) =>
         mode.ToString().ToLowerInvariant();
 
-    public static SimpleMovementMode ParseModeOrDefault(string value, SimpleMovementMode fallback = SimpleMovementMode.Precise) {
+    public static MovementMode ParseModeOrDefault(string value, MovementMode fallback = MovementMode.Precise) {
         return TryParseMode(value, out var mode) ? mode : fallback;
     }
 
-    public static bool TryParseMode(string value, out SimpleMovementMode mode) {
-        mode = SimpleMovementMode.Precise;
+    public static bool TryParseMode(string value, out MovementMode mode) {
+        mode = MovementMode.Precise;
         if (value.Equals("continuous", StringComparison.OrdinalIgnoreCase)) {
 #pragma warning disable CS0618 // old macros still use it
-            mode = SimpleMovementMode.Continuous;
+            mode = MovementMode.Continuous;
 #pragma warning restore CS0618
             return true;
         }
 
         if (value.Equals("precise", StringComparison.OrdinalIgnoreCase)) {
-            mode = SimpleMovementMode.Precise;
+            mode = MovementMode.Precise;
             return true;
         }
 
         if (value.Equals("forward", StringComparison.OrdinalIgnoreCase)) {
 #pragma warning disable CS0618 // old macros still use it
-            mode = SimpleMovementMode.Forward;
+            mode = MovementMode.Forward;
 #pragma warning restore CS0618
             return true;
         }
 
         if (value.Equals("natural", StringComparison.OrdinalIgnoreCase)) {
-            mode = SimpleMovementMode.Natural;
+            mode = MovementMode.Natural;
             return true;
         }
 
         return false;
     }
 
-    public static bool UsesLiveFormationTracking(SimpleMovementMode mode) =>
-        mode == SimpleMovementMode.Natural;
-}
-
-/// <summary>How a formation move arrives. The numbers are saved in the configuration.</summary>
-public enum SimpleMovementMode {
-    /// <summary>Goes past the point without slowing down. Still accepted in macros, to be removed.</summary>
-    [Obsolete("Use /moppath to go through several points without stopping, or Precise")]
-    Continuous = 0,
-    /// <summary>Goes to the exact point and stops.</summary>
-    Precise = 1,
-    /// <summary>Precise that stops as soon as it is within the precision. Still accepted in macros, to be removed.</summary>
-    [Obsolete("Use Precise")]
-    Forward = 2,
-    /// <summary>Follows the anchor until stopped.</summary>
-    Natural = 3,
+    public static bool UsesLiveFormationTracking(MovementMode mode) =>
+        mode == MovementMode.Natural;
 }
 
 public readonly record struct ContinuousMovementProgress(bool Complete, bool HasApproached);

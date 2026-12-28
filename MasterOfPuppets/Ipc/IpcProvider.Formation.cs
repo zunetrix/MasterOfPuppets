@@ -17,21 +17,21 @@ internal partial class IpcProvider {
     /// The anchor's world position, facing, and content ID are included so each
     /// client can place its assigned point relative to the anchor's saved point.
     /// </summary>
-    public void ExecuteFormation(string name, bool useTargetAnchor = false, SimpleMovementMode movementMode = SimpleMovementMode.Precise) {
+    public void ExecuteFormation(string name, bool useTargetAnchor = false, MovementMode movementMode = MovementMode.Precise) {
         ExecuteFormation(name, useTargetAnchor ? FormationAnchorReference.Target : FormationAnchorReference.Self, movementMode);
     }
 
     public void ExecuteFormation(
         string name,
         FormationAnchorReference anchor,
-        SimpleMovementMode movementMode = SimpleMovementMode.Precise) {
+        MovementMode movementMode = MovementMode.Precise) {
         _ = DalamudApi.Framework.RunOnFrameworkThread(() => ExecuteFormationOnFrameworkThread(name, anchor, movementMode));
     }
 
     private void ExecuteFormationOnFrameworkThread(
         string name,
         FormationAnchorReference anchor,
-        SimpleMovementMode movementMode = SimpleMovementMode.Precise) {
+        MovementMode movementMode = MovementMode.Precise) {
         var player = DalamudApi.ObjectTable.LocalPlayer;
         if (player == null) return;
 
@@ -72,7 +72,7 @@ internal partial class IpcProvider {
         bool reverse = false,
         int step = 1,
         int sequenceIndex = 0,
-        SimpleMovementMode movementMode = SimpleMovementMode.Precise,
+        MovementMode movementMode = MovementMode.Precise,
         FormationMoveAnchorMode anchorMode = FormationMoveAnchorMode.Self) =>
         ExecuteFormationMove(
             name,
@@ -87,7 +87,7 @@ internal partial class IpcProvider {
         bool reverse = false,
         int step = 1,
         int sequenceIndex = 0,
-        SimpleMovementMode movementMode = SimpleMovementMode.Precise,
+        MovementMode movementMode = MovementMode.Precise,
         FormationAnchorReference? anchor = null) =>
         DalamudApi.Framework.RunOnFrameworkThread(() => ExecuteFormationMoveOnFrameworkThread(
             name,
@@ -102,7 +102,7 @@ internal partial class IpcProvider {
         bool reverse = false,
         int step = 1,
         int sequenceIndex = 0,
-        SimpleMovementMode movementMode = SimpleMovementMode.Precise,
+        MovementMode movementMode = MovementMode.Precise,
         FormationAnchorReference? anchor = null) {
         var player = DalamudApi.ObjectTable.LocalPlayer;
         if (player == null) return;

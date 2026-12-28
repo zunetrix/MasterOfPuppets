@@ -433,7 +433,7 @@ public class MacroTests
         Assert.False(result.Reverse);
         Assert.Equal(1, result.Step);
         Assert.Equal(0, result.SequenceIndex);
-        Assert.Equal(SimpleMovementMode.Precise, result.MovementMode);
+        Assert.Equal(MovementMode.Precise, result.MovementMode);
         Assert.Equal(FormationMoveAnchorMode.Self, result.AnchorMode);
         Assert.Equal(FormationAnchorKind.Default, result.Anchor.Kind);
     }
@@ -444,7 +444,7 @@ public class MacroTests
         var result = MacroHandler.ParseFormationMoveCommandArgs("\"Circle\" forward 1 0 continuous");
 
         Assert.NotNull(result);
-        Assert.Equal(SimpleMovementMode.Continuous, result.MovementMode);
+        Assert.Equal(MovementMode.Continuous, result.MovementMode);
     }
 
     [Fact]
@@ -456,16 +456,16 @@ public class MacroTests
         Assert.True(result.Reverse);
         Assert.Equal(2, result.Step);
         Assert.Equal(3, result.SequenceIndex);
-        Assert.Equal(SimpleMovementMode.Precise, result.MovementMode);
+        Assert.Equal(MovementMode.Precise, result.MovementMode);
         Assert.Equal(FormationMoveAnchorMode.Self, result.AnchorMode);
     }
 
     [Theory]
-    [InlineData("continuous", SimpleMovementMode.Continuous)]
-    [InlineData("precise", SimpleMovementMode.Precise)]
-    [InlineData("forward", SimpleMovementMode.Forward)]
-    [InlineData("natural", SimpleMovementMode.Natural)]
-    public void ParseFormationMoveCommandArgs_Accepts_All_Movement_Modes(string token, SimpleMovementMode expectedMode)
+    [InlineData("continuous", MovementMode.Continuous)]
+    [InlineData("precise", MovementMode.Precise)]
+    [InlineData("forward", MovementMode.Forward)]
+    [InlineData("natural", MovementMode.Natural)]
+    public void ParseFormationMoveCommandArgs_Accepts_All_Movement_Modes(string token, MovementMode expectedMode)
     {
         var result = MacroHandler.ParseFormationMoveCommandArgs($"\"Circle\" forward 1 0 {token}");
 
@@ -491,7 +491,7 @@ public class MacroTests
         var result = MacroHandler.ParseFormationMoveCommandArgs("\"Circle\" forward 1 0 target");
 
         Assert.NotNull(result);
-        Assert.Equal(SimpleMovementMode.Precise, result.MovementMode);
+        Assert.Equal(MovementMode.Precise, result.MovementMode);
         Assert.Equal(FormationMoveAnchorMode.Target, result.AnchorMode);
         Assert.Equal(FormationAnchorKind.Target, result.Anchor.Kind);
     }
@@ -502,7 +502,7 @@ public class MacroTests
         var result = MacroHandler.ParseFormationMoveCommandArgs("\"Circle\" forward 1 0 ftarget");
 
         Assert.NotNull(result);
-        Assert.Equal(SimpleMovementMode.Precise, result.MovementMode);
+        Assert.Equal(MovementMode.Precise, result.MovementMode);
         Assert.Equal(FormationMoveAnchorMode.FocusTarget, result.AnchorMode);
         Assert.Equal(FormationAnchorKind.FocusTarget, result.Anchor.Kind);
     }
@@ -513,7 +513,7 @@ public class MacroTests
         var result = MacroHandler.ParseFormationMoveCommandArgs("\"Circle\" forward 1 0 focustarget");
 
         Assert.NotNull(result);
-        Assert.Equal(SimpleMovementMode.Precise, result.MovementMode);
+        Assert.Equal(MovementMode.Precise, result.MovementMode);
         Assert.Equal(FormationMoveAnchorMode.FocusTarget, result.AnchorMode);
         Assert.Equal(FormationAnchorKind.FocusTarget, result.Anchor.Kind);
     }
@@ -526,9 +526,9 @@ public class MacroTests
 
         Assert.NotNull(ftargetLast);
         Assert.NotNull(ftargetFirst);
-        Assert.Equal(SimpleMovementMode.Precise, ftargetLast.MovementMode);
+        Assert.Equal(MovementMode.Precise, ftargetLast.MovementMode);
         Assert.Equal(FormationMoveAnchorMode.FocusTarget, ftargetLast.AnchorMode);
-        Assert.Equal(SimpleMovementMode.Precise, ftargetFirst.MovementMode);
+        Assert.Equal(MovementMode.Precise, ftargetFirst.MovementMode);
         Assert.Equal(FormationMoveAnchorMode.FocusTarget, ftargetFirst.AnchorMode);
     }
 
@@ -540,9 +540,9 @@ public class MacroTests
 
         Assert.NotNull(targetLast);
         Assert.NotNull(targetFirst);
-        Assert.Equal(SimpleMovementMode.Precise, targetLast.MovementMode);
+        Assert.Equal(MovementMode.Precise, targetLast.MovementMode);
         Assert.Equal(FormationMoveAnchorMode.Target, targetLast.AnchorMode);
-        Assert.Equal(SimpleMovementMode.Precise, targetFirst.MovementMode);
+        Assert.Equal(MovementMode.Precise, targetFirst.MovementMode);
         Assert.Equal(FormationMoveAnchorMode.Target, targetFirst.AnchorMode);
     }
 
@@ -552,7 +552,7 @@ public class MacroTests
         var result = MacroHandler.ParseFormationMoveCommandArgs("\"Circle\" forward 1 0 \"Anchor Character@World\"");
 
         Assert.NotNull(result);
-        Assert.Equal(SimpleMovementMode.Precise, result.MovementMode);
+        Assert.Equal(MovementMode.Precise, result.MovementMode);
         Assert.Equal(FormationAnchorKind.Named, result.Anchor.Kind);
         Assert.Equal("Anchor Character@World", result.Anchor.Name);
         Assert.Null(result.InvalidArgument);
@@ -568,7 +568,7 @@ public class MacroTests
         Assert.Equal(1, result.PointIndex);
         Assert.Equal(FormationAnchorKind.Default, result.Anchor.Kind);
         Assert.Null(result.AnchorName);
-        Assert.Equal(SimpleMovementMode.Precise, result.MovementMode);
+        Assert.Equal(MovementMode.Precise, result.MovementMode);
     }
 
     [Fact]
@@ -577,7 +577,7 @@ public class MacroTests
         var result = MacroHandler.ParseFormationGotoCommandArgs("\"Circle\" 2 continuous");
 
         Assert.NotNull(result);
-        Assert.Equal(SimpleMovementMode.Continuous, result.MovementMode);
+        Assert.Equal(MovementMode.Continuous, result.MovementMode);
     }
 
     [Fact]
@@ -589,7 +589,7 @@ public class MacroTests
         Assert.Equal(2, result.PointIndex);
         Assert.Equal(MacroHandler.FormationGotoAnchorKind.Named, result.AnchorKind);
         Assert.Equal("Anchor Character@World", result.AnchorName);
-        Assert.Equal(SimpleMovementMode.Precise, result.MovementMode);
+        Assert.Equal(MovementMode.Precise, result.MovementMode);
     }
 
     [Fact]
@@ -653,15 +653,15 @@ public class MacroTests
         Assert.NotNull(result);
         Assert.Equal(FormationAnchorKind.Named, result.Anchor.Kind);
         Assert.Equal("Anchor Character@World", result.Anchor.Name);
-        Assert.Equal(SimpleMovementMode.Precise, result.MovementMode);
+        Assert.Equal(MovementMode.Precise, result.MovementMode);
     }
 
     [Theory]
-    [InlineData("continuous", SimpleMovementMode.Continuous)]
-    [InlineData("precise", SimpleMovementMode.Precise)]
-    [InlineData("forward", SimpleMovementMode.Forward)]
-    [InlineData("natural", SimpleMovementMode.Natural)]
-    public void ParseFormationGotoCommandArgs_Accepts_All_Movement_Modes(string token, SimpleMovementMode expectedMode)
+    [InlineData("continuous", MovementMode.Continuous)]
+    [InlineData("precise", MovementMode.Precise)]
+    [InlineData("forward", MovementMode.Forward)]
+    [InlineData("natural", MovementMode.Natural)]
+    public void ParseFormationGotoCommandArgs_Accepts_All_Movement_Modes(string token, MovementMode expectedMode)
     {
         var result = MacroHandler.ParseFormationGotoCommandArgs($"\"Circle\" 4 target {token}");
 
@@ -706,7 +706,7 @@ public class MacroTests
             FormationAnchorReference.Default);
 
         Assert.Equal(FormationAnchorKind.Default, result.Anchor.Kind);
-        Assert.Equal(SimpleMovementMode.Precise, result.MovementMode);
+        Assert.Equal(MovementMode.Precise, result.MovementMode);
     }
 
     [Fact]
@@ -717,7 +717,7 @@ public class MacroTests
             FormationAnchorReference.Self);
 
         Assert.Equal(FormationAnchorKind.Self, result.Anchor.Kind);
-        Assert.Equal(SimpleMovementMode.Precise, result.MovementMode);
+        Assert.Equal(MovementMode.Precise, result.MovementMode);
         Assert.Null(result.InvalidArgument);
     }
 
@@ -732,9 +732,9 @@ public class MacroTests
             FormationAnchorReference.Self);
 
         Assert.Equal(FormationAnchorKind.Target, targetLast.Anchor.Kind);
-        Assert.Equal(SimpleMovementMode.Precise, targetLast.MovementMode);
+        Assert.Equal(MovementMode.Precise, targetLast.MovementMode);
         Assert.Equal(FormationAnchorKind.Target, targetFirst.Anchor.Kind);
-        Assert.Equal(SimpleMovementMode.Precise, targetFirst.MovementMode);
+        Assert.Equal(MovementMode.Precise, targetFirst.MovementMode);
     }
 
     [Fact]
@@ -745,7 +745,7 @@ public class MacroTests
             FormationAnchorReference.Self);
 
         Assert.Equal(FormationAnchorKind.Self, result.Anchor.Kind);
-        Assert.Equal(SimpleMovementMode.Continuous, result.MovementMode);
+        Assert.Equal(MovementMode.Continuous, result.MovementMode);
     }
 
     [Fact]
@@ -756,11 +756,11 @@ public class MacroTests
 
         Assert.NotNull(omitted);
         Assert.Equal(FormationAnchorKind.Default, omitted.Anchor.Kind);
-        Assert.Equal(SimpleMovementMode.Natural, omitted.MovementMode);
+        Assert.Equal(MovementMode.Natural, omitted.MovementMode);
 
         Assert.NotNull(emptyString);
         Assert.Equal(FormationAnchorKind.Default, emptyString.Anchor.Kind);
-        Assert.Equal(SimpleMovementMode.Natural, emptyString.MovementMode);
+        Assert.Equal(MovementMode.Natural, emptyString.MovementMode);
     }
 
     [Theory]
@@ -772,7 +772,7 @@ public class MacroTests
 
         Assert.NotNull(result);
         Assert.Equal(FormationAnchorKind.Target, result.Anchor.Kind);
-        Assert.Equal(SimpleMovementMode.Natural, result.MovementMode);
+        Assert.Equal(MovementMode.Natural, result.MovementMode);
     }
 
     [Theory]
@@ -786,7 +786,7 @@ public class MacroTests
 
         Assert.NotNull(result);
         Assert.Equal(FormationAnchorKind.FocusTarget, result.Anchor.Kind);
-        Assert.Equal(SimpleMovementMode.Natural, result.MovementMode);
+        Assert.Equal(MovementMode.Natural, result.MovementMode);
     }
 
     [Fact]
@@ -798,7 +798,7 @@ public class MacroTests
         Assert.Equal(FormationAnchorKind.Target, result.Anchor.Kind);
         Assert.NotNull(result.Fallback);
         Assert.Equal(FormationAnchorKind.Sender, result.Fallback.Kind);
-        Assert.Equal(SimpleMovementMode.Natural, result.MovementMode);
+        Assert.Equal(MovementMode.Natural, result.MovementMode);
     }
 
     [Fact]

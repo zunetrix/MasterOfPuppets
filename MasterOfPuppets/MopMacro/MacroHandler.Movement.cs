@@ -23,7 +23,7 @@ internal partial class MacroHandler {
         bool Reverse,
         int Step,
         int SequenceIndex,
-        SimpleMovementMode MovementMode,
+        MovementMode MovementMode,
         FormationAnchorReference Anchor,
         string? InvalidArgument) {
         public FormationMoveAnchorMode AnchorMode => Anchor.Kind switch {
@@ -37,7 +37,7 @@ internal partial class MacroHandler {
         string FormationName,
         int PointIndex,
         FormationAnchorReference Anchor,
-        SimpleMovementMode MovementMode,
+        MovementMode MovementMode,
         string? InvalidArgument,
         FormationAnchorReference? Fallback = null) {
         public FormationGotoAnchorKind AnchorKind => Anchor.Kind switch {
@@ -90,7 +90,7 @@ internal partial class MacroHandler {
                 parts[0],
                 -1,
                 FormationAnchorReference.Default,
-                SimpleMovementMode.Precise,
+                MovementMode.Precise,
                 parts[1]);
         }
 

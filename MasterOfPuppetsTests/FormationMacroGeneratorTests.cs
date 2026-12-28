@@ -388,7 +388,7 @@ public class FormationMacroGeneratorTests {
                 UseFormationMoveCommand = true,
                 FormationMoveName = "Circle",
                 OriginContentId = 100,
-                FormationMoveMode = SimpleMovementMode.Precise,
+                FormationMoveMode = MovementMode.Precise,
                 FormationMoveAnchorMode = FormationMoveAnchorMode.Target,
             });
 
@@ -451,10 +451,10 @@ public class FormationMacroGeneratorTests {
     }
 
     [Theory]
-    [InlineData(SimpleMovementMode.Precise, "precise")]
-    [InlineData(SimpleMovementMode.Natural, "natural")]
+    [InlineData(MovementMode.Precise, "precise")]
+    [InlineData(MovementMode.Natural, "natural")]
     public void GenerateLoopMacro_ExistingFormationLocalPointMovement_EmitsMovementModes(
-        SimpleMovementMode movementMode,
+        MovementMode movementMode,
         string expectedToken) {
         var formation = BuildEightPointFormation();
 
@@ -483,7 +483,7 @@ public class FormationMacroGeneratorTests {
                 UseFormationMoveCommand = true,
                 FormationMoveName = "Circle",
                 OriginContentId = 100,
-                FormationMoveMode = SimpleMovementMode.Precise,
+                FormationMoveMode = MovementMode.Precise,
                 FormationMoveAnchorMode = FormationMoveAnchorMode.FocusTarget,
             });
 
@@ -506,7 +506,7 @@ public class FormationMacroGeneratorTests {
                 Mode = FormationMacroGeneratorMode.Movement,
                 UseLocalFormationPointCommand = true,
                 FormationMoveName = "Circle",
-                FormationMoveMode = SimpleMovementMode.Precise,
+                FormationMoveMode = MovementMode.Precise,
                 FormationMoveAnchorMode = FormationMoveAnchorMode.Target,
             });
 

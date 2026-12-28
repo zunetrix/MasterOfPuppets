@@ -17,7 +17,7 @@ using MasterOfPuppets.Util;
 namespace MasterOfPuppets;
 
 internal partial class FormationWidget {
-    private static readonly SimpleMovementMode[] ExecuteModes = [SimpleMovementMode.Precise, SimpleMovementMode.Natural];
+    private static readonly MovementMode[] ExecuteModes = [MovementMode.Precise, MovementMode.Natural];
     private static readonly string[] ExecuteModeLabels = ["Precise", "Natural (follows the anchor)"];
 
     /// <summary>Collapsed list: formation numbers only, to switch formation while collapsed.</summary>

@@ -394,8 +394,8 @@ internal sealed class MovementDebugWidget : Widget {
         }
 
         var mode = _method switch {
-            MoveMethod.Natural => SimpleMovementMode.Natural,
-            _ => SimpleMovementMode.Precise,
+            MoveMethod.Natural => MovementMode.Natural,
+            _ => MovementMode.Precise,
         };
         _simpleInput.MoveTo(destination, _precision, facing?.Rad, mode,
             _config.StopOnStuck, _config.StuckTolerance, _config.StuckTimeoutMs);

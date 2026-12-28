@@ -63,11 +63,11 @@ internal sealed partial class AutoFormationIpcHandler : IIpcHandler {
             return;
         }
 
-        var movementMode = SimpleInputMovement.ParseModeOrDefault(payload.MovementMode, SimpleMovementMode.Precise);
+        var movementMode = SimpleInputMovement.ParseModeOrDefault(payload.MovementMode, MovementMode.Precise);
         var followAnchor = SimpleInputMovement.UsesLiveFormationTracking(movementMode);
         if (followAnchor && payload.AnchorGameObjectId == 0) {
             // a fixed position has nothing to follow, and a Natural move would hold the character on it
-            movementMode = SimpleMovementMode.Precise;
+            movementMode = MovementMode.Precise;
             followAnchor = false;
         }
 

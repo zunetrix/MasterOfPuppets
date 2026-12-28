@@ -141,7 +141,7 @@ internal sealed partial class FormationTrackingSession : IFrameworkTickable {
             _config,
             target.Position,
             target.Rotation,
-            SimpleMovementMode.Natural,
+            MovementMode.Natural,
             trackingKey);
     }
 
@@ -197,7 +197,7 @@ internal sealed partial class FormationTrackingSession : IFrameworkTickable {
             _config,
             target.Position,
             target.Rotation,
-            SimpleMovementMode.Natural,
+            MovementMode.Natural,
             session.TrackingKey,
             useFormationRelativeMovement);
     }

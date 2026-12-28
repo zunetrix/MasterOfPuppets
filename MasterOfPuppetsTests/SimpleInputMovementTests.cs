@@ -9,11 +9,11 @@ using Xunit;
 public class SimpleInputMovementTests {
 
     [Theory]
-    [InlineData(SimpleMovementMode.Natural, true)]
-    [InlineData(SimpleMovementMode.Continuous, false)]
-    [InlineData(SimpleMovementMode.Precise, false)]
-    [InlineData(SimpleMovementMode.Forward, false)]
-    public void UsesLiveFormationTracking_ForPersistentAnchorModes(SimpleMovementMode mode, bool expected) {
+    [InlineData(MovementMode.Natural, true)]
+    [InlineData(MovementMode.Continuous, false)]
+    [InlineData(MovementMode.Precise, false)]
+    [InlineData(MovementMode.Forward, false)]
+    public void UsesLiveFormationTracking_ForPersistentAnchorModes(MovementMode mode, bool expected) {
         Assert.Equal(expected, SimpleInputMovement.UsesLiveFormationTracking(mode));
     }
 
@@ -209,10 +209,10 @@ public class SimpleInputMovementTests {
     }
 
     [Theory]
-    [InlineData(SimpleMovementMode.Continuous, SimpleMovementMode.Precise)]
-    [InlineData(SimpleMovementMode.Forward, SimpleMovementMode.Precise)]
-    [InlineData(SimpleMovementMode.Natural, SimpleMovementMode.Natural)]
-    public void AutoFormationSettings_Loads_Obsolete_Modes_As_Precise(SimpleMovementMode saved, SimpleMovementMode expected) {
+    [InlineData(MovementMode.Continuous, MovementMode.Precise)]
+    [InlineData(MovementMode.Forward, MovementMode.Precise)]
+    [InlineData(MovementMode.Natural, MovementMode.Natural)]
+    public void AutoFormationSettings_Loads_Obsolete_Modes_As_Precise(MovementMode saved, MovementMode expected) {
         var settings = new MasterOfPuppets.Formations.AutoFormationSettings { MovementMode = saved };
 
         Assert.Equal(expected, settings.MovementMode);

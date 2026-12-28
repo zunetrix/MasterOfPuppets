@@ -88,7 +88,7 @@ internal sealed class MovementEngine : IDisposable, IFrameworkTickable {
         _stuckTracker.Reset();
         _input.IgnoreUserInput = request.IgnoreUserInput;
 
-        if (request.Mode == SimpleMovementMode.Natural || request.Path is { KeepFacing: true }) {
+        if (request.Mode == MovementMode.Natural || request.Path is { KeepFacing: true }) {
             // walking or running stays up to the user, and strafing needs the Standard control mode
             RestoreWalk();
             UseStandardControls();
@@ -99,7 +99,7 @@ internal sealed class MovementEngine : IDisposable, IFrameworkTickable {
     }
 
     public bool IsLiveMove(string trackingKey) =>
-        _request is { Mode: SimpleMovementMode.Natural } request
+        _request is { Mode: MovementMode.Natural } request
         && string.Equals(request.TrackingKey, trackingKey, StringComparison.Ordinal);
 
     /// <summary>Moves the destination of the running live move.</summary>
@@ -238,7 +238,7 @@ internal sealed class MovementEngine : IDisposable, IFrameworkTickable {
         Release();
         // the next point of a continuous path follows right away
 #pragma warning disable CS0618 // old macros still use it
-        if (request.Mode != SimpleMovementMode.Continuous)
+        if (request.Mode != MovementMode.Continuous)
 #pragma warning restore CS0618
             _nativeStop.Stop();
         if (facing is { } angle)
@@ -247,7 +247,7 @@ internal sealed class MovementEngine : IDisposable, IFrameworkTickable {
 
     private bool IsStuck(MovementRequest request, MovementPlanner planner, Vector3 position, long now) {
         // a formation slot may stand still, and the final approach has its own limit
-        if (!request.StopOnStuck || request.Mode == SimpleMovementMode.Natural || planner.IsApproaching)
+        if (!request.StopOnStuck || request.Mode == MovementMode.Natural || planner.IsApproaching)
             return false;
         if (!_stuckTracker.Update(position, now, request.StuckTolerance, request.StuckTimeoutMs))
             return false;
@@ -272,7 +272,7 @@ internal sealed class MovementEngine : IDisposable, IFrameworkTickable {
         }
 
         // no turning around for the short correction at the end (Walk)
-        var minDistance = _request is { Mode: SimpleMovementMode.Natural } && !plan.Walk ? MinLiveTurnDistance : MinTurnDistance;
+        var minDistance = _request is { Mode: MovementMode.Natural } && !plan.Walk ? MinLiveTurnDistance : MinTurnDistance;
         if (_input.IsLegacyMode || player.Position.Distance2D(plan.Target) < minDistance)
             return;
         var direction = Angle.FromDirectionXZ(plan.Target - player.Position);

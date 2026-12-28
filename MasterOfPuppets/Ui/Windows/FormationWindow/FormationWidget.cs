@@ -53,7 +53,7 @@ internal partial class FormationWidget : Widget {
     private float _markerSizeWorld = 1.0f;
 
     // Execution from the editor
-    private SimpleMovementMode _executeMode = SimpleMovementMode.Precise;
+    private MovementMode _executeMode = MovementMode.Precise;
 
     /// <summary>
     /// Canonical arrow vertices - tip at (0, 1) in local space.

@@ -25,7 +25,7 @@ internal sealed class AutoFormationWidget : Widget {
     private static readonly string[] AssignmentLabels = ["Group order", "Nearest (least walking)"];
     private static readonly string[] SourceLabels = ["Generated shape", "Saved formation"];
     private static readonly string[] FormationCenterLabels = ["Point 1", "Middle of the points"];
-    private static readonly SimpleMovementMode[] MovementModes = [SimpleMovementMode.Precise, SimpleMovementMode.Natural];
+    private static readonly MovementMode[] MovementModes = [MovementMode.Precise, MovementMode.Natural];
     private static readonly string[] MovementLabels = ["Precise", "Natural (follows the anchor)"];
     private const string AllCharacters = "All characters";
 

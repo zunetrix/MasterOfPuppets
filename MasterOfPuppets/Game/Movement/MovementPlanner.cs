@@ -54,7 +54,7 @@ internal sealed class MovementPlanner {
     private const float MaxFrameSeconds = 0.1f;
 
     private readonly List<Vector3> _waypoints;
-    private readonly SimpleMovementMode _mode;
+    private readonly MovementMode _mode;
     private readonly float _precision;
     private readonly Func<bool>? _isInReach;
 
@@ -78,7 +78,7 @@ internal sealed class MovementPlanner {
     private long _bestDistanceMs;
 
     /// <param name="isInReach">See <see cref="MovementRequest.IsInReach"/>.</param>
-    public MovementPlanner(IEnumerable<Vector3> waypoints, SimpleMovementMode mode, float precision, Func<bool>? isInReach = null) {
+    public MovementPlanner(IEnumerable<Vector3> waypoints, MovementMode mode, float precision, Func<bool>? isInReach = null) {
         _waypoints = [.. waypoints];
         if (_waypoints.Count == 0)
             throw new ArgumentException("A move needs at least one waypoint", nameof(waypoints));
@@ -99,7 +99,7 @@ internal sealed class MovementPlanner {
     /// <summary>Moves the destination, for a formation slot that follows its anchor.</summary>
     public void UpdateDestination(Vector3 destination) {
         _waypoints[^1] = destination;
-        if (_mode == SimpleMovementMode.Natural && destination.Distance2D(_stillSlot) > SlotStillTolerance) {
+        if (_mode == MovementMode.Natural && destination.Distance2D(_stillSlot) > SlotStillTolerance) {
             _slotMoved = true;
             ResetSlot();
         }
@@ -119,9 +119,9 @@ internal sealed class MovementPlanner {
 
         var distance = position.Distance2D(Destination);
         return _mode switch {
-            SimpleMovementMode.Natural => PlanNatural(distance, nowMs, frameSeconds, walking),
+            MovementMode.Natural => PlanNatural(distance, nowMs, frameSeconds, walking),
 #pragma warning disable CS0618 // old macros still use it
-            SimpleMovementMode.Continuous => PlanContinuous(distance),
+            MovementMode.Continuous => PlanContinuous(distance),
 #pragma warning restore CS0618
             _ => PlanPrecise(distance, nowMs, frameSeconds),
         };
@@ -136,7 +136,7 @@ internal sealed class MovementPlanner {
 
     private MovementPlan PlanPrecise(float distance, long nowMs, float frameSeconds) {
 #pragma warning disable CS0618 // old macros still use it
-        if (distance <= GoalTolerance || _mode == SimpleMovementMode.Forward && distance <= _precision)
+        if (distance <= GoalTolerance || _mode == MovementMode.Forward && distance <= _precision)
 #pragma warning restore CS0618
             return new MovementPlan(MovementStatus.Arrived, Destination);
 

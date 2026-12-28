@@ -29,7 +29,7 @@ internal sealed class FormationWorldPick : IDisposable {
     private readonly GroundHeightCache _groundHeights = new();
 
     private string? _formationName;
-    private SimpleMovementMode _mode;
+    private MovementMode _mode;
     private float _facing;
 
     public FormationWorldPick(Configuration config, IpcProvider ipcProvider, AutoFormationController autoFormation, WorldClickPicker picker) {
@@ -43,13 +43,13 @@ internal sealed class FormationWorldPick : IDisposable {
     public void Dispose() => DalamudApi.PluginInterface.UiBuilder.Draw -= Draw;
 
     /// <summary>Starts picking. The character on point 1 will face where this one faces now, until the wheel turns it.</summary>
-    public void Begin(string formationName, SimpleMovementMode mode) {
+    public void Begin(string formationName, MovementMode mode) {
         if (DalamudApi.ObjectTable.LocalPlayer is not { } player)
             return;
         _autoFormation.PickingPosition = false;
         _formationName = formationName;
         // nobody to follow at a fixed point
-        _mode = mode == SimpleMovementMode.Natural ? SimpleMovementMode.Precise : mode;
+        _mode = mode == MovementMode.Natural ? MovementMode.Precise : mode;
         _facing = player.Rotation;
     }
 

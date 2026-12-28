@@ -17,7 +17,7 @@ internal sealed partial class FormationLocalMovementExecutor {
         string formationName,
         int destinationPointIndex,
         FormationAnchorReference anchor,
-        SimpleMovementMode movementMode,
+        MovementMode movementMode,
         string logPrefix = "mopformationgoto",
         FormationAnchorReference? fallbackAnchor = null) {
         if (!TryGetFormation(formationName, logPrefix, out var formation))
@@ -78,7 +78,7 @@ internal sealed partial class FormationLocalMovementExecutor {
     public bool ExecuteChatSyncedFormation(
         string formationName,
         FormationAnchorReference anchor,
-        SimpleMovementMode movementMode,
+        MovementMode movementMode,
         FormationAnchorReference? fallbackAnchor = null) {
         const string logPrefix = "mopformation";
         if (!TryGetFormation(formationName, logPrefix, out var formation))
@@ -187,7 +187,7 @@ internal sealed partial class FormationLocalMovementExecutor {
         int anchorPointIndex,
         Vector3 anchorWorldPosition,
         float anchorWorldRotation,
-        SimpleMovementMode movementMode,
+        MovementMode movementMode,
         string logPrefix,
         FormationResolvedAnchor? resolvedAnchor = null,
         bool normalizeAnchorRotation = false) {
@@ -235,7 +235,7 @@ internal sealed partial class FormationLocalMovementExecutor {
         Configuration config,
         Vector3 position,
         float rotation,
-        SimpleMovementMode movementMode = SimpleMovementMode.Precise,
+        MovementMode movementMode = MovementMode.Precise,
         string? trackingKey = null,
         bool useFormationRelativeMovement = false) {
         simpleInputMovement.MoveTo(

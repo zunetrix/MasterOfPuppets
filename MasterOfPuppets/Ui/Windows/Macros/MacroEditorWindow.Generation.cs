@@ -510,8 +510,8 @@ internal partial class MacroEditorWindow {
                 Step = _macroGenStep,
                 Reverse = _macroGenReverse,
                 FormationMoveMode = _macroGenFormationMoveMode switch {
-                    1 => SimpleMovementMode.Natural,
-                    _ => SimpleMovementMode.Precise,
+                    1 => MovementMode.Natural,
+                    _ => MovementMode.Precise,
                 },
                 FormationMoveAnchorMode = _macroGenFormationMoveAnchorMode switch {
                     2 => FormationMoveAnchorMode.FocusTarget,

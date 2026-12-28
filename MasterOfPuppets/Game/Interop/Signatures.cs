@@ -6,8 +6,7 @@ namespace MasterOfPuppets;
 /// Use them with <c>[Signature(Signatures.X)]</c>, which fails the service when the pattern is gone, or with
 /// <c>SigScanner.TryScanText</c> where the plugin has to go on without that function.
 /// </summary>
-internal static class Signatures
-{
+internal static class Signatures {
     // Movement: OverrideMovement and OverrideCamera (vnavmesh)
 
     /// <summary>Reads the movement input while on the ground.</summary>

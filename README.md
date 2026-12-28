@@ -49,6 +49,7 @@ git pull origin main
  - https://github.com/KazWolfe/XIVDeck
  - https://github.com/Caraxi/SimpleTweaksPlugin
  - https://github.com/PunishXIV/Questionable
+ - https://github.com/PunishXIV/MappingTheRealm
  - https://github.com/grittyfrog/MacroMate
  - https://github.com/awgil/ffxiv_navmesh
  - https://github.com/Ennea/VeryImportantItem

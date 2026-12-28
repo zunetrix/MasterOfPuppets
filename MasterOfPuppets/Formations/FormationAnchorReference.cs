@@ -39,7 +39,7 @@ public sealed record FormationAnchorReference(FormationAnchorKind Kind, string? 
 
 public sealed record FormationAnchorParseResult(
     FormationAnchorReference Anchor,
-    SimpleMovementMode MovementMode,
+    MovementMode MovementMode,
     string? InvalidArgument,
     FormationAnchorReference? Fallback = null);
 
@@ -47,7 +47,7 @@ public static class FormationAnchorArgumentParser {
     public static FormationAnchorParseResult ParseAnchorAndArrival(
         IEnumerable<string> arguments,
         FormationAnchorReference? defaultAnchor = null,
-        SimpleMovementMode defaultMovementMode = SimpleMovementMode.Precise) {
+        MovementMode defaultMovementMode = MovementMode.Precise) {
         var anchor = defaultAnchor ?? FormationAnchorReference.Default;
         FormationAnchorReference? fallback = null;
         var movementMode = defaultMovementMode;

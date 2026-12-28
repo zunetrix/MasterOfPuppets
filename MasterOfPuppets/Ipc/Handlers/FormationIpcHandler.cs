@@ -30,8 +30,8 @@ internal sealed partial class FormationIpcHandler : IIpcHandler {
         if (!float.TryParse(message.StringData[4], NumberStyles.Float, CultureInfo.InvariantCulture, out float anchorRot)) return;
         if (!ulong.TryParse(message.StringData[5], NumberStyles.Integer, CultureInfo.InvariantCulture, out ulong anchorCid)) return;
         var movementMode = message.StringData.Length >= 7
-            ? SimpleInputMovement.ParseModeOrDefault(message.StringData[6], SimpleMovementMode.Precise)
-            : SimpleMovementMode.Precise;
+            ? SimpleInputMovement.ParseModeOrDefault(message.StringData[6], MovementMode.Precise)
+            : MovementMode.Precise;
         var anchorGameObjectId = message.StringData.Length >= 8
             && ulong.TryParse(message.StringData[7], NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsedObjectId)
                 ? parsedObjectId
@@ -108,8 +108,8 @@ internal sealed partial class FormationIpcHandler : IIpcHandler {
         if (!int.TryParse(message.StringData[7], NumberStyles.Integer, CultureInfo.InvariantCulture, out var step)) return;
         if (!int.TryParse(message.StringData[8], NumberStyles.Integer, CultureInfo.InvariantCulture, out var sequenceIndex)) return;
         var movementMode = message.StringData.Length >= 10
-            ? SimpleInputMovement.ParseModeOrDefault(message.StringData[9], SimpleMovementMode.Precise)
-            : SimpleMovementMode.Precise;
+            ? SimpleInputMovement.ParseModeOrDefault(message.StringData[9], MovementMode.Precise)
+            : MovementMode.Precise;
         var anchorGameObjectId = message.StringData.Length >= 12
             && ulong.TryParse(message.StringData[11], NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsedObjectId)
                 ? parsedObjectId

@@ -46,7 +46,7 @@ public class MovementPlannerTests {
     [InlineData(60, 1)]
     [InlineData(144, 1)]
     public void Precise_ArrivesWithinTheGoal_AtAnyFrameRate(int fps, int lagFrames) {
-        var planner = new MovementPlanner([new Vector3(3f, 0f, 4f)], SimpleMovementMode.Precise, 0.1f);
+        var planner = new MovementPlanner([new Vector3(3f, 0f, 4f)], MovementMode.Precise, 0.1f);
 
         var (status, error, seconds) = Simulate(planner, fps, lagFrames);
 
@@ -59,7 +59,7 @@ public class MovementPlannerTests {
     [InlineData(30)]
     [InlineData(60)]
     public void Precise_StillArrivesWithinThePrecision_WhenTheGameIgnoresTheInputStrength(int fps) {
-        var planner = new MovementPlanner([new Vector3(3f, 0f, 4f)], SimpleMovementMode.Precise, 0.1f);
+        var planner = new MovementPlanner([new Vector3(3f, 0f, 4f)], MovementMode.Precise, 0.1f);
 
         var (status, error, _) = Simulate(planner, fps, lagFrames: 0, snapInput: true);
 
@@ -69,7 +69,7 @@ public class MovementPlannerTests {
 
     [Fact]
     public void Precise_GivesUp_WhenBlockedNearTheDestination() {
-        var planner = new MovementPlanner([new Vector3(0f, 0f, 0.5f)], SimpleMovementMode.Precise, 0.1f);
+        var planner = new MovementPlanner([new Vector3(0f, 0f, 0.5f)], MovementMode.Precise, 0.1f);
 
         var (status, _, seconds) = Simulate(planner, 60, 0, maxStep: 0f);
 
@@ -79,7 +79,7 @@ public class MovementPlannerTests {
 
     [Fact]
     public void Precise_AcceptsThePrecision_WhenBlockedInsideIt() {
-        var planner = new MovementPlanner([new Vector3(0f, 0f, 0.2f)], SimpleMovementMode.Precise, 0.3f);
+        var planner = new MovementPlanner([new Vector3(0f, 0f, 0.2f)], MovementMode.Precise, 0.3f);
 
         var (status, _, seconds) = Simulate(planner, 60, 0, maxStep: 0f);
 
@@ -89,7 +89,7 @@ public class MovementPlannerTests {
 
     [Fact]
     public void Precise_KeepsRunning_WhileFar() {
-        var planner = new MovementPlanner([new Vector3(0f, 0f, 5f)], SimpleMovementMode.Precise, 0.1f);
+        var planner = new MovementPlanner([new Vector3(0f, 0f, 5f)], MovementMode.Precise, 0.1f);
 
         var plan = planner.Plan(Vector3.Zero, 0, 1f / 60f, walking: false);
 
@@ -99,7 +99,7 @@ public class MovementPlannerTests {
 
     [Fact]
     public void Precise_IgnoresTheHeight() {
-        var planner = new MovementPlanner([new Vector3(1f, 30f, 1f)], SimpleMovementMode.Precise, 0.1f);
+        var planner = new MovementPlanner([new Vector3(1f, 30f, 1f)], MovementMode.Precise, 0.1f);
 
         Assert.Equal(MovementStatus.Arrived, planner.Plan(new Vector3(1f, 0f, 1f), 0, 1f / 60f, false).Status);
     }
@@ -107,7 +107,7 @@ public class MovementPlannerTests {
     [Fact]
     public void InReach_EndsTheMove_BeforeTheCenterOfASolidObject() {
         var inReach = false;
-        var planner = new MovementPlanner([new Vector3(0f, 0f, 20f)], SimpleMovementMode.Precise, 0.3f, () => inReach);
+        var planner = new MovementPlanner([new Vector3(0f, 0f, 20f)], MovementMode.Precise, 0.3f, () => inReach);
 
         Assert.Equal(MovementStatus.Moving, planner.Plan(new Vector3(0f, 0f, 5f), 0, 1f / 60f, false).Status);
         inReach = true;
@@ -123,7 +123,7 @@ public class MovementPlannerTests {
 
     [Fact]
     public void Continuous_NeverWalks_AndEndsOnceItPassesThePoint() {
-        var planner = new MovementPlanner([new Vector3(0f, 0f, 1f)], SimpleMovementMode.Continuous, 0.05f);
+        var planner = new MovementPlanner([new Vector3(0f, 0f, 1f)], MovementMode.Continuous, 0.05f);
 
         Assert.False(planner.Plan(new Vector3(0f, 0f, 0f), 0, 1f / 60f, false).Walk);
         Assert.Equal(MovementStatus.Moving, planner.Plan(new Vector3(0f, 0f, 0.9f), 16, 1f / 60f, false).Status);
@@ -132,7 +132,7 @@ public class MovementPlannerTests {
 
     [Fact]
     public void Natural_HoldsOnTheSlot_AndResumesWhenItMoves() {
-        var planner = new MovementPlanner([new Vector3(0f, 0f, 1f)], SimpleMovementMode.Natural, 0.1f);
+        var planner = new MovementPlanner([new Vector3(0f, 0f, 1f)], MovementMode.Natural, 0.1f);
 
         Assert.Equal(MovementStatus.Moving, planner.Plan(Vector3.Zero, 0, 1f / 60f, false).Status);
         Assert.Equal(MovementStatus.Holding, planner.Plan(new Vector3(0f, 0f, 0.95f), 16, 1f / 60f, false).Status);
@@ -151,7 +151,7 @@ public class MovementPlannerTests {
         var frame = 1f / fps;
         var speed = walking ? MovementPlanner.WalkSpeed : MovementPlanner.RunSpeed;
         var slot = new Vector3(0f, 0f, 1f);
-        var planner = new MovementPlanner([slot], SimpleMovementMode.Natural, 0.1f);
+        var planner = new MovementPlanner([slot], MovementMode.Natural, 0.1f);
         var position = Vector3.Zero;
         var pending = Vector3.Zero;
         var plan = default(MovementPlan);
@@ -188,7 +188,7 @@ public class MovementPlannerTests {
         const float deadZone = 0.36f;
         var frame = 1f / fps;
         var slot = new Vector3(0f, 0f, 3f);
-        var planner = new MovementPlanner([slot], SimpleMovementMode.Natural, 0.1f);
+        var planner = new MovementPlanner([slot], MovementMode.Natural, 0.1f);
         var position = Vector3.Zero;
         var pending = Vector3.Zero;
         var plan = default(MovementPlan);
@@ -208,7 +208,7 @@ public class MovementPlannerTests {
 
     [Fact]
     public void Natural_DoesNotWalk_BehindASlotThatKeepsMoving() {
-        var planner = new MovementPlanner([new Vector3(0f, 0f, 0.5f)], SimpleMovementMode.Natural, 0.1f);
+        var planner = new MovementPlanner([new Vector3(0f, 0f, 0.5f)], MovementMode.Natural, 0.1f);
         for (var i = 0; i < 300; i++) {
             // always half a yalm behind
             var position = new Vector3(0f, 0f, i * 0.04f);
@@ -221,7 +221,7 @@ public class MovementPlannerTests {
     public void Path_GoesToTheNextWaypoint_OnceItPassesOne() {
         var corner = new Vector3(0f, 0f, 5f);
         var end = new Vector3(5f, 0f, 5f);
-        var planner = new MovementPlanner([corner, end], SimpleMovementMode.Precise, 0.1f);
+        var planner = new MovementPlanner([corner, end], MovementMode.Precise, 0.1f);
 
         Assert.Equal(corner, planner.Plan(Vector3.Zero, 0, 1f / 60f, false).Target);
         // half a yalm to the side of the corner, already past it
