@@ -3,6 +3,10 @@ using System.Numerics;
 
 using Dalamud.Hooking;
 
+using FFXIVClientStructs.FFXIV.Client.Game.Control;
+
+using GameCamera = FFXIVClientStructs.FFXIV.Client.Game.Camera;
+
 namespace MasterOfPuppets.Camera;
 
 /// <summary>Raises the camera above the character (camhack) through a hook on the world camera position.</summary>
@@ -24,15 +28,12 @@ internal sealed unsafe class GameCameraManager : IDisposable {
     );
 
     public GameCameraManager() {
-        var camManager = (CameraManager*)
-            FFXIVClientStructs.FFXIV.Client.Game.Control.CameraManager.Instance();
-
-        if (camManager == null || camManager->worldCamera == null)
+        var camManager = CameraManager.Instance();
+        if (camManager == null || camManager->Camera == null)
             return;
 
-        var vtbl = camManager->worldCamera->vtbl;
-
-        // set position
+        // set position: ClientStructs does not map this virtual function
+        var vtbl = *(nint**)camManager->Camera;
         _hook = DalamudApi.GameInteropProvider.HookFromAddress<GetCameraPositionDelegate>(vtbl[15], Detour);
 
         _hook.Enable();

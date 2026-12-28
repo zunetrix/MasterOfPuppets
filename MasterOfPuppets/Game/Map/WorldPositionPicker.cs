@@ -36,13 +36,13 @@ internal static unsafe class WorldPositionPicker {
         return true;
     }
 
-    /// <summary>Camera azimuth (<see cref="CameraEx.DirH"/>); the camera looks towards <c>DirH + π</c> in game rotation.</summary>
+    /// <summary>Camera azimuth (<c>Camera.DirH</c>); the camera looks towards <c>DirH + π</c> in game rotation.</summary>
     public static float GetCameraDirH() {
         var manager = CameraManager.Instance();
         if (manager == null)
             return 0f;
 
-        var camera = (CameraEx*)manager->GetActiveCamera();
+        var camera = manager->GetActiveCamera();
         return camera == null ? 0f : camera->DirH;
     }
 }

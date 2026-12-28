@@ -53,7 +53,7 @@ public static class AutoFormationPlanner {
 
     /// <summary>Rotation of the shape's frame, in game radians (0 = the shape as drawn, north up).</summary>
     /// <param name="anchorFacing">Facing of the anchor (game rotation).</param>
-    /// <param name="cameraDirH">Camera azimuth (<c>CameraEx.DirH</c>); the camera looks towards <c>DirH + π</c>.</param>
+    /// <param name="cameraDirH">Camera azimuth (<c>Camera.DirH</c>); the camera looks towards <c>DirH + π</c>.</param>
     public static float ResolveFrameRotation(AutoFormationOrientation orientation, float rotationDegrees, float anchorFacing, float cameraDirH) {
         var baseRotation = orientation switch {
             AutoFormationOrientation.AnchorFacing => anchorFacing,

@@ -21,8 +21,7 @@ internal sealed unsafe class DisconnectRecoveryManager : IDisposable {
         LoggingIn,
     }
 
-    // LobbyErrorHandler(a1, a2, errorInfo): errorInfo+0 flags, errorInfo+8 error code
-    private const string LobbyErrorHandlerSig = "40 53 48 83 EC 30 48 8B D9 49 8B C8 E8 ?? ?? ?? ?? 8B D0";
+    // see Signatures.LobbyErrorHandler
     private const ushort AuthErrorCode = 0x332C;       // session auth failed: only a client restart fixes it
     private const ushort ConnectionLostCode = 0x3E80;  // "server connection lost": returns to title instead of closing
     private const int TitleWaitTimeoutMs = 120_000;
@@ -69,7 +68,7 @@ internal sealed unsafe class DisconnectRecoveryManager : IDisposable {
         _autoLogin = autoLogin;
 
         try {
-            if (DalamudApi.SigScanner.TryScanText(LobbyErrorHandlerSig, out var address)) {
+            if (DalamudApi.SigScanner.TryScanText(Signatures.LobbyErrorHandler, out var address)) {
                 _lobbyErrorHook = DalamudApi.GameInteropProvider.HookFromAddress<LobbyErrorHandlerDelegate>(address, LobbyErrorHandlerDetour);
                 _lobbyErrorHook.Enable();
             } else {

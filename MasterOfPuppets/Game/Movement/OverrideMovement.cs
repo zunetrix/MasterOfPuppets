@@ -69,8 +69,12 @@ public unsafe class OverrideMovement : IDisposable {
     // -------------------------------------------------------------------------
 
     private delegate bool RMIWalkIsInputEnabled(void* self);
-    private readonly RMIWalkIsInputEnabled _rmiWalkIsInputEnabled1;
-    private readonly RMIWalkIsInputEnabled _rmiWalkIsInputEnabled2;
+
+    [Signature(Signatures.RmiWalkIsInputEnabled1)]
+    private readonly RMIWalkIsInputEnabled _rmiWalkIsInputEnabled1 = null;
+
+    [Signature(Signatures.RmiWalkIsInputEnabled2)]
+    private readonly RMIWalkIsInputEnabled _rmiWalkIsInputEnabled2 = null;
 
     // -------------------------------------------------------------------------
     // RMIWalk hook
@@ -82,7 +86,7 @@ public unsafe class OverrideMovement : IDisposable {
         float* sumLeft, float* sumForward, float* sumTurnLeft,
         byte* haveBackwardOrStrafe, byte* a6, byte bAdditiveUnk);
 
-    [Signature("E8 ?? ?? ?? ?? 80 7B 3E 00 48 8D 3D")]
+    [Signature(Signatures.RmiWalk)]
     private readonly Hook<RMIWalkDelegate> _rmiWalkHook = null;
 
     // -------------------------------------------------------------------------
@@ -91,7 +95,7 @@ public unsafe class OverrideMovement : IDisposable {
 
     private delegate void RMIFlyDelegate(void* self, PlayerMoveControllerFlyInput* result);
 
-    [Signature("E8 ?? ?? ?? ?? 0F B6 0D ?? ?? ?? ?? B8")]
+    [Signature(Signatures.RmiFly)]
     private readonly Hook<RMIFlyDelegate> _rmiFlyHook = null;
 
     // -------------------------------------------------------------------------
@@ -108,7 +112,7 @@ public unsafe class OverrideMovement : IDisposable {
 
     private delegate byte MoveControlIsInputActiveDelegate(void* self, byte inputSourceFlags);
 
-    [Signature("E8 ?? ?? ?? ?? 84 C0 74 09 84 DB 74 1A")]
+    [Signature(Signatures.MoveControlIsInputActive)]
     private readonly Hook<MoveControlIsInputActiveDelegate> _mcIsInputActiveHook = null;
 
     // -------------------------------------------------------------------------
@@ -116,11 +120,6 @@ public unsafe class OverrideMovement : IDisposable {
     // -------------------------------------------------------------------------
 
     public OverrideMovement() {
-        var rmiWalkIsInputEnabled1Addr = DalamudApi.SigScanner.ScanText("E8 ?? ?? ?? ?? 84 C0 75 10 38 43 3C");
-        var rmiWalkIsInputEnabled2Addr = DalamudApi.SigScanner.ScanText("E8 ?? ?? ?? ?? 84 C0 75 03 88 47 3F");
-        _rmiWalkIsInputEnabled1 = Marshal.GetDelegateForFunctionPointer<RMIWalkIsInputEnabled>(rmiWalkIsInputEnabled1Addr);
-        _rmiWalkIsInputEnabled2 = Marshal.GetDelegateForFunctionPointer<RMIWalkIsInputEnabled>(rmiWalkIsInputEnabled2Addr);
-
         DalamudApi.GameInteropProvider.InitializeFromAttributes(this);
         DalamudApi.GameConfig.UiControlChanged += OnConfigChanged;
         UpdateLegacyMode();
@@ -242,7 +241,7 @@ public unsafe class OverrideMovement : IDisposable {
             : default;
 
         var refDir = _legacyMode
-            ? ((CameraEx*)CameraManager.Instance()->GetActiveCamera())->DirH.Radians() + 180.Degrees()
+            ? CameraManager.Instance()->GetActiveCamera()->DirH.Radians() + 180.Degrees()
             : player.Rotation.Radians();
 
         LastInputScale = GetInputScale(dist.Length(), ApproachStep);

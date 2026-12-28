@@ -7,6 +7,7 @@ using System.Text;
 
 using Dalamud.Hooking;
 
+using FFXIVClientStructs.FFXIV.Client.System.Resource;
 using FFXIVClientStructs.FFXIV.Client.System.Resource.Handle;
 
 namespace MasterOfPuppets;
@@ -18,9 +19,6 @@ namespace MasterOfPuppets;
 /// </summary>
 internal sealed unsafe class GameVfxManager : IDisposable {
     // based on: Penumbra
-    private const string GetResourceSyncSig = "E8 ?? ?? ?? ?? 48 8B C8 8B C3 F0 0F C0 81";
-    private const string GetResourceAsyncSig = "E8 ?? ?? ?? 00 48 8B D8 EB ?? F0 FF 83 ?? ?? 00 00";
-
     private const uint ResourceTypeAvfx = 0x61766678; // "avfx"
     private const string NothingPath = "vfx/path/nothing.avfx";
     private const int MaxRecentPaths = 200;
@@ -106,9 +104,10 @@ internal sealed unsafe class GameVfxManager : IDisposable {
         RefreshBlockList();
 
         try {
-            if (!DalamudApi.SigScanner.TryScanText(GetResourceSyncSig, out var syncAddr)
-                || !DalamudApi.SigScanner.TryScanText(GetResourceAsyncSig, out var asyncAddr)) {
-                DalamudApi.PluginLog.Warning("[VfxHack] GetResource signatures not found, VFX blocking unavailable");
+            var syncAddr = (nint)ResourceManager.MemberFunctionPointers.GetResourceSync;
+            var asyncAddr = (nint)ResourceManager.MemberFunctionPointers.GetResourceAsync;
+            if (syncAddr == 0 || asyncAddr == 0) {
+                DalamudApi.PluginLog.Warning("[VfxHack] GetResource functions not found, VFX blocking unavailable");
                 return;
             }
 
@@ -187,7 +186,7 @@ internal sealed unsafe class GameVfxManager : IDisposable {
 
     private bool CheckAvailable() {
         if (Available) return true;
-        DalamudApi.ChatGui.PrintError("MOP: VfxHack unavailable (signature not found)");
+        DalamudApi.ChatGui.PrintError("MOP: VfxHack unavailable (game function not found)");
         return false;
     }
 

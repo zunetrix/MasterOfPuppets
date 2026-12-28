@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
-using System.Runtime.InteropServices;
 
 using Dalamud.Game.ClientState.Objects.Enums;
 using Dalamud.Game.ClientState.Objects.SubKinds;
@@ -22,9 +21,10 @@ internal partial class MovementManager {
     /// <summary>Accepted distance when something blocks the exact position.</summary>
     private const float BlockedPrecision = 0.3f;
 
+    private const int MaxStuckRetries = 3;
+
     private readonly Configuration _config;
     private readonly MovementEngine _engine;
-    private const int MaxStuckRetries = 3;
 
     private bool StartEngine(IReadOnlyList<Vector3> waypoints, Angle? facing = null, Func<bool>? isInReach = null) =>
         _engine.Start(new MovementRequest {
@@ -156,14 +156,13 @@ internal partial class MovementManager {
         });
     }
 
-    /// <summary>Forces walk mode during auto-run as well as manual movement.</summary>
+    /// <summary>Enables or disables walk mode, during auto-run too.</summary>
     public static unsafe void SetWalkingAutoRun(bool isWalking) {
         DalamudApi.Framework.RunOnFrameworkThread(() => {
             var control = Control.Instance();
             if (control == null) return;
-            control->IsWalking = true;
-            const int isWalkingWhileAutoRunOffset = 29976;
-            Marshal.WriteByte((nint)control, isWalkingWhileAutoRunOffset, 0x1);
+            control->IsWalking = isWalking;
+            control->IsWalkingDuringAutorun = isWalking;
         });
     }
 

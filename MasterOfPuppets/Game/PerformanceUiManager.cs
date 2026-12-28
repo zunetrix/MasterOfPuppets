@@ -32,12 +32,7 @@ internal sealed unsafe class PerformanceUiManager : IFrameworkTickable, IDisposa
     /// <summary>Bits the chat requires before it opens a menu.</summary>
     public const ushort RequiredMask = 0xA4;
 
-    // UIInputModule: ((Flags & 0xA4) == 0xA4) && !(Block & 1). The field offsets (0x16, 0x14) are kept in the
-    // signature on purpose: if a patch moves them it no longer matches, and UIInputModuleEx is never used.
-    private const string CanUseChatMenusSig = "F6 41 16 01 74 ?? 32 C0 C3 0F B6 41 14 24 A4 3C A4 0F 94 C0 C3";
-
-    // TargetSystem: Flags |= 0x20 and forgets the hovered object. Same reason to keep the offset (0x135).
-    private const string LockTargetSig = "80 89 35 01 00 00 20 33 C0 48 89 81 ?? ?? ?? ?? 48 89 81 ?? ?? ?? ?? C3";
+    /// <summary>TargetSystem flag, see <see cref="Signatures.LockTarget"/>.</summary>
     public const byte TargetLockBit = 0x20;
 
     // groups whose hiding clears the flag: the game ignores ActionBars (0x10) here
@@ -55,11 +50,11 @@ internal sealed unsafe class PerformanceUiManager : IFrameworkTickable, IDisposa
         _config = config;
         _condition = condition;
 
-        ChatMenuAvailable = sigScanner.TryScanText(CanUseChatMenusSig, out _);
+        ChatMenuAvailable = sigScanner.TryScanText(Signatures.CanUseChatMenus, out _);
         if (!ChatMenuAvailable)
             DalamudApi.PluginLog.Warning("[PerformanceUi] chat menu check not found, chat menu option disabled");
 
-        TargetAvailable = sigScanner.TryScanText(LockTargetSig, out _);
+        TargetAvailable = sigScanner.TryScanText(Signatures.LockTarget, out _);
         if (!TargetAvailable)
             DalamudApi.PluginLog.Warning("[PerformanceUi] target lock not found, target option disabled");
     }

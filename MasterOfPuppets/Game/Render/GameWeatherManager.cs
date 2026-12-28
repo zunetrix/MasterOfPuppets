@@ -17,9 +17,6 @@ namespace MasterOfPuppets;
 /// </summary>
 internal sealed class GameWeatherManager : IDisposable {
     // based on: Weatherman (NightmareXIV/Weatherman)
-    private const string TimeFunctionSig = "48 89 5C 24 ?? 57 48 83 EC 30 4C 8B 15";
-    private const string WeatherFunctionSig = "48 89 5C 24 ?? 57 48 83 EC 30 80 B9 ?? ?? ?? ?? ?? 49 8B F8 0F 29 74 24 ?? 48 8B D9 0F 28 F1";
-
     public const int SecondsInDay = 24 * 60 * 60;
     public const int DefaultTimeSeconds = 6 * 60 * 60;
     public const byte ClearSkiesWeatherId = 1;
@@ -86,12 +83,12 @@ internal sealed class GameWeatherManager : IDisposable {
 
         try {
             // mov r9, [r10+1778h] -> mov r9, imm32 (see TimePatch)
-            _timeAddress = FindInstruction("time", TimeFunctionSig, 0x19, [0x4D, 0x8B, 0x8A, 0x78, 0x17, 0x00, 0x00]);
+            _timeAddress = FindInstruction("time", Signatures.RenderTime, 0x19, [0x4D, 0x8B, 0x8A, 0x78, 0x17, 0x00, 0x00]);
             // mov rcx, [r10+1778h] -> mov rcx, 0 (day 1 of the moon cycle)
-            if (FindInstruction("day", TimeFunctionSig, 0x12C, [0x49, 0x8B, 0x8A, 0x78, 0x17, 0x00, 0x00]) is { } dayAddress)
+            if (FindInstruction("day", Signatures.RenderTime, 0x12C, [0x49, 0x8B, 0x8A, 0x78, 0x17, 0x00, 0x00]) is { } dayAddress)
                 _dayPatch = new MemoryReplacement(dayAddress, [0x48, 0xC7, 0xC1, 0x00, 0x00, 0x00, 0x00]);
             // movzx edx, byte [rax+26h] -> mov dl, imm8; nop; nop (see WeatherPatch)
-            _weatherAddress = FindInstruction("weather", WeatherFunctionSig, 0x55, [0x0F, 0xB6, 0x50, 0x26]);
+            _weatherAddress = FindInstruction("weather", Signatures.RenderWeather, 0x55, [0x0F, 0xB6, 0x50, 0x26]);
         } catch (Exception ex) {
             DalamudApi.PluginLog.Error(ex, "[FixedWeather] failed to find the game code");
         }

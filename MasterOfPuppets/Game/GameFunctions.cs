@@ -1,29 +1,26 @@
 using System;
 using System.Numerics;
-using System.Runtime.InteropServices;
 
 using FFXIVClientStructs.FFXIV.Client.Game;
 using FFXIVClientStructs.FFXIV.Client.Game.Event;
 
 using MasterOfPuppets.Movement;
 
+using CharacterStruct = FFXIVClientStructs.FFXIV.Client.Game.Character.Character;
+
 namespace MasterOfPuppets;
 
-// from: https://github.com/PunishXIV/Questionable/blob/new-main/Questionable/Functions/GameFunctions.cs
 public static unsafe class GameFunctions {
     private static readonly nint _followStruct;
 
     static GameFunctions() {
         if (!DalamudApi.SigScanner.TryGetStaticAddressFromSig(
-            "48 8D 15 ?? ?? ?? ?? 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 0F B6 47 3E",
+            Signatures.FollowStruct,
             out _followStruct))
             DalamudApi.PluginLog.Warning("[GameFunctions] FollowStruct not found");
     }
 
-    private delegate void AbandonDutyDelegate(bool a1);
-    private static readonly AbandonDutyDelegate _abandonDuty =
-        Marshal.GetDelegateForFunctionPointer<AbandonDutyDelegate>(EventFramework.Addresses.LeaveCurrentContent.Value);
-    public static void AbandonDuty() => _abandonDuty(false);
+    public static void AbandonDuty() => EventFramework.LeaveCurrentContent(false);
 
     /// <summary>
     /// Rotates the local player to face the given angle reliably.
@@ -50,8 +47,8 @@ public static unsafe class GameFunctions {
 
         // Reset DesiredRotation so the interpolator does not undo our
         // facing on the very next frame.
-        var pm = (PlayerMove*)player.Address;
-        pm->Move.Interpolation.DesiredRotation = angle.Rad;
+        var character = (CharacterStruct*)player.Address;
+        ((MoveControllerEx*)&character->MoveController)->DesiredRotation = angle.Rad;
     }
 
     // TODO: find why this simply use wont work with move/formation
