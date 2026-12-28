@@ -137,6 +137,8 @@ internal partial class MacroEditorWindow : ThemedWindow {
     }
 
     private void RessetState() {
+        _routeEditor.End();
+        _editedRoute = null;
         MacroItem = new();
         EditingExistingMacro = false;
         _standaloneSave = null;
@@ -268,6 +270,7 @@ internal partial class MacroEditorWindow : ThemedWindow {
             _openGenerator = false;
         }
         DrawMacroCommandGeneratorModal();
+        DrawMacroGeneratorRouteEditor();
     }
 
     private void HandleShortcuts() {

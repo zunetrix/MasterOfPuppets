@@ -22,6 +22,11 @@ internal partial class MacroEditorWindow {
     private int _macroGenExistingFormationCommandStyle;
     private int _macroGenFormationMoveMode;
     private bool _macroGenShapeUsePath = true;
+
+    private readonly RouteWorldEditor _routeEditor = new();
+    /// <summary>The points as edited in the world, in place of the ones of the shape or the formation.</summary>
+    private Formation? _editedRoute;
+    private int _editedRouteOriginIndex;
     private int _macroGenFormationMoveAnchorMode;
     private bool _macroGenLinkPetTraversalToMovement = true;
     private int _macroGenPetStep = 1;
@@ -82,7 +87,8 @@ internal partial class MacroEditorWindow {
 
         DrawMacroGeneratorLabel("Generate from", "Use an existing formation as-is, or generate a new shape while copying character assignments from a formation.");
         ImGui.SetNextItemWidth(220);
-        ImGui.Combo("##macroGenSource", ref _macroGenSource, MacroGeneratorSourceNames, MacroGeneratorSourceNames.Length);
+        if (ImGui.Combo("##macroGenSource", ref _macroGenSource, MacroGeneratorSourceNames, MacroGeneratorSourceNames.Length))
+            _editedRoute = null;
 
         DrawMacroGeneratorLabel(
             _macroGenSource == 0 ? "Formation" : "Character assignments",
@@ -91,18 +97,22 @@ internal partial class MacroEditorWindow {
                 : "The formation used only to decide which characters/groups receive generated shape commands. Assignments are copied by point number.");
         ImGui.SetNextItemWidth(220);
         var formationNames = formations.Select(f => f.Name).ToArray();
-        ImGui.Combo("##macroGenFormation", ref _macroGenFormationIndex, formationNames, formationNames.Length);
+        if (ImGui.Combo("##macroGenFormation", ref _macroGenFormationIndex, formationNames, formationNames.Length))
+            _editedRoute = null;
         selectedFormation = formations[_macroGenFormationIndex];
 
         originResolved = FormationMacroGenerator.TryResolveAssignedPointIndex(selectedFormation, localCid, _config.CidsGroups, out originPointIndex);
         originLabel = originResolved
             ? FormatMacroGeneratorPointLabel(selectedFormation, originPointIndex)
             : "Current character is not assigned to this formation.";
+        if (_editedRoute != null && UsesRelativeMoves)
+            originPointIndex = _editedRouteOriginIndex;
 
         if (_macroGenSource == 1) {
             ImGui.Separator();
             DrawMacroGeneratorSectionTitle("Shape");
-            DrawMacroGeneratorShapeControls(selectedFormation.Points.Count);
+            using (ImRaii.Disabled(_editedRoute != null))
+                DrawMacroGeneratorShapeControls(selectedFormation.Points.Count);
         }
 
         ImGui.Separator();
@@ -117,6 +127,8 @@ internal partial class MacroEditorWindow {
         }
 
         DrawMacroGeneratorAdvancedControls();
+        if (UsesRelativeMoves && originResolved)
+            DrawMacroGeneratorRouteControls(selectedFormation, originPointIndex);
 
         ImGui.Separator();
 
@@ -138,6 +150,48 @@ internal partial class MacroEditorWindow {
         DrawMacroGeneratorCancelButton();
 
         ImGui.EndPopup();
+    }
+
+    /// <summary>Shows the points in the world around the current character, with the button to edit them there.</summary>
+    private void DrawMacroGeneratorRouteControls(Formation assignmentFormation, int originPointIndex) {
+        if (DalamudApi.ObjectTable.LocalPlayer is not { } player)
+            return;
+
+        var route = BuildMacroGeneratorSourceFormation(assignmentFormation);
+        if (!route.Points.IndexExists(originPointIndex))
+            return;
+        _routeEditor.DrawRoute(route, originPointIndex, _macroGenStep, player.Position, player.Rotation);
+
+        DrawMacroGeneratorLabel("Points", "They are drawn in the world, around the current character. Edit them there to change the route; the saved formation is not changed.");
+        if (ImGui.Button("Edit in the world##macroGenEditRoute")) {
+            _editedRoute = route;
+            _editedRouteOriginIndex = originPointIndex;
+            _routeEditor.Begin(route, originPointIndex);
+            ImGui.CloseCurrentPopup();
+        }
+        if (_editedRoute != null) {
+            ImGui.SameLine();
+            if (ImGui.Button("Discard edits##macroGenDiscardRoute"))
+                _editedRoute = null;
+            ImGui.SameLine();
+            ImGui.TextDisabled($"{route.Points.Count} edited points");
+        }
+    }
+
+    /// <summary>The world editor takes the place of the generator while it is open, because a modal keeps the mouse.</summary>
+    private void DrawMacroGeneratorRouteEditor() {
+        if (!_routeEditor.IsEditing)
+            return;
+        if (_editedRoute == null || DalamudApi.ObjectTable.LocalPlayer is not { } player) {
+            _routeEditor.End();
+            return;
+        }
+
+        _routeEditor.DrawRoute(_editedRoute, _editedRouteOriginIndex, _macroGenStep, player.Position, player.Rotation);
+        if (_routeEditor.DrawEditor(ref _editedRoute, ref _editedRouteOriginIndex, player.Position, player.Rotation))
+            return;
+        _routeEditor.End();
+        _openGenerator = true;
     }
 
     private static void DrawMacroGeneratorCancelButton() {
@@ -495,6 +549,7 @@ internal partial class MacroEditorWindow {
             : MacroItem.Commands.Count;
         MacroItem.Commands.InsertRange(insertIndex, result.Macro.Commands.Select(command => command.Clone()).ToList());
         SelectedCommandIndex = insertIndex;
+        _editedRoute = null;
 
         if (result.Warnings.Count > 0) {
             var warningText = string.Join("\n", result.Warnings.Distinct().Take(8));
@@ -520,6 +575,8 @@ internal partial class MacroEditorWindow {
     }
 
     private Formation BuildMacroGeneratorSourceFormation(Formation assignmentFormation) {
+        if (_editedRoute != null && UsesRelativeMoves)
+            return _editedRoute.Clone();
         if (_macroGenSource == 0)
             return assignmentFormation.Clone();
 
