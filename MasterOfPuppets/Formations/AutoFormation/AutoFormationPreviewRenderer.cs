@@ -118,7 +118,7 @@ internal sealed class AutoFormationPreviewRenderer : IDisposable {
             case FormationShapeType.Lissajous:
             case FormationShapeType.FigureEight:
                 if (ring.Length >= 3)
-                    draw.PolylineClosed(ring, ColorShape, 1.5f);
+                    draw.Polyline(ring, ColorShape, 1.5f, closed: true);
                 break;
             case FormationShapeType.Line:
             case FormationShapeType.StaggeredLine:
@@ -128,8 +128,7 @@ internal sealed class AutoFormationPreviewRenderer : IDisposable {
             case FormationShapeType.Spiral:
             case FormationShapeType.LogarithmicSpiral:
             case FormationShapeType.Chevron:
-                for (var i = 0; i < ring.Length - 1; i++)
-                    draw.Line(ring[i], ring[i + 1], ColorShape, 1.5f);
+                draw.Polyline(ring, ColorShape, 1.5f);
                 break;
         }
     }

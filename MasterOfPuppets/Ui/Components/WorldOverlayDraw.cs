@@ -18,6 +18,8 @@ namespace MasterOfPuppets;
 /// </summary>
 internal readonly unsafe struct WorldOverlayDraw {
     private const float NearW = 0.1f;
+    private const uint OutlineColor = 0xC0000000;
+    private const float OutlineThickness = 1f;
 
     private readonly ImDrawListPtr _drawList;
     private readonly Matrix4x4 _viewProjection;
@@ -59,13 +61,41 @@ internal readonly unsafe struct WorldOverlayDraw {
         return true;
     }
 
-    public void Line(Vector3 a, Vector3 b, uint color, float thickness = 2f) {
+    /// <summary>Line with a dark edge on each side, so it can be seen on bright ground.</summary>
+    public void Line(Vector3 a, Vector3 b, uint color, float thickness = 2f) => Polyline([a, b], color, thickness);
+
+    /// <summary>Connected lines. The dark edges go first, so the edge of one line never covers the next one.</summary>
+    public void Polyline(ReadOnlySpan<Vector3> points, uint color, float thickness = 2f, bool closed = false) {
         if (!IsValid)
             return;
+        var count = closed ? points.Length : points.Length - 1;
+        for (var i = 0; i < count; i++) {
+            if (ProjectLine(points[i], points[(i + 1) % points.Length], out var from, out var to))
+                DrawEdges(from, to, thickness);
+        }
+        for (var i = 0; i < count; i++) {
+            if (ProjectLine(points[i], points[(i + 1) % points.Length], out var from, out var to))
+                _drawList.AddLine(from, to, color, thickness);
+        }
+    }
+
+    // beside the line and not under it: a dark line below would darken the translucent colors
+    private void DrawEdges(Vector2 from, Vector2 to, float thickness) {
+        var length = Vector2.Distance(from, to);
+        if (length < 0.01f)
+            return;
+        var direction = (to - from) / length;
+        var side = new Vector2(-direction.Y, direction.X) * ((thickness + OutlineThickness) * 0.5f);
+        _drawList.AddLine(from + side, to + side, OutlineColor, OutlineThickness);
+        _drawList.AddLine(from - side, to - side, OutlineColor, OutlineThickness);
+    }
+
+    private bool ProjectLine(Vector3 a, Vector3 b, out Vector2 from, out Vector2 to) {
+        from = to = default;
         var ca = Vector4.Transform(new Vector4(a, 1f), _viewProjection);
         var cb = Vector4.Transform(new Vector4(b, 1f), _viewProjection);
         if (ca.W < NearW && cb.W < NearW)
-            return;
+            return false;
 
         // cut the part behind the near plane
         if (ca.W < NearW)
@@ -73,7 +103,9 @@ internal readonly unsafe struct WorldOverlayDraw {
         else if (cb.W < NearW)
             cb = Vector4.Lerp(cb, ca, (NearW - cb.W) / (ca.W - cb.W));
 
-        _drawList.AddLine(ToScreen(ca), ToScreen(cb), color, thickness);
+        from = ToScreen(ca);
+        to = ToScreen(cb);
+        return true;
     }
 
     public void DashedLine(Vector3 a, Vector3 b, uint color, float thickness = 1.5f, float dash = 0.4f, float gap = 0.3f) {
@@ -84,11 +116,6 @@ internal readonly unsafe struct WorldOverlayDraw {
             Line(a + dir * t, a + dir * MathF.Min(t + dash, length), color, thickness);
     }
 
-    public void PolylineClosed(ReadOnlySpan<Vector3> points, uint color, float thickness = 2f) {
-        for (var i = 0; i < points.Length; i++)
-            Line(points[i], points[(i + 1) % points.Length], color, thickness);
-    }
-
     /// <summary>Circle lying on the XZ plane at <paramref name="center"/>'s height.</summary>
     public void Circle(Vector3 center, float radius, uint color, float thickness = 2f, int segments = 48) {
         if (radius <= 0f) return;
@@ -97,7 +124,7 @@ internal readonly unsafe struct WorldOverlayDraw {
             var a = MathF.Tau * i / segments;
             points[i] = center + new Vector3(MathF.Cos(a) * radius, 0f, MathF.Sin(a) * radius);
         }
-        PolylineClosed(points, color, thickness);
+        Polyline(points, color, thickness, closed: true);
     }
 
     /// <summary>Filled disc on the XZ plane; skipped while any part of it is behind the camera.</summary>
@@ -118,7 +145,7 @@ internal readonly unsafe struct WorldOverlayDraw {
         Span<Vector3> points = stackalloc Vector3[FormationWidget.ArrowVertices3D.Length];
         for (var i = 0; i < points.Length; i++)
             points[i] = FormationMath.RotateOffset(FormationWidget.ArrowVertices3D[i] * half, rotation) + position;
-        PolylineClosed(points, color, thickness);
+        Polyline(points, color, thickness, closed: true);
     }
 
     /// <summary>Text centered on the world point (plus a pixel offset), with a dark outline for readability.</summary>
@@ -126,9 +153,8 @@ internal readonly unsafe struct WorldOverlayDraw {
         if (!IsValid || string.IsNullOrEmpty(text) || !Project(position, out var screen))
             return;
         var pos = screen + pixelOffset - ImGui.CalcTextSize(text) * 0.5f;
-        const uint shadow = 0xC0000000;
-        _drawList.AddText(pos + new Vector2(1, 1), shadow, text);
-        _drawList.AddText(pos + new Vector2(-1, -1), shadow, text);
+        _drawList.AddText(pos + new Vector2(1, 1), OutlineColor, text);
+        _drawList.AddText(pos + new Vector2(-1, -1), OutlineColor, text);
         _drawList.AddText(pos, color, text);
     }
 
