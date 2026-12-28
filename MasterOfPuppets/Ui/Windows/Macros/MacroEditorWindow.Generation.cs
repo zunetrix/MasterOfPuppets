@@ -21,6 +21,7 @@ internal partial class MacroEditorWindow {
     private bool _macroGenReverse;
     private int _macroGenExistingFormationCommandStyle;
     private int _macroGenFormationMoveMode;
+    private bool _macroGenShapeUsePath = true;
     private int _macroGenFormationMoveAnchorMode;
     private bool _macroGenLinkPetTraversalToMovement = true;
     private int _macroGenPetStep = 1;
@@ -43,7 +44,7 @@ internal partial class MacroEditorWindow {
     private static readonly string[] MacroGeneratorModeNames = ["Movement", "Pet Placement", "Movement + Pet Placement"];
     private static readonly string[] MacroGeneratorSourceNames = ["Existing Formation", "Generated Shape"];
     private static readonly string[] MacroGeneratorDirectionNames = ["Forward through point order", "Backward through point order"];
-    private static readonly string[] MacroGeneratorExistingFormationCommandStyleNames = ["Broadcast formation move", "Local point commands"];
+    private static readonly string[] MacroGeneratorExistingFormationCommandStyleNames = ["Broadcast formation move", "Local point commands", "Path per character"];
     private static readonly string[] MacroGeneratorMovementModeNames = ["Continuous", "Precise", "Natural (live tracking, preserve walk/run)"];
     private static readonly string[] MacroGeneratorBroadcastAnchorModeNames = ["Controller", "Controller target", "Controller focus target"];
     private static readonly string[] MacroGeneratorLocalPointAnchorModeNames = ["Point 1", "Point 1 target", "Point 1 focus target"];
@@ -75,7 +76,7 @@ internal partial class MacroEditorWindow {
 
         DrawMacroGeneratorSectionTitle("Source");
 
-        DrawMacroGeneratorLabel("Mode", "What kind of commands to insert. Existing formation movement inserts one origin command containing one movement line per step. Generated shape movement inserts per-character /mopmoverelativeto commands. Pet Placement targets each destination and runs the pet action.");
+        DrawMacroGeneratorLabel("Mode", "What kind of commands to insert. Existing formation movement inserts one origin command containing one movement line per step. Generated shape movement inserts one /moppath, or /mopmoverelativeto steps, per character. Pet Placement targets each destination and runs the pet action.");
         ImGui.SetNextItemWidth(220);
         ImGui.Combo("##macroGenMode", ref _macroGenMode, MacroGeneratorModeNames, MacroGeneratorModeNames.Length);
 
@@ -150,14 +151,30 @@ internal partial class MacroEditorWindow {
         ImGui.TextDisabled(string.IsNullOrWhiteSpace(originName) ? "Could not resolve current character." : originName);
 
         if (_macroGenSource == 0) {
-            ImGui.TextDisabled("Existing formations can use broadcast steps or local point commands.");
-            ImUi.HelpMarker("Broadcast uses controller steps. Local point commands run on each assigned client.");
+            ImGui.TextDisabled("Existing formations can use broadcast steps, local point commands or a path (Advanced).");
+            ImUi.HelpMarker("Broadcast uses controller steps. Local point commands run on each assigned client. Path per character goes through every point in one /moppath, without stopping.");
+        } else if (_macroGenMode == (int)FormationMacroGeneratorMode.Movement) {
+            DrawMacroGeneratorLabel("Single path", "One /moppath per character: goes through every point at a constant speed, without stopping. Off = a move and a wait for each point.");
+            ImGui.Checkbox("##macroGenShapeUsePath", ref _macroGenShapeUsePath);
         }
 
-        DrawMacroGenFloat("Seconds per unit", "Wait seconds per unit of path distance.", ref _macroGenTravelSecondsPerUnit, 0.01f, 0.01f, 10f, "%.2f");
+        DrawMacroGenFloat("Seconds per unit", UsesPathCommand
+                ? $"Seconds to cover each unit of the path: {Math.Clamp(1f / Math.Max(0.01f, _macroGenTravelSecondsPerUnit), MovementPath.MinSpeed, MovementPath.MaxSpeed):F1} units per second."
+                : "Wait seconds per unit of path distance.", ref _macroGenTravelSecondsPerUnit, 0.01f, 0.01f, 10f, "%.2f");
+        if (UsesPathCommand)
+            return;
         DrawMacroGeneratorLabel("Global delay", "Subtracted from /mopwait because the macro engine adds it after each command.");
         ImGui.TextDisabled($"{_config.DelayBetweenActions:F2}s");
     }
+
+    private bool UsesPathCommand =>
+        _macroGenMode == (int)FormationMacroGeneratorMode.Movement
+        && (_macroGenSource == 1 ? _macroGenShapeUsePath : _macroGenExistingFormationCommandStyle == 2);
+
+    /// <summary>Coordinates written in the macro, turned to where the current character faces now.</summary>
+    private bool UsesRelativeMoves =>
+        _macroGenMode != (int)FormationMacroGeneratorMode.PetPlacement
+        && (_macroGenSource == 1 || _macroGenExistingFormationCommandStyle == 2);
 
     private void DrawMacroGeneratorPetControls() {
         DrawMacroGeneratorLabel("Pet action", "Command to run after targeting each destination.");
@@ -293,10 +310,13 @@ internal partial class MacroEditorWindow {
         }
 
         if (existingFormationMovement) {
-            DrawMacroGeneratorLabel("Command style", "Broadcast sends controller steps. Local point commands run on each assigned client.");
+            DrawMacroGeneratorLabel("Command style", "Broadcast sends controller steps. Local point commands run on each assigned client. Path per character goes through every point in one /moppath, turned to where the current character faces now.");
             ImGui.SetNextItemWidth(220);
             ImGui.Combo("##macroGenExistingFormationCommandStyle", ref _macroGenExistingFormationCommandStyle, MacroGeneratorExistingFormationCommandStyleNames, MacroGeneratorExistingFormationCommandStyleNames.Length);
 
+        }
+
+        if (existingFormationMovement && !UsesRelativeMoves) {
             DrawMacroGeneratorLabel("Movement mode", "Precise is best for placement. Continuous is smoother for loops.");
             ImGui.SetNextItemWidth(160);
             ImGui.Combo("##macroGenFormationMoveMode", ref _macroGenFormationMoveMode, MacroGeneratorMovementModeNames, MacroGeneratorMovementModeNames.Length);
@@ -330,7 +350,7 @@ internal partial class MacroEditorWindow {
             }
         }
 
-        ImGui.TextDisabled("Generated commands always loop. The final wait is timed back to the first destination before /moploop.");
+        ImGui.TextDisabled("Generated commands always loop back to the first destination.");
     }
 
     private static void DrawMacroGeneratorSectionTitle(string label) {
@@ -373,10 +393,10 @@ internal partial class MacroEditorWindow {
             && _macroGenExistingFormationCommandStyle == 1;
         if (useLocalFormationPointCommand && originPointIndex != FormationPointMovement.AnchorPointIndex)
             return new MacroCommandGeneratorPreview(false, "Local point commands must be started by point 1.", []);
-        if (_macroGenSource == 1 && movementEnabled && string.IsNullOrWhiteSpace(GetLocalPlayerNameWorld()))
-            return new MacroCommandGeneratorPreview(false, "Current character name/world must be resolved before generated shape movement commands can be created.", []);
-        if (_macroGenSource == 1 && movementEnabled && GetLocalPlayerRotation() == null)
-            return new MacroCommandGeneratorPreview(false, "Current character rotation must be resolved before generated shape movement commands can be created.", []);
+        if (UsesRelativeMoves && string.IsNullOrWhiteSpace(GetLocalPlayerNameWorld()))
+            return new MacroCommandGeneratorPreview(false, "Current character name/world must be resolved before movement commands can be created.", []);
+        if (UsesRelativeMoves && GetLocalPlayerRotation() == null)
+            return new MacroCommandGeneratorPreview(false, "Current character rotation must be resolved before movement commands can be created.", []);
 
         var result = GenerateMacroCommands(sourceFormation, originPointIndex);
         if (result.Macro.Commands.Count == 0)
@@ -390,7 +410,9 @@ internal partial class MacroEditorWindow {
             : $"after command {insertIndex}";
 
         var message = $"Will insert {result.Macro.Commands.Count} command(s) {insertionText}.";
-        if (_macroGenSource == 0 && movementEnabled) {
+        if (UsesPathCommand) {
+            message = $"Will insert {result.Macro.Commands.Count} path command(s) {insertionText}.";
+        } else if (_macroGenSource == 0 && movementEnabled) {
             var petCommands = Math.Max(0, result.Macro.Commands.Count - 1);
             var movementSteps = Math.Max(0, sourceFormation.Points.Count - 1);
             if (_macroGenExistingFormationCommandStyle == 0) {
@@ -426,6 +448,7 @@ internal partial class MacroEditorWindow {
                 OriginReference = originName,
                 UseFormationMoveCommand = useFormationMove,
                 UseLocalFormationPointCommand = useLocalFormationPointCommand,
+                UsePathCommand = UsesPathCommand,
                 FormationMoveName = sourceFormation.Name,
                 OriginContentId = DalamudApi.PlayerState.ContentId,
                 TravelSecondsPerUnit = _macroGenTravelSecondsPerUnit,
@@ -448,8 +471,8 @@ internal partial class MacroEditorWindow {
                 LinkPetTraversalToMovement = _macroGenLinkPetTraversalToMovement,
                 PetStep = _macroGenPetStep,
                 PetReverse = _macroGenPetReverse,
-                TransformRelativeMovesByOriginRotation = _macroGenSource == 1 && _macroGenMode != (int)FormationMacroGeneratorMode.PetPlacement,
-                EmitRelativeMoveFacing = _macroGenSource == 1 && _macroGenMode != (int)FormationMacroGeneratorMode.PetPlacement,
+                TransformRelativeMovesByOriginRotation = UsesRelativeMoves,
+                EmitRelativeMoveFacing = UsesRelativeMoves,
                 OriginRotationRadians = GetLocalPlayerRotation() ?? 0f,
             },
             _config.CidsGroups,
@@ -481,6 +504,19 @@ internal partial class MacroEditorWindow {
         } else {
             DalamudApi.ShowNotification($"Inserted {result.Macro.Commands.Count} generated commands", NotificationType.Success, 5000);
         }
+    }
+
+    /// <summary>Turns the /mopmoverelativeto loops of this macro into /moppath lines. Saved only with the macro.</summary>
+    private void ConvertMovesToPath() {
+        var count = MacroPathConverter.Convert(MacroItem, _config.DelayBetweenActions);
+        if (count == 0) {
+            _dialog.Show("Nothing to convert",
+                "Only commands made of /mopmoverelativeto and /mopwait lines around the same character, with an optional /moploop at the end, become a /moppath.",
+                ImUiTone.Info);
+            return;
+        }
+
+        DalamudApi.ShowNotification($"Converted {count} of {MacroItem.Commands.Count} command(s) to /moppath. Save the macro to keep it.", NotificationType.Success, 6000);
     }
 
     private Formation BuildMacroGeneratorSourceFormation(Formation assignmentFormation) {

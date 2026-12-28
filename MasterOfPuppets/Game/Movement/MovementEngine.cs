@@ -18,6 +18,7 @@ namespace MasterOfPuppets.Movement;
 internal sealed class MovementEngine : IDisposable, IFrameworkTickable {
     private const float FacingTolerance = 0.0175f;
     private const int MaxFacingFrames = 15;
+    private const long PathOriginLossTimeoutMs = 1500;
 
     // Standard control mode only: the character does not turn by itself towards where it moves
     private const float TurnThreshold = 0.17f;
@@ -30,6 +31,8 @@ internal sealed class MovementEngine : IDisposable, IFrameworkTickable {
 
     private MovementRequest? _request;
     private MovementPlanner? _planner;
+    private PathFollower? _pathFollower;
+    private long _pathOriginSeenMs;
     private Angle? _liveFacing;
     private bool _liveRelative;
     private int _stuckCount;
@@ -75,13 +78,15 @@ internal sealed class MovementEngine : IDisposable, IFrameworkTickable {
         _pendingFacing = null;
         _request = request;
         _planner = new MovementPlanner(request.Waypoints, request.Mode, request.Precision, request.IsInReach);
+        _pathFollower = request.Path is { } path ? new PathFollower(path) : null;
+        _pathOriginSeenMs = Environment.TickCount64;
         _liveFacing = request.Facing;
         _liveRelative = request.RelativeToFacing;
         _stuckCount = 0;
         _stuckTracker.Reset();
         _input.IgnoreUserInput = request.IgnoreUserInput;
 
-        if (request.Mode == SimpleMovementMode.Natural) {
+        if (request.Mode == SimpleMovementMode.Natural || request.Path is { KeepFacing: true }) {
             // walking or running stays up to the user, and strafing needs the Standard control mode
             RestoreWalk();
             UseStandardControls();
@@ -154,6 +159,9 @@ internal sealed class MovementEngine : IDisposable, IFrameworkTickable {
         }
 
         var now = Environment.TickCount64;
+        if (_pathFollower != null && FollowPath(request, planner, _pathFollower, player, now, frameSeconds))
+            return;
+
         var plan = planner.Plan(player.Position, now, frameSeconds, SimpleMovementWalkState.IsWalking);
         if (plan.Status is MovementStatus.Arrived or MovementStatus.GaveUp) {
             Finish(request, plan.Status, player.Position.Distance2D(planner.Destination));
@@ -169,9 +177,56 @@ internal sealed class MovementEngine : IDisposable, IFrameworkTickable {
 
         _input.DesiredPosition = plan.Target;
         _input.ApproachStep = plan.ApproachStep;
+        _input.MaxInputScale = 1f;
         _input.Enabled = plan.Status == MovementStatus.Moving;
 
         AlignCamera(request, plan.Target, player.Position);
+    }
+
+    /// <summary>One frame along the path. False when it has ended, and only the destination is left.</summary>
+    private bool FollowPath(
+        MovementRequest request, MovementPlanner planner, PathFollower follower, IPlayerCharacter player, long now, float frameSeconds) {
+        if (request.PathOrigin?.Invoke() is not { } origin) {
+            _input.Enabled = false;
+            if (now - _pathOriginSeenMs >= PathOriginLossTimeoutMs) {
+                Stop();
+                LastOutcome = "Lost the origin of the path";
+            }
+            return true;
+        }
+
+        _pathOriginSeenMs = now;
+        var step = follower.Step(player.Position, origin, now, frameSeconds);
+        planner.UpdateDestination(step.Position);
+        var facing = step.FacingDegrees?.Degrees();
+        if (step.Finished) {
+            _pathFollower = null;
+            _liveFacing = facing;
+            return false;
+        }
+
+        var moving = step.Velocity != Vector2.Zero;
+        var direction = moving ? Vector2.Normalize(step.Velocity) : Vector2.Zero;
+        var target = player.Position + new Vector3(direction.X, 0f, direction.Y);
+
+        ApplyWalk(request, step.Walk);
+        if (follower.Path.KeepFacing) {
+            if (facing is { } angle && !IsFacing(player, angle, FacingTolerance))
+                GameFunctions.FaceDirection(angle);
+        } else if (moving && !_input.IsLegacyMode) {
+            var angle = Angle.FromDirectionXZ(target - player.Position);
+            if (!IsFacing(player, angle, FacingTolerance))
+                GameFunctions.FaceDirection(angle);
+        }
+
+        _input.DesiredPosition = target;
+        _input.ApproachStep = 0f;
+        _input.MaxInputScale = step.InputScale;
+        _input.Enabled = moving;
+
+        if (moving)
+            AlignCamera(request, target, player.Position);
+        return true;
     }
 
     private void Finish(MovementRequest request, MovementStatus status, float distance) {
@@ -266,6 +321,7 @@ internal sealed class MovementEngine : IDisposable, IFrameworkTickable {
     private void Release() {
         _request = null;
         _planner = null;
+        _pathFollower = null;
         _pendingFacing = null;
         _input.Enabled = false;
         _camera.Enabled = false;

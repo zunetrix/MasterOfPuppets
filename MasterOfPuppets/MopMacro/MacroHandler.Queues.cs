@@ -9,7 +9,7 @@ namespace MasterOfPuppets;
 internal enum MacroQueueKind {
     /// <summary>Macros without loops.</summary>
     Macro,
-    /// <summary>Macros with /moploop or /moploopstart.</summary>
+    /// <summary>Macros with /moploop, /moploopstart or a looping /moppath.</summary>
     Loop,
     /// <summary>Commands received by broadcast (/mopbr, /mopbrn, /mopbrc, /mopbrg).</summary>
     Broadcast,

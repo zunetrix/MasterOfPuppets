@@ -108,8 +108,6 @@ public sealed class Plugin : IAsyncDalamudPlugin {
         Resolve<CompletionIndex>();
 
         Resolve<MovementEngine>();
-        Resolve<MovementManager>();
-        Resolve<SimpleInputMovement>();
         _formationTrackingSession = Resolve<FormationTrackingSession>();
         // draws the Auto Formation preview and runs its world pick (subscribes to UiBuilder.Draw)
         Resolve<AutoFormationPreviewRenderer>();

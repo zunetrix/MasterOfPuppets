@@ -555,6 +555,9 @@ internal partial class MacroEditorWindow : ThemedWindow {
         if (ImUi.IconButton(FontAwesomeIcon.PersonWalkingArrowRight, "##GenerateCommandsBtn", "Generate Commands"))
             _openGenerator = true;
         ImGui.SameLine();
+        if (ImUi.IconButton(FontAwesomeIcon.Route, "##ConvertToPathBtn", "Convert to path\nTurns the /mopmoverelativeto and /mopwait loops of this macro into one /moppath per command, at the same pace and without stopping at each point"))
+            ConvertMovesToPath();
+        ImGui.SameLine();
         ImUi.HelpMarker("""
         Start by adding characters to the list, then add commands and assign them to the characters or groups.
         After that, set the actions they should perform.

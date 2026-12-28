@@ -38,6 +38,9 @@ public unsafe class OverrideMovement : IDisposable {
     /// </summary>
     public float ApproachStep;
 
+    /// <summary>Limits the strength of the input, to move slower than at full speed.</summary>
+    public float MaxInputScale = 1f;
+
     /// <summary>Only the horizontal distance to <see cref="DesiredPosition"/> counts.</summary>
     public bool IgnoreHeight;
 
@@ -244,7 +247,7 @@ public unsafe class OverrideMovement : IDisposable {
             ? CameraManager.Instance()->GetActiveCamera()->DirH.Radians() + 180.Degrees()
             : player.Rotation.Radians();
 
-        LastInputScale = GetInputScale(dist.Length(), ApproachStep);
+        LastInputScale = MathF.Min(GetInputScale(dist.Length(), ApproachStep), MaxInputScale);
         return (dirH - refDir, dirV, LastInputScale);
     }
 

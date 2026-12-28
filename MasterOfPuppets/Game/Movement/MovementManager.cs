@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using System.Threading;
+using System.Threading.Tasks;
 
 using Dalamud.Game.ClientState.Objects.Enums;
 using Dalamud.Game.ClientState.Objects.SubKinds;
@@ -22,6 +24,7 @@ internal partial class MovementManager {
     private const float BlockedPrecision = 0.3f;
 
     private const int MaxStuckRetries = 3;
+    private const int PathOriginSearchIntervalMs = 250;
 
     private readonly Configuration _config;
     private readonly MovementEngine _engine;
@@ -56,6 +59,65 @@ internal partial class MovementManager {
 
     /// <summary>Moves along an explicit multi-waypoint path. Framework thread only.</summary>
     public bool MoveToPath(IReadOnlyList<Vector3> path) => StartEngine([.. path]);
+
+    /// <summary>
+    /// Follows <paramref name="path"/> around the named character, wherever it goes, until the path ends (never, when it
+    /// loops), another move takes over or <paramref name="token"/> is cancelled.
+    /// </summary>
+    public async Task FollowPathAsync(string originName, MovementPath path, CancellationToken token) {
+        var request = await DalamudApi.Framework.RunOnFrameworkThread(() => StartPath(originName, path));
+        if (request == null)
+            return;
+
+        try {
+            while (_engine.Request == request)
+                await Task.Delay(50, token);
+        } finally {
+            if (token.IsCancellationRequested)
+                await DalamudApi.Framework.RunOnFrameworkThread(() => {
+                    if (_engine.Request == request)
+                        _engine.Stop();
+                });
+        }
+    }
+
+    private MovementRequest? StartPath(string originName, MovementPath path) {
+        var origin = FindObject(originName);
+        if (origin == null) {
+            DalamudApi.PluginLog.Warning($"[moppath] character not found: \"{originName}\"");
+            return null;
+        }
+
+        var originId = origin.GameObjectId;
+        var lastSearchMs = 0L;
+        Vector3? OriginPosition() {
+            if (DalamudApi.ObjectTable.SearchById(originId) is { } found)
+                return found.Position;
+
+            // it may come back with another id
+            var now = Environment.TickCount64;
+            if (now - lastSearchMs < PathOriginSearchIntervalMs)
+                return null;
+            lastSearchMs = now;
+            if (FindObject(originName) is not { } again)
+                return null;
+            originId = again.GameObjectId;
+            return again.Position;
+        }
+
+        var end = path.Points[^1].Offset;
+        var request = new MovementRequest {
+            Waypoints = [origin.Position + new Vector3(end.X, 0f, end.Y)],
+            Path = path,
+            PathOrigin = OriginPosition,
+            Precision = BlockedPrecision,
+            ForceRun = true,
+            CancelOnUserInput = _config.CancelMoveOnUserInput,
+            AlignCamera = _config.AlignCameraToMovement,
+            CameraHeight = _config.AlignCameraHeight,
+        };
+        return _engine.Start(request) ? request : null;
+    }
 
     // Public movement API
 

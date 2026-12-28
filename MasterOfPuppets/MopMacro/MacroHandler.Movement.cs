@@ -157,10 +157,7 @@ internal partial class MacroHandler {
 
         string relativeCharacterName = parts[3];
 
-        var localPlayerName = FormationCharacterName.FormatPlayerNameWorld(
-            DalamudApi.PlayerState.CharacterName,
-            DalamudApi.PlayerState.HomeWorld.Value.Name.ToString());
-        if (FormationCharacterName.MatchScore(relativeCharacterName, localPlayerName) >= int.MaxValue - 1) {
+        if (IsLocalCharacter(relativeCharacterName)) {
             DalamudApi.PluginLog.Debug(
                 $"[mopmoverelativeto] local character is the relative anchor \"{relativeCharacterName}\"; remaining stationary");
             return Task.CompletedTask;
@@ -173,6 +170,33 @@ internal partial class MacroHandler {
         _movementManager.MoveTo(new Vector3(x, y, z), relativeCharacterName, facing);
         DalamudApi.PluginLog.Debug($"[mopmoverelativeto] offset=({x}, {y}, {z}) origin=\"{relativeCharacterName}\" facing={facing?.Deg:F0}°");
         return Task.CompletedTask;
+    }
+
+    private static bool IsLocalCharacter(string name) {
+        var localPlayerName = FormationCharacterName.FormatPlayerNameWorld(
+            DalamudApi.PlayerState.CharacterName,
+            DalamudApi.PlayerState.HomeWorld.Value.Name.ToString());
+        return FormationCharacterName.MatchScore(name, localPlayerName) >= int.MaxValue - 1;
+    }
+
+    /// <summary>
+    /// /moppath "Character Name" [speed=N] [loop] [face] "X Z [angle]" "X Z [angle]" ...
+    /// Follows a whole path around the character at a constant speed. The macro goes on when the path ends; with loop
+    /// it never does, and stopping the macro stops the character.
+    /// </summary>
+    private async Task HandleMopPath(string macroId, string args, CancellationToken token) {
+        if (!MovementPath.TryParse(args, out var origin, out var path, out var error)) {
+            DalamudApi.PluginLog.Warning($"[moppath] {error}");
+            return;
+        }
+
+        if (IsLocalCharacter(origin)) {
+            DalamudApi.PluginLog.Debug($"[moppath] local character is the origin \"{origin}\"; remaining stationary");
+            return;
+        }
+
+        DalamudApi.PluginLog.Debug($"[moppath] origin=\"{origin}\" points={path!.Points.Count} length={path.Length:F1} speed={path.Speed} loop={path.Loop}");
+        await _movementManager.FollowPathAsync(origin, path, token);
     }
 
     /// <summary>

@@ -9,6 +9,15 @@ internal sealed record MovementRequest {
     /// <summary>World positions to visit in order; the last one is the destination.</summary>
     public required IReadOnlyList<Vector3> Waypoints { get; init; }
 
+    /// <summary>
+    /// A path to follow at a constant speed, around <see cref="PathOrigin"/>. Once it ends, the move goes on to the
+    /// destination like any other.
+    /// </summary>
+    public MovementPath? Path { get; init; }
+
+    /// <summary>Where the origin of <see cref="Path"/> is now; null while it is not found.</summary>
+    public Func<Vector3?>? PathOrigin { get; init; }
+
     public SimpleMovementMode Mode { get; init; } = SimpleMovementMode.Precise;
 
     /// <summary>Distance from the destination accepted when the character cannot get closer.</summary>

@@ -44,6 +44,8 @@ internal partial class MacroHandler : IDisposable {
     public void Pause() { _macroState.Pause(); _loopState.Pause(); _inlineState.Pause(); }
     public void Resume() { _macroState.Resume(); _loopState.Resume(); _inlineState.Resume(); }
 
+    // a /moppath that never ends
+    private static readonly Regex LoopingPathRegex = new(@"/moppath\s.*\sloop(\s|$)", RegexOptions.Compiled | RegexOptions.IgnoreCase);
     private static readonly Regex ActionRegex = new(@"^\/(\w+)\s*(.*)$", RegexOptions.Compiled);
 
     private record MacroCommand(
@@ -126,6 +128,7 @@ internal partial class MacroHandler : IDisposable {
             ["mophotbaremote"] = new(HandleMopHotbarEmote),
             ["mopmove"] = new(HandleMopMove),
             ["mopmoverelativeto"] = new(HandleMopMoveRelativeTo),
+            ["moppath"] = new(HandleMopPath),
             ["mopformationmove"] = new(HandleMopFormationMove),
             ["mopformationgoto"] = new(HandleMopFormationGoto),
             ["mopmovetotarget"] = new(HandleMopMoveToTarget),
@@ -162,7 +165,8 @@ internal partial class MacroHandler : IDisposable {
         var actions = plan.ActionTemplates;
         bool hasLoop = actions.Any(a =>
             a.Contains("/moploop", StringComparison.OrdinalIgnoreCase) ||
-            a.Contains("/moploopstart", StringComparison.OrdinalIgnoreCase));
+            a.Contains("/moploopstart", StringComparison.OrdinalIgnoreCase) ||
+            LoopingPathRegex.IsMatch(a));
         var state = hasLoop ? _loopState : _macroState;
         var channel = hasLoop ? _loopChannel : _macroChannel;
 

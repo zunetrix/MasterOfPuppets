@@ -114,3 +114,19 @@ Notes:
 * The coordinate system is **world-aligned** (not camera-based).
 * Movement directions depend on the current facing.
 * Y axis is independent from X/Z movement.
+
+---
+
+## `/moppath`: a whole path in one command
+
+```text
+/moppath "Character Name" [speed=N] [loop] [face] "X Z [angle]" "X Z [angle]" ...
+```
+
+* `MovementPath` holds the points and gives the position at a time; `PathFollower` steers after it; `MovementEngine` applies it. The first two know nothing about the game and are covered by `MovementPathTests`.
+* The character follows a point that moves along the path by the clock, at a constant speed. Delays are caught up instead of adding up, so characters that start together stay in step.
+* The origin is read every frame: the path goes along with a leader that moves.
+* Speeds between walking (2.4) and running (6) use a partial movement input. If the game ignored its strength, the follower would alternate between walking and running around the right position.
+* The command lasts as long as the path. With `loop` it only ends when the macro or the movement is stopped, so the macro runs in the loop queue, like one with `/moploop`.
+
+`MacroPathConverter` (the "Convert to path" button of the macro editor) turns `/mopmoverelativeto` + `/mopwait` loops into this command, at the pace the waits and the global delay gave them. Commands with anything else in them are left alone. `/mopmoverelativeto` itself did not change.

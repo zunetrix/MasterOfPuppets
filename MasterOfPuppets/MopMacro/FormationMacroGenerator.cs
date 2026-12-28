@@ -17,6 +17,8 @@ public sealed class FormationMacroGeneratorOptions {
     public string OriginReference { get; set; } = string.Empty;
     public bool UseFormationMoveCommand { get; set; }
     public bool UseLocalFormationPointCommand { get; set; }
+    /// <summary>One /moppath line per character instead of a move and a wait per point.</summary>
+    public bool UsePathCommand { get; set; }
     public string FormationMoveName { get; set; } = string.Empty;
     public ulong OriginContentId { get; set; }
     public float TravelSecondsPerUnit { get; set; } = 0.2f;
@@ -205,6 +207,15 @@ public static class FormationMacroGenerator {
                 continue;
 
             var order = SequenceFrom(start.Index, destinations, step, options.Reverse);
+            if (options.UsePathCommand && order.Count > 1) {
+                macro.Commands.Add(new Command {
+                    Cids = assignment.Cids,
+                    GroupIds = assignment.GroupIds,
+                    Actions = BuildPath(order, anchor, options).ToCommand(originReference, options.Precision),
+                });
+                continue;
+            }
+
             var waits = SegmentDelays(order, anchor, options);
             var lines = new List<string>();
 
@@ -231,6 +242,17 @@ public static class FormationMacroGenerator {
                 Actions = string.Join("\n", lines),
             });
         }
+    }
+
+    private static MovementPath BuildPath(
+        IReadOnlyList<IndexedPoint> order,
+        FormationPoint anchor,
+        FormationMacroGeneratorOptions options) {
+        var points = order.Select(item => {
+            var (offset, facing) = BuildRelativeMove(anchor, item.Point, options);
+            return new MovementPathPoint(new Vector2(offset.X, offset.Z), facing);
+        }).ToList();
+        return new MovementPath(points, 1f / MathF.Max(options.TravelSecondsPerUnit, 0.01f), options.ClosedLoop);
     }
 
     private static (Vector3 Offset, float? FacingDegrees) BuildRelativeMove(

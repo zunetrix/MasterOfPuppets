@@ -496,6 +496,34 @@ public static partial class MopCommandsHelper {
         new MopAction {
             Category = MopActionCategory.MacroAction,
             SubCategory = MopActionSubCategory.Movement,
+            TextCommand = "/moppath \"Character Name\" [speed=N] [loop] [face] \"X Z [angle]\" \"X Z [angle]\" ...",
+            SuggestionCommand = "/moppath \"Character Name\" speed=3 loop \"0 2\" \"2 0\" \"0 -2\" \"-2 0\"",
+            Example = """
+            Run around a character, without stopping:
+                /moppath "Character Name" speed=3 loop "0 2" "2 0" "0 -2" "-2 0"
+
+            Go through three points and stop at the last one, facing north:
+                /moppath "Character Name" "0 6" "3 3" "0 1 180"
+
+            Circle while always facing the character:
+                /moppath "Character Name" speed=3 loop face "0 2 180" "2 0 -90" "0 -2 0" "-2 0 90"
+            """,
+            Notes = """
+            Follows a whole path around the specified character in one command, at a constant
+            speed and without stopping at each point. No /mopwait is needed.
+            The path goes along when that character moves. Characters that start together stay in step.
+            X: +east / -west. Z: +south / -north. Angles are the ones of /mopmoverelativeto.
+            speed: yalms per second, 0.5 to 6 (default 5). Walking is about 2.4, running 6.
+            loop: goes back to the first point and repeats until the macro or the movement is stopped.
+            face: faces each point's angle while moving, instead of where the character goes.
+            Every point then needs an angle. Moving backwards is slower in the game: use a low speed.
+            Without face, only the angle of the last point is used, on arrival.
+            The next line of the macro runs when the path ends.
+            """
+        },
+        new MopAction {
+            Category = MopActionCategory.MacroAction,
+            SubCategory = MopActionSubCategory.Movement,
             TextCommand = "/mopformationmove \"Formation Name\" [forward|backward] [stride] [sequenceIndex] [continuous|precise|natural] [self|target|ftarget]",
             SuggestionCommand = "/mopformationmove \"Formation Name\" forward 1 0",
             Example = """
