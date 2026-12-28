@@ -6,12 +6,18 @@ using Dalamud.Game.ClientState.Conditions;
 
 namespace MasterOfPuppets.Movement;
 
-public sealed class SimpleInputMovement : IDisposable {
+/// <summary>
+/// Moves for formations. Goes through the <see cref="MovementEngine"/>, or the previous simulated key input
+/// while <see cref="Configuration.UseMovementEngine"/> is off (kept until the engine is confirmed in game).
+/// </summary>
+internal sealed class SimpleInputMovement : IDisposable {
     public const float ArrivalWalkBuffer = 0.5f;
     public const float SettleHysteresis = 0.05f;
     public const int SettleFrameCount = 3;
     public const float ContinuousPassEpsilon = 0.01f;
 
+    private readonly Configuration _config;
+    private readonly MovementEngine _engine;
     private readonly NativeStop _nativeStop = new();
     private readonly ForwardInputMovementController _forwardInput = new();
     private readonly ContinuousForwardMovementStrategy _continuousForward;
@@ -25,7 +31,9 @@ public sealed class SimpleInputMovement : IDisposable {
     private MovementControlState? _controlBaseline;
     private bool? _walkBaseline;
 
-    public SimpleInputMovement() {
+    public SimpleInputMovement(Configuration config, MovementEngine engine) {
+        _config = config;
+        _engine = engine;
         _continuousForward = new ContinuousForwardMovementStrategy(_forwardInput);
         _formationNatural = new FormationNaturalMovementStrategy(_forwardInput);
         _forwardPrecise = new ForwardPreciseMovementStrategy(_forwardInput);
@@ -44,23 +52,25 @@ public sealed class SimpleInputMovement : IDisposable {
     }
 
     public void StopMove() {
-        if (DalamudApi.Framework.IsInFrameworkUpdateThread) {
-            CancelActiveMove(callNativeStop: true);
+        if (!DalamudApi.Framework.IsInFrameworkUpdateThread) {
+            _ = DalamudApi.Framework.RunOnFrameworkThread(StopMove);
             return;
         }
 
-        _ = DalamudApi.Framework.RunOnFrameworkThread(() => CancelActiveMove(callNativeStop: true));
+        _engine.Stop();
+        CancelActiveMove(callNativeStop: true);
     }
 
-    public bool IsMoving => _activeStrategy != null || _cts != null;
+    public bool IsMoving => _engine.IsMoving || _activeStrategy != null || _cts != null;
 
     public bool IsActiveLiveFormationMove(string trackingKey) =>
-        _activeStrategy == _formationNatural
+        _engine.IsLiveMove(trackingKey)
+        || _activeStrategy == _formationNatural
         && _activeMovementMode == SimpleMovementMode.Natural
         && _cts is { IsCancellationRequested: false }
         && string.Equals(_activeTrackingKey, trackingKey, StringComparison.Ordinal);
 
-    public CancellationTokenSource? MoveTo(
+    public void MoveTo(
         Vector3 destination,
         float precision = 0.3f,
         float? faceDirection = null,
@@ -81,19 +91,45 @@ public sealed class SimpleInputMovement : IDisposable {
                 stuckTimeoutMs,
                 trackingKey,
                 useFormationRelativeMovement));
-            return null;
+            return;
         }
 
         if (DalamudApi.Condition[ConditionFlag.Performing])
-            return null;
+            return;
+
+        if (_config.UseMovementEngine) {
+            if (movementMode == SimpleMovementMode.Natural && trackingKey != null && _engine.IsLiveMove(trackingKey)) {
+                _engine.UpdateLiveMove(destination, faceDirection?.Radians(), useFormationRelativeMovement);
+                return;
+            }
+
+            // left over when the setting was switched during a move
+            if (_cts != null)
+                CancelActiveMove(callNativeStop: false);
+
+            _engine.Start(new MovementRequest {
+                Waypoints = [destination],
+                Mode = movementMode,
+                Precision = precision,
+                Facing = faceDirection?.Radians(),
+                TrackingKey = trackingKey,
+                RelativeToFacing = useFormationRelativeMovement,
+                ForceRun = movementMode is SimpleMovementMode.Precise or SimpleMovementMode.Forward,
+                IgnoreUserInput = true,
+                StopOnStuck = stopOnStuck,
+                StuckTolerance = stuckTolerance,
+                StuckTimeoutMs = stuckTimeoutMs,
+            });
+            return;
+        }
 
         if (movementMode == SimpleMovementMode.Natural
             && _activeStrategy == _formationNatural
             && _activeMovementMode == SimpleMovementMode.Natural
-            && _cts is { IsCancellationRequested: false } activeCts
+            && _cts is { IsCancellationRequested: false }
             && string.Equals(_activeTrackingKey, trackingKey, StringComparison.Ordinal)) {
             _formationNatural.UpdateTarget(destination, faceDirection, useFormationRelativeMovement);
-            return activeCts;
+            return;
         }
 
         // MoveMode/PadMode use one baseline for the whole replacement chain. Walk/run state is
@@ -187,8 +223,6 @@ public sealed class SimpleInputMovement : IDisposable {
                     || DalamudApi.Condition[ConditionFlag.Performing];
             },
             cancellationToken: cts.Token);
-
-        return cts;
     }
 
     public static ArrivalMovementState GetArrivalState(

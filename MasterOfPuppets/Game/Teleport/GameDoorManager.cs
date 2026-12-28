@@ -191,7 +191,7 @@ internal sealed partial class GameDoorManager : IDisposable {
 
                         case Phase.Approach:
                             if (door == null || !door.IsValid()) { Fail("door object no longer valid"); break; }
-                            if (Distance2D(player.Position, door.Position) <= InteractDistance) {
+                            if (InteractionRange.CanTryInteract(door)) {
                                 if (moveIssued) _movementManager.StopMove();
                                 SetPhase(Phase.Target);
                                 break;

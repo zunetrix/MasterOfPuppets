@@ -240,10 +240,13 @@ internal partial class MacroHandler {
     private static string FormatFormationGotoAnchor(FormationGotoCommandOptions options) =>
         options.Anchor.ToString();
 
-    /// <summary>/mopmovetotarget - moves to the current target's world position.</summary>
+    /// <summary>/mopmovetotarget [range] - moves to the current target's position, or into interaction range of it.</summary>
     private Task HandleMopMoveToTarget(string macroId, string args, CancellationToken token) {
-        _movementManager.MoveToTarget();
-        DalamudApi.PluginLog.Debug("[mopmovetotarget]");
+        var stopInRange = InteractionRange.IsRangeOption(args);
+        if (!stopInRange && !string.IsNullOrWhiteSpace(args))
+            DalamudApi.PluginLog.Warning($"[mopmovetotarget] invalid argument: \"{args}\"");
+        _movementManager.MoveToTarget(stopInRange);
+        DalamudApi.PluginLog.Debug($"[mopmovetotarget] range={stopInRange}");
         return Task.CompletedTask;
     }
 

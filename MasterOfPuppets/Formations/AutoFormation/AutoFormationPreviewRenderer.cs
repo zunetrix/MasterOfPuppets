@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Numerics;
 
 using Dalamud.Bindings.ImGui;
@@ -136,41 +135,24 @@ internal sealed class AutoFormationPreviewRenderer : IDisposable {
     private Vector3 Ground(Vector3 position) => _groundHeights.Snap(position);
 
     private void DrawPickWindow() {
-        var viewport = ImGui.GetMainViewport();
-        ImGui.SetNextWindowPos(viewport.Pos);
-        ImGui.SetNextWindowSize(viewport.Size);
-        ImGui.SetNextWindowBgAlpha(0f);
-        const ImGuiWindowFlags flags = ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoSavedSettings
-            | ImGuiWindowFlags.NoBackground | ImGuiWindowFlags.NoNav;
-        if (ImGui.Begin(PickWindowName, flags)) {
-            var mouse = ImGui.GetMousePos();
-            var dl = ImGui.GetForegroundDrawList(viewport);
-            var hint = _controller.Settings.StartOnPick
-                ? "Click the ground to move the Auto Formation there  (right click / Esc: stop)"
-                : "Click the ground for the Auto Formation anchor  (right click / Esc: cancel)";
-            var textPos = mouse + new Vector2(18f, 18f) * ImGuiHelpers.GlobalScale;
-            dl.AddRectFilled(textPos - new Vector2(4, 2), textPos + ImGui.CalcTextSize(hint) + new Vector2(4, 2), 0xC0000000, 4f);
-            dl.AddText(textPos, 0xFFFFFFFF, hint);
+        var startOnPick = _controller.Settings.StartOnPick;
+        var hint = startOnPick
+            ? "Click the ground to move the Auto Formation there  (right click / Esc: stop)"
+            : "Click the ground for the Auto Formation anchor  (right click / Esc: cancel)";
+        var result = WorldClickPicker.Draw(PickWindowName, hint, out var position);
 
-            // the preview is drawn around the ground under the mouse
-            _controller.HoverPosition = ImGui.IsWindowHovered() && WorldPositionPicker.TryScreenToWorld(mouse, out var hover) ? hover : null;
+        // the preview is drawn around the ground under the mouse
+        _controller.HoverPosition = position;
 
-            if (ImGui.IsMouseClicked(ImGuiMouseButton.Right) || ImGui.IsKeyPressed(ImGuiKey.Escape)) {
+        if (result == WorldClickResult.Cancelled) {
+            _controller.PickingPosition = false;
+        } else if (result == WorldClickResult.Picked && position is { } picked) {
+            _controller.SetFixedPosition(picked);
+            // Start on click: execute there and keep picking until cancelled
+            if (startOnPick)
+                _controller.Execute();
+            else
                 _controller.PickingPosition = false;
-            } else if (ImGui.IsWindowHovered() && ImGui.IsMouseClicked(ImGuiMouseButton.Left)) {
-                // Start on click: execute there and keep picking until cancelled
-                var keepPicking = false;
-                if (WorldPositionPicker.TryScreenToWorld(mouse, out var picked)) {
-                    _controller.SetFixedPosition(picked);
-                    if (_controller.Settings.StartOnPick) {
-                        _controller.Execute();
-                        keepPicking = true;
-                    }
-                }
-                if (!keepPicking)
-                    _controller.PickingPosition = false;
-            }
         }
-        ImGui.End();
     }
 }

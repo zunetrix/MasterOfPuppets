@@ -618,9 +618,11 @@ public static partial class MopCommandsHelper {
             SuggestionCommand = "/mopmovetotarget",
             Example = """
             /mopmovetotarget
+            /mopmovetotarget range
             """,
             Notes = """
             Moves to the current target's position.
+            range: stops as soon as the target is in interaction range. An aetheryte is always approached this way.
             """
         },
         new MopAction {

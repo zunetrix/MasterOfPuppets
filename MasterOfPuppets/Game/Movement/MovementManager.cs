@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 
 using Dalamud.Game.ClientState.Objects.Enums;
 using Dalamud.Game.ClientState.Objects.SubKinds;
+using Dalamud.Game.ClientState.Objects.Types;
 using Dalamud.Plugin.Services;
 
 using FFXIVClientStructs.FFXIV.Client.Game.Control;
@@ -15,8 +16,18 @@ using FFXIVClientStructs.FFXIV.Client.Game.Control;
 
 namespace MasterOfPuppets.Movement;
 
+/// <summary>
+/// Moves to a position, an object or along a path. Goes through the <see cref="MovementEngine"/>, or
+/// <see cref="FollowPath"/> while <see cref="Configuration.UseMovementEngine"/> is off (kept until the engine is
+/// confirmed in game).
+/// </summary>
 [AutoConstruct]
 internal partial class MovementManager : IDisposable, IFrameworkTickable {
+    /// <summary>Accepted distance when something blocks the exact position.</summary>
+    private const float BlockedPrecision = 0.3f;
+
+    private readonly Configuration _config;
+    private readonly MovementEngine _engine;
     private readonly FollowPath _follow;
     private Task<List<Vector3>>? _pendingTask;
     private bool _pendingFly;
@@ -81,6 +92,8 @@ internal partial class MovementManager : IDisposable, IFrameworkTickable {
 
     // Internal movement entry points
     private bool EnqueueMove(Vector3 dest, bool fly = false, float range = 0, Angle? facing = null) {
+        if (_config.UseMovementEngine)
+            return StartEngine([dest], facing);
         if (_pendingTask != null) return false;
         _pendingTask = QueryPath(default, dest, fly, range);
         _pendingFly = fly;
@@ -89,8 +102,39 @@ internal partial class MovementManager : IDisposable, IFrameworkTickable {
         return true;
     }
 
-    /// <summary>Enqueues movement along an explicit multi-waypoint path.</summary>
+    private bool StartEngine(IReadOnlyList<Vector3> waypoints, Angle? facing = null, Func<bool>? isInReach = null) =>
+        _engine.Start(new MovementRequest {
+            Waypoints = waypoints,
+            Precision = BlockedPrecision,
+            IsInReach = isInReach,
+            Facing = facing,
+            CancelOnUserInput = _config.CancelMoveOnUserInput,
+            AlignCamera = _config.AlignCameraToMovement,
+            CameraHeight = _config.AlignCameraHeight,
+            // a counter or a wall may be in the way of the object
+            StopOnStuck = _config.StopOnStuck || isInReach != null,
+            StuckTolerance = _config.StuckTolerance,
+            StuckTimeoutMs = _config.StuckTimeoutMs,
+            StuckRetries = MaxStuckRetries,
+        });
+
+    /// <summary>
+    /// Moves to the position of <paramref name="target"/>, or only into its <see cref="InteractionRange"/>. An aetheryte
+    /// or shard is always approached only into range, because its body blocks the way.
+    /// </summary>
+    private void MoveToObject(IGameObject target, bool stopInRange = false) {
+        _stuckRetryCount = 0;
+        var position = target.Position;
+        if (_config.UseMovementEngine && (stopInRange || AethernetCatalog.IsAethernetObject(target)))
+            StartEngine([position], isInReach: () => InteractionRange.IsInReach(target));
+        else
+            EnqueueMove(position);
+    }
+
+    /// <summary>Enqueues movement along an explicit multi-waypoint path. Framework thread only.</summary>
     public bool MoveToPath(List<Vector3> path, bool fly = false, float range = 0) {
+        if (_config.UseMovementEngine)
+            return StartEngine([.. path]);
         if (_pendingTask != null) return false;
         _stuckRetryCount = 0;
         _pendingTask = QueryPath(path);
@@ -137,38 +181,36 @@ internal partial class MovementManager : IDisposable, IFrameworkTickable {
         });
     }
 
-    /// <summary>Moves to the world position of the object with the given ID.</summary>
-    public void MoveTo(ulong objectId) {
+    /// <summary>Moves to the object with the given ID (see <see cref="MoveToObject"/>).</summary>
+    public void MoveTo(ulong objectId, bool stopInRange = false) {
         DalamudApi.Framework.RunOnFrameworkThread(() => {
-            var pos = GetObjectPosition(objectId);
-            if (pos == null) {
+            var target = FindObject(objectId);
+            if (target == null) {
                 DalamudApi.PluginLog.Debug($"MoveTo: object not found id={objectId}");
                 return;
             }
-            _stuckRetryCount = 0;
-            EnqueueMove(pos.Value);
+            MoveToObject(target, stopInRange);
         });
     }
 
-    /// <summary>Moves to the world position of the first matching object by name.</summary>
+    /// <summary>Moves to the first matching object by name (see <see cref="MoveToObject"/>).</summary>
     public void MoveTo(string objectName) {
         DalamudApi.Framework.RunOnFrameworkThread(() => {
-            var pos = GetObjectPosition(objectName);
-            if (pos == null) {
+            var target = FindObject(objectName);
+            if (target == null) {
                 DalamudApi.PluginLog.Debug($"MoveTo: object not found \"{objectName}\"");
                 return;
             }
-            _stuckRetryCount = 0;
-            EnqueueMove(pos.Value);
+            MoveToObject(target);
         });
     }
 
-    /// <summary>Moves to the current target's world position.</summary>
-    public void MoveToTarget() {
+    /// <summary>Moves to the current target (see <see cref="MoveToObject"/>).</summary>
+    public void MoveToTarget(bool stopInRange = false) {
         DalamudApi.Framework.RunOnFrameworkThread(() => {
             var targetId = GameTargetManager.GetTargetObjectId();
             if (targetId == null) return;
-            MoveTo(targetId.Value);
+            MoveTo(targetId.Value, stopInRange);
         });
     }
 
@@ -184,14 +226,23 @@ internal partial class MovementManager : IDisposable, IFrameworkTickable {
             _pendingTask = null;
             _pendingFacing = null;
             GameFunctions.StopFollow();
-            _follow.ForceStop();
+            _engine.Stop();
+            if (_config.UseMovementEngine)
+                _follow.Stop();
+            else
+                _follow.ForceStop();
         });
     }
 
     /// <summary>Rotates the character to face the given angle without moving.</summary>
     public void FaceDirection(Angle angle) {
         // DalamudApi.Framework.RunOnFrameworkThread(() => GameFunctions.SetFacing(DalamudApi.ObjectTable.LocalPlayer, angle));
-        DalamudApi.Framework.RunOnFrameworkThread(() => _follow.FaceDirection(angle));
+        DalamudApi.Framework.RunOnFrameworkThread(() => {
+            if (_config.UseMovementEngine)
+                _engine.Face(angle);
+            else
+                _follow.FaceDirection(angle);
+        });
     }
 
     /// <summary>Activates the game's native follow mode to follow the given entity.</summary>
@@ -231,7 +282,9 @@ internal partial class MovementManager : IDisposable, IFrameworkTickable {
     }
 
     // Object lookup
-    public static Vector3? GetObjectPosition(string objectName) {
+    public static Vector3? GetObjectPosition(string objectName) => FindObject(objectName)?.Position;
+
+    private static IGameObject? FindObject(string objectName) {
         if (string.IsNullOrWhiteSpace(objectName)) return null;
 
         foreach (var actor in DalamudApi.ObjectTable) {
@@ -248,16 +301,12 @@ internal partial class MovementManager : IDisposable, IFrameworkTickable {
 
             if (!name.Contains(objectName, StringComparison.InvariantCultureIgnoreCase)) continue;
 
-            return actor.Position;
+            return actor;
         }
 
         return null;
     }
 
-    public static Vector3? GetObjectPosition(ulong objectId) {
-        foreach (var actor in DalamudApi.ObjectTable)
-            if (actor != null && actor.GameObjectId == objectId)
-                return actor.Position;
-        return null;
-    }
+    private static IGameObject? FindObject(ulong objectId) =>
+        DalamudApi.ObjectTable.FirstOrDefault(actor => actor != null && actor.GameObjectId == objectId);
 }

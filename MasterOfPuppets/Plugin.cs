@@ -107,6 +107,7 @@ public sealed class Plugin : IAsyncDalamudPlugin {
         Resolve<PluginCommandManager>();
         Resolve<CompletionIndex>();
 
+        Resolve<MovementEngine>();
         Resolve<FollowPath>();
         Resolve<MovementManager>();
         Resolve<SimpleInputMovement>();

@@ -108,6 +108,7 @@ internal static class MopServiceCollectionExtensions {
         services.AddSingleton<CompletionIndex>();
 
         // Movement and game
+        services.AddSingleton<MovementEngine>();
         services.AddSingleton<FollowPath>();
         services.AddSingleton<MovementManager>();
         services.AddSingleton<SimpleInputMovement>();
@@ -154,6 +155,8 @@ internal static class MopServiceCollectionExtensions {
         services.AddSingleton<IFrameworkTickable>(sp => sp.GetRequiredService<FollowPath>());
         services.AddSingleton<IFrameworkTickable>(sp => sp.GetRequiredService<MovementManager>());
         services.AddSingleton<IFrameworkTickable>(sp => sp.GetRequiredService<FormationTrackingSession>());
+        // after the session, which updates the formation slot it moves to
+        services.AddSingleton<IFrameworkTickable>(sp => sp.GetRequiredService<MovementEngine>());
         services.AddSingleton<IFrameworkTickable>(sp => sp.GetRequiredService<KeyboardBroadcastManager>());
         services.AddSingleton<IFrameworkTickable>(sp => sp.GetRequiredService<IpcProvider>());
         services.AddSingleton<IFrameworkTickable>(sp => sp.GetRequiredService<GameDialogAutoAcceptTicker>());

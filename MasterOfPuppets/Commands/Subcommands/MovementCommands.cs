@@ -104,8 +104,9 @@ internal sealed partial class MovementCommands : ISubcommandGroup {
                 """
             });
 
-        r.Add("movetotarget", _ => _movementManager.MoveToTarget())
+        r.Add("movetotarget", ctx => { if (TryRangeOption(ctx, out var inRange)) _movementManager.MoveToTarget(inRange); })
             .Alias("mtt")
+            .WithUsage("/mop movetotarget [range]")
             .Doc(new MopAction {
                 Category = MopActionCategory.PluginCommand,
                 SubCategory = MopActionSubCategory.Movement,
@@ -113,12 +114,14 @@ internal sealed partial class MovementCommands : ISubcommandGroup {
                 SuggestionCommand = "/mop movetotarget",
                 Example = """
                 /mop movetotarget
+                /mop movetotarget range
 
                 Alias:
                 /mop mtt
                 """,
                 Notes = """
                 Moves this client to its current target's position.
+                range: stops as soon as the target is in interaction range. An aetheryte is always approached this way.
                 """
             });
 
@@ -160,8 +163,9 @@ internal sealed partial class MovementCommands : ISubcommandGroup {
                 """
             });
 
-        r.Add("movetomytarget", _ => _ipcProvider.ExecuteMoveToMyTarget())
+        r.Add("movetomytarget", ctx => { if (TryRangeOption(ctx, out var inRange)) _ipcProvider.ExecuteMoveToMyTarget(inRange); })
             .Alias("mtmt")
+            .WithUsage("/mop movetomytarget [range]")
             .Doc(new MopAction {
                 Category = MopActionCategory.PluginCommand,
                 SubCategory = MopActionSubCategory.Movement,
@@ -169,12 +173,14 @@ internal sealed partial class MovementCommands : ISubcommandGroup {
                 SuggestionCommand = "/mop movetomytarget",
                 Example = """
                 /mop movetomytarget
+                /mop movetomytarget range
 
                 Alias:
                 /mop mtmt
                 """,
                 Notes = """
                 Broadcasts to all local clients (except yourself) to move to your current target's position
+                range: they stop as soon as the target is in interaction range. An aetheryte is always approached this way.
                 """
             });
 
@@ -270,5 +276,14 @@ internal sealed partial class MovementCommands : ISubcommandGroup {
                 Toggle formation window
                 """
             });
+    }
+
+    /// <summary>Reads the optional "range" argument; false, with the usage printed, when it is something else.</summary>
+    private static bool TryRangeOption(CommandContext ctx, out bool stopInRange) {
+        stopInRange = InteractionRange.IsRangeOption(ctx.Get(1));
+        if (stopInRange || !ctx.Has(1))
+            return true;
+        ctx.Fail(ctx[1]);
+        return false;
     }
 }

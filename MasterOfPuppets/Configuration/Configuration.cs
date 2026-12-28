@@ -353,6 +353,11 @@ internal class Configuration : IPluginConfiguration, IDetachedPageStore, IEditab
     public List<XivLaunchEntry> XivLaunchEntries { get; set; } = new();
 
     // Movement
+    /// <summary>
+    /// Every move goes through <see cref="Movement.MovementEngine"/>. Off = the two previous systems, to compare them
+    /// in the Debug window; remove it together with them.
+    /// </summary>
+    public bool UseMovementEngine { get; set; } = true;
     [Newtonsoft.Json.JsonIgnore]
     public bool AlignCameraToMovement { get; set; } = true;
     [Newtonsoft.Json.JsonIgnore]

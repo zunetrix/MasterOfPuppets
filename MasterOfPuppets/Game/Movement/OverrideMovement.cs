@@ -32,6 +32,20 @@ public unsafe class OverrideMovement : IDisposable {
     public Vector3 DesiredPosition;
     public float Precision = 0.01f;
 
+    /// <summary>
+    /// Yalms the character covers in one frame at full input. The input then shrinks near <see cref="DesiredPosition"/>,
+    /// so that it does not step over it. 0 = always full input.
+    /// </summary>
+    public float ApproachStep;
+
+    /// <summary>Only the horizontal distance to <see cref="DesiredPosition"/> counts.</summary>
+    public bool IgnoreHeight;
+
+    /// <summary>Strength of the last input written, 0 to 1.</summary>
+    public float LastInputScale { get; private set; }
+
+    public bool IsLegacyMode => _legacyMode;
+
     /// <summary>True if the player (or another plugin) is pressing movement keys.</summary>
     public bool UserInput { get; private set; }
 
@@ -154,8 +168,8 @@ public unsafe class OverrideMovement : IDisposable {
             var relDir = DirectionToDestination(false);
             if (relDir != null) {
                 var dir = relDir.Value.h.ToDirection();
-                *sumLeft = dir.X;
-                *sumForward = dir.Y;
+                *sumLeft = dir.X * relDir.Value.scale;
+                *sumForward = dir.Y * relDir.Value.scale;
 
                 // Tell MCIsInputActive the input is active so the game does
                 // not discard the values we just wrote.
@@ -183,8 +197,8 @@ public unsafe class OverrideMovement : IDisposable {
             var relDir = DirectionToDestination(true);
             if (relDir != null) {
                 var dir = relDir.Value.h.ToDirection();
-                result->Forward = dir.Y;
-                result->Left = dir.X;
+                result->Forward = dir.Y * relDir.Value.scale;
+                result->Left = dir.X * relDir.Value.scale;
                 result->Up = relDir.Value.v.Rad;
                 _forcedControlState = true;
             }
@@ -206,15 +220,19 @@ public unsafe class OverrideMovement : IDisposable {
     // -------------------------------------------------------------------------
     // DirectionToDestination
     // Returns the (horizontal, vertical) direction to DesiredPosition relative
-    // to the camera/player forward, or null when already within Precision.
+    // to the camera/player forward and the input strength, or null when
+    // already within Precision.
     // -------------------------------------------------------------------------
 
-    private (Angle h, Angle v)? DirectionToDestination(bool allowVertical) {
+    private (Angle h, Angle v, float scale)? DirectionToDestination(bool allowVertical) {
+        LastInputScale = 0f;
         var player = DalamudApi.ObjectTable.LocalPlayer;
         if (player == null)
             return null;
 
         var dist = DesiredPosition - player.Position;
+        if (IgnoreHeight)
+            dist.Y = 0f;
         if (dist.LengthSquared() <= Precision * Precision)
             return null;
 
@@ -227,8 +245,16 @@ public unsafe class OverrideMovement : IDisposable {
             ? ((CameraEx*)CameraManager.Instance()->GetActiveCamera())->DirH.Radians() + 180.Degrees()
             : player.Rotation.Radians();
 
-        return (dirH - refDir, dirV);
+        LastInputScale = GetInputScale(dist.Length(), ApproachStep);
+        return (dirH - refDir, dirV, LastInputScale);
     }
+
+    /// <summary>
+    /// Input strength at <paramref name="distance"/> from the destination: enough to cover half of it in one frame.
+    /// The game applies the input a frame late, and aiming for the whole distance would then swing around the destination.
+    /// </summary>
+    public static float GetInputScale(float distance, float approachStep) =>
+        approachStep <= 0f ? 1f : Math.Clamp(distance / (2f * approachStep), 0f, 1f);
 
     // -------------------------------------------------------------------------
     // Legacy mode (standard vs. type-to-turn control scheme)

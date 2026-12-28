@@ -10,7 +10,8 @@ internal sealed partial class MovementIpcHandler : IIpcHandler {
 
     [IpcHandle(IpcMessageType.ExecuteMoveToMyTarget)]
     private void HandleExecuteMoveToMyTarget(IpcMessage message) {
-        _movementManager.MoveTo(message.DataStruct<ulong>());
+        var stopInRange = message.StringData is [var option, ..] && InteractionRange.IsRangeOption(option);
+        _movementManager.MoveTo(message.DataStruct<ulong>(), stopInRange);
     }
 
     [IpcHandle(IpcMessageType.ExecuteStackOnMe)]

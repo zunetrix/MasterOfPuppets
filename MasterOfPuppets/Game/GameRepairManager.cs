@@ -35,9 +35,6 @@ internal sealed partial class GameRepairManager : IDisposable {
     /// <summary>Max distance a mender is searched for when the command runs.</summary>
     private const float SearchDistance = 10f;
 
-    /// <summary>Distance the player walks to before interacting.</summary>
-    private const float InteractDistance = 3.5f;
-
     /// <summary>Full condition of an equipped item (100.00%).</summary>
     private const ushort FullCondition = 30000;
 
@@ -184,7 +181,7 @@ internal sealed partial class GameRepairManager : IDisposable {
 
                         case Phase.Approach:
                             if (!npc.IsValid()) { Fail("NPC no longer valid"); break; }
-                            if (Distance2D(player.Position, npc.Position) <= InteractDistance) {
+                            if (InteractionRange.CanTryInteract(npc)) {
                                 if (moveIssued) _movementManager.StopMove();
                                 SetPhase(Phase.Interact);
                                 break;

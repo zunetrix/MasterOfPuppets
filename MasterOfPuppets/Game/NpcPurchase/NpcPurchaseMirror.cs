@@ -44,7 +44,6 @@ internal sealed unsafe class NpcPurchaseMirror : IFrameworkTickable, IDisposable
     private const long PurchaseSettleMs = 700;
     /// <summary>Max distance of the vendor from a receiver.</summary>
     private const float SearchDistance = 30f;
-    private const float InteractDistance = 3.5f;
     private const uint DismountGeneralActionId = 23;
     private const int MaxBatch = 99;
     private const long ActionRetryMs = 400;
@@ -362,7 +361,7 @@ internal sealed unsafe class NpcPurchaseMirror : IFrameworkTickable, IDisposable
 
                     case Phase.Approach:
                         if (!npc.IsValid()) { Fail("NPC no longer valid"); break; }
-                        if (Distance2D(player.Position, npc.Position) <= InteractDistance) {
+                        if (InteractionRange.CanTryInteract(npc)) {
                             if (moveIssued) _movement.StopMove();
                             SetPhase(Phase.Interact);
                             break;
@@ -487,7 +486,6 @@ internal sealed unsafe class NpcPurchaseMirror : IFrameworkTickable, IDisposable
             .Select(x => x.Obj)
             .FirstOrDefault();
 
-    private static float Distance2D(Vector3 a, Vector3 b) => Vector2.Distance(new(a.X, a.Z), new(b.X, b.Z));
 
     private static string ItemName(uint itemId) =>
         DalamudApi.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Item>().GetRowOrDefault(itemId)?.Name.ExtractText() ?? itemId.ToString();

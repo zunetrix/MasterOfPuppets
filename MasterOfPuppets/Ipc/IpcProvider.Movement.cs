@@ -1,11 +1,13 @@
 namespace MasterOfPuppets.Ipc;
 
 internal partial class IpcProvider {
-    public void ExecuteMoveToMyTarget() {
+    /// <param name="stopInRange">Stop in interaction range of the target instead of at its position.</param>
+    public void ExecuteMoveToMyTarget(bool stopInRange = false) {
         if (DalamudApi.ObjectTable.LocalPlayer == null) return;
         var targetObjectId = DalamudApi.ObjectTable.LocalPlayer.TargetObjectId;
         if (targetObjectId == 0) return;
-        BroadCast(IpcMessage.Create(IpcMessageType.ExecuteMoveToMyTarget, targetObjectId).Serialize(), includeSelf: false);
+        string[] options = stopInRange ? [InteractionRange.RangeOption] : [];
+        BroadCast(IpcMessage.Create(IpcMessageType.ExecuteMoveToMyTarget, targetObjectId, options).Serialize(), includeSelf: false);
     }
 
     public void ExecuteStackOnMe() {

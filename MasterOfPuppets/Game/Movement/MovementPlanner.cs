@@ -1,0 +1,172 @@
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+
+using MasterOfPuppets.Extensions;
+
+namespace MasterOfPuppets.Movement;
+
+internal enum MovementStatus {
+    Moving,
+
+    /// <summary>On the live formation slot: no input until the slot moves away.</summary>
+    Holding,
+    Arrived,
+
+    /// <summary>Close to the destination but unable to reach it (blocked, or the frame rate is too low for it).</summary>
+    GaveUp,
+}
+
+/// <param name="Target">Where to walk this frame.</param>
+/// <param name="ApproachStep">See <see cref="OverrideMovement.ApproachStep"/>.</param>
+/// <param name="Walk">Walk instead of run.</param>
+internal readonly record struct MovementPlan(MovementStatus Status, Vector3 Target, float ApproachStep = 0f, bool Walk = false);
+
+/// <summary>
+/// Decides, frame by frame, where to steer and how gently, for one move. Knows nothing about the game: the
+/// <see cref="MovementEngine"/> feeds it the character's position and applies the plan.
+/// Distances are horizontal (XZ).
+/// </summary>
+internal sealed class MovementPlanner {
+    /// <summary>What the precise modes aim for; the requested precision is only what they accept if they cannot get closer.</summary>
+    public const float GoalTolerance = 0.01f;
+    public const float WaypointTolerance = 0.3f;
+    public const float WalkSpeed = 2.4f;
+    public const float RunSpeed = 6f;
+    public const float MinWalkZone = 0.6f;
+    public const float MaxWalkZone = 1.25f;
+    public const float WalkZoneHysteresis = 0.25f;
+    public const int NoProgressMs = 250;
+    public const int ApproachTimeoutMs = 3000;
+
+    private const float ProgressEpsilon = 0.002f;
+    private const float MinFrameSeconds = 1f / 60f;
+    private const float MaxFrameSeconds = 0.1f;
+
+    private readonly List<Vector3> _waypoints;
+    private readonly SimpleMovementMode _mode;
+    private readonly float _precision;
+    private readonly Func<bool>? _isInReach;
+
+    private int _index;
+    private Vector3? _legStart;
+    private float? _previousDistance;
+    private bool _hasApproached;
+    private bool _holding;
+
+    // final approach
+    private bool _approaching;
+    private long _approachStartMs;
+    private float _bestDistance;
+    private long _bestDistanceMs;
+
+    /// <param name="isInReach">See <see cref="MovementRequest.IsInReach"/>.</param>
+    public MovementPlanner(IEnumerable<Vector3> waypoints, SimpleMovementMode mode, float precision, Func<bool>? isInReach = null) {
+        _waypoints = [.. waypoints];
+        if (_waypoints.Count == 0)
+            throw new ArgumentException("A move needs at least one waypoint", nameof(waypoints));
+        _mode = mode;
+        _precision = MathF.Max(precision, GoalTolerance);
+        _isInReach = isInReach;
+    }
+
+    public Vector3 Destination => _waypoints[^1];
+
+    /// <summary>Waypoints not reached yet, the destination included.</summary>
+    public int RemainingWaypoints => _waypoints.Count - _index;
+
+    /// <summary>In the last stretch, where the character walks.</summary>
+    public bool IsApproaching => _approaching;
+
+    /// <summary>Moves the destination, for a formation slot that follows its anchor.</summary>
+    public void UpdateDestination(Vector3 destination) => _waypoints[^1] = destination;
+
+    /// <param name="walking">Whether the character is set to walk now.</param>
+    public MovementPlan Plan(Vector3 position, long nowMs, float frameSeconds, bool walking) {
+        // slower frames cover more ground each; above 60 FPS the step is not reduced, so the approach stays gentle
+        frameSeconds = Math.Clamp(frameSeconds, MinFrameSeconds, MaxFrameSeconds);
+        AdvanceWaypoints(position);
+
+        if (RemainingWaypoints > 1)
+            return new MovementPlan(MovementStatus.Moving, _waypoints[_index]);
+
+        if (_isInReach?.Invoke() == true)
+            return new MovementPlan(MovementStatus.Arrived, Destination);
+
+        var distance = position.Distance2D(Destination);
+        return _mode switch {
+            SimpleMovementMode.Natural => PlanNatural(distance, frameSeconds, walking),
+            SimpleMovementMode.Continuous => PlanContinuous(distance),
+            _ => PlanPrecise(distance, nowMs, frameSeconds),
+        };
+    }
+
+    /// <summary>
+    /// Distance from the destination where walking starts: far enough that a run does not overshoot, with the
+    /// frame or two the game takes to react, and no farther, because walking is slow.
+    /// </summary>
+    public static float GetWalkZone(float frameSeconds) =>
+        Math.Clamp(0.4f + RunSpeed * frameSeconds * 2f, MinWalkZone, MaxWalkZone);
+
+    private MovementPlan PlanPrecise(float distance, long nowMs, float frameSeconds) {
+        if (distance <= GoalTolerance || _mode == SimpleMovementMode.Forward && distance <= _precision)
+            return new MovementPlan(MovementStatus.Arrived, Destination);
+
+        var walkZone = GetWalkZone(frameSeconds);
+        if (distance > walkZone + (_approaching ? WalkZoneHysteresis : 0f)) {
+            _approaching = false;
+            return new MovementPlan(MovementStatus.Moving, Destination);
+        }
+
+        if (!_approaching) {
+            _approaching = true;
+            _approachStartMs = nowMs;
+            _bestDistance = distance;
+            _bestDistanceMs = nowMs;
+        } else if (distance < _bestDistance - ProgressEpsilon) {
+            _bestDistance = distance;
+            _bestDistanceMs = nowMs;
+        }
+
+        var stalled = nowMs - _bestDistanceMs >= NoProgressMs;
+        if (stalled && distance <= _precision)
+            return new MovementPlan(MovementStatus.Arrived, Destination);
+        if (nowMs - _approachStartMs >= ApproachTimeoutMs)
+            return new MovementPlan(MovementStatus.GaveUp, Destination);
+
+        // stalled outside the precision: the gentle input may be too small to move, so push fully
+        return new MovementPlan(MovementStatus.Moving, Destination, stalled ? 0f : WalkSpeed * frameSeconds, Walk: true);
+    }
+
+    private MovementPlan PlanContinuous(float distance) {
+        var progress = SimpleInputMovement.UpdateContinuousProgress(distance, _precision, _previousDistance, _hasApproached);
+        _previousDistance = distance;
+        _hasApproached = progress.HasApproached;
+        return new MovementPlan(progress.Complete ? MovementStatus.Arrived : MovementStatus.Moving, Destination);
+    }
+
+    private MovementPlan PlanNatural(float distance, float frameSeconds, bool walking) {
+        _holding = FormationTargetTracker.ShouldHold(distance, _precision, _holding);
+        return new MovementPlan(
+            _holding ? MovementStatus.Holding : MovementStatus.Moving,
+            Destination,
+            (walking ? WalkSpeed : RunSpeed) * frameSeconds);
+    }
+
+    /// <summary>Skips the intermediate waypoints that are close enough or were passed.</summary>
+    private void AdvanceWaypoints(Vector3 position) {
+        _legStart ??= position;
+        while (RemainingWaypoints > 1) {
+            var waypoint = _waypoints[_index];
+            var leg = Flat(waypoint - _legStart.Value);
+            var passed = leg != Vector2.Zero && Vector2.Dot(leg, Flat(position - waypoint)) >= 0f;
+            if (!passed && position.Distance2D(waypoint) > WaypointTolerance)
+                return;
+
+            _legStart = waypoint;
+            _index++;
+        }
+    }
+
+    private static Vector2 Flat(Vector3 value) => new(value.X, value.Z);
+}
