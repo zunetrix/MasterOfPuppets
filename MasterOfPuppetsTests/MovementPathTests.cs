@@ -63,7 +63,7 @@ public class MovementPathTests {
     /// <summary>Walks a point like the game would: the input applied one frame late.</summary>
     /// <param name="analog">False = the game moves at full walk or run speed whatever the input strength.</param>
     private static (float MaxError, float Stopped, float Speed) Simulate(
-        MovementPath path, int fps, Func<float, Vector3> origin, bool analog = true, float settleSeconds = 1.5f) {
+        MovementPath path, int fps, Func<float, Vector3> origin, bool analog = true, float settleSeconds = 1.5f, Func<float, bool>? walking = null) {
         var follower = new PathFollower(path);
         var frame = 1f / fps;
         var position = origin(0) + new Vector3(0, 0, 4);
@@ -71,7 +71,7 @@ public class MovementPathTests {
         float maxError = 0, travelled = 0;
         int stopped = 0, counted = 0;
         for (var i = 0; i < fps * 12; i++) {
-            var step = follower.Step(position, origin(i * frame), (long)(i * frame * 1000), frame);
+            var step = follower.Step(position, origin(i * frame), (long)(i * frame * 1000), frame, walking?.Invoke(i * frame) ?? false);
             var before = position;
             position += new Vector3(pending.X, 0, pending.Y) * frame;
             var max = step.Walk ? MovementPlanner.WalkSpeed : MovementPlanner.RunSpeed;
@@ -111,6 +111,43 @@ public class MovementPathTests {
     public void Follow_GoesAlongWithALeaderThatWalks() {
         var (error, _, _) = Simulate(Circle(16, 2f, 2f), 60, t => new Vector3(t * MovementPlanner.WalkSpeed, 0, 0));
         Assert.InRange(error, 0f, 0.5f);
+    }
+
+    [Theory]
+    [InlineData(0f)]
+    [InlineData(4f)] // turned on midway
+    public void Follow_GoesAtWalkingPace_WhenTheUserWalks(float fromSeconds) {
+        var (error, stopped, speed) = Simulate(
+            Circle(7, 2f, 5f), 60, _ => Vector3.Zero, settleSeconds: fromSeconds + 3f, walking: t => t >= fromSeconds);
+        Assert.InRange(error, 0f, 0.35f);
+        Assert.Equal(0f, stopped);
+        Assert.InRange(speed, 1.8f, MovementPlanner.WalkSpeed);
+    }
+
+    [Fact]
+    public void WalkOverride_KeepsTheUsersChoice() {
+        var game = false;
+        var walk = new WalkOverride(() => game, value => game = value);
+
+        walk.Apply(false);
+        game = !game; // the walk key, midway
+        Assert.True(walk.UserWalking);
+        walk.Apply(false);
+        Assert.False(game);
+        walk.Release();
+        Assert.True(game);
+
+        walk.Apply(true);
+        walk.UserWalking = false; // the command, midway
+        walk.Apply(true);
+        walk.Release();
+        Assert.False(game);
+
+        walk.Apply(true); // walks by itself on a slow stretch: the key still turns the user's setting on
+        game = !game;
+        Assert.True(walk.UserWalking);
+        walk.Release();
+        Assert.True(game);
     }
 
     [Fact]

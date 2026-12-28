@@ -127,6 +127,7 @@ Notes:
 * The character follows a point that moves along the path by the clock, at a constant speed. Delays are caught up instead of adding up, so characters that start together stay in step.
 * The origin is read every frame: the path goes along with a leader that moves.
 * Speeds between walking (2.4) and running (6) use a partial movement input. If the game ignored its strength, the follower would alternate between walking and running around the right position.
+* With the walk setting on, the path goes at walking pace, even when it is turned on midway. `WalkOverride` keeps the user's setting apart from what a move applies.
 * The command lasts as long as the path. With `loop` it only ends when the macro or the movement is stopped, so the macro runs in the loop queue, like one with `/moploop`.
 
 `MacroPathConverter` (the "Convert to path" button of the macro editor) turns `/mopmoverelativeto` + `/mopwait` loops into this command, at the pace the waits and the global delay gave them. Commands with anything else in them are left alone. `/mopmoverelativeto` itself did not change.

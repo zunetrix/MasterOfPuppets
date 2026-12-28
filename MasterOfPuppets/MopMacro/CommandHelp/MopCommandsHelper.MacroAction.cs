@@ -514,6 +514,7 @@ public static partial class MopCommandsHelper {
             The path goes along when that character moves. Characters that start together stay in step.
             X: +east / -west. Z: +south / -north. Angles are the ones of /mopmoverelativeto.
             speed: yalms per second, 0.5 to 6 (default 5). Walking is about 2.4, running 6.
+            With walk on (/mopwalkon or the game's key), it goes at walking pace, even if turned on midway.
             loop: goes back to the first point and repeats until the macro or the movement is stopped.
             face: faces each point's angle while moving, instead of where the character goes.
             Every point then needs an angle. Moving backwards is slower in the game: use a low speed.

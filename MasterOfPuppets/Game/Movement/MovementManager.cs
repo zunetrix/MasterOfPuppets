@@ -201,29 +201,19 @@ internal partial class MovementManager {
 
     // Walking control
     /// <summary>Enables or disables walk mode.</summary>
-    public static unsafe void SetWalking(bool isWalking) {
-        DalamudApi.Framework.RunOnFrameworkThread(() => {
-            var control = Control.Instance();
-            if (control == null) return;
-            control->IsWalking = isWalking;
-        });
-    }
+    public static void SetWalking(bool isWalking) =>
+        DalamudApi.Framework.RunOnFrameworkThread(() => SimpleMovementWalkState.Override.UserWalking = isWalking);
 
     /// <summary>Toggles walk/run mode.</summary>
-    public static unsafe void ToggleWalking() {
-        DalamudApi.Framework.RunOnFrameworkThread(() => {
-            var control = Control.Instance();
-            if (control == null) return;
-            control->IsWalking = !control->IsWalking;
-        });
-    }
+    public static void ToggleWalking() =>
+        DalamudApi.Framework.RunOnFrameworkThread(() => SimpleMovementWalkState.Override.UserWalking = !SimpleMovementWalkState.Override.UserWalking);
 
     /// <summary>Enables or disables walk mode, during auto-run too.</summary>
     public static unsafe void SetWalkingAutoRun(bool isWalking) {
         DalamudApi.Framework.RunOnFrameworkThread(() => {
             var control = Control.Instance();
             if (control == null) return;
-            control->IsWalking = isWalking;
+            SimpleMovementWalkState.Override.UserWalking = isWalking;
             control->IsWalkingDuringAutorun = isWalking;
         });
     }

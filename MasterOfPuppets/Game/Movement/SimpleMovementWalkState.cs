@@ -17,4 +17,7 @@ internal static unsafe class SimpleMovementWalkState {
             control->IsWalking = value;
         }
     }
+
+    /// <summary>The user's walk setting, and what a move applies over it.</summary>
+    public static readonly WalkOverride Override = new(() => IsWalking, walk => IsWalking = walk);
 }

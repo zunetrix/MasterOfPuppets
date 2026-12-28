@@ -13,7 +13,7 @@ internal readonly record struct PathStep(bool Finished, Vector2 Velocity, bool W
 
 /// <summary>
 /// Follows a <see cref="MovementPath"/> by the clock: the character goes with a point that runs along the path at a
-/// constant speed, so a slow frame or a late start is caught up, and characters that start together stay in step.
+/// constant speed (at walking pace while the user walks), so a slow frame or a late start is caught up, and characters that start together stay in step.
 /// Knows nothing about the game, like <see cref="MovementPlanner"/>.
 /// </summary>
 internal sealed class PathFollower(MovementPath path) {
@@ -27,19 +27,26 @@ internal sealed class PathFollower(MovementPath path) {
     private const float WalkBelow = 2.1f;
     private const float RunAbove = MovementPlanner.WalkSpeed;
 
+    /// <summary>Pace along the path when the user walks: just under the walking speed, to be able to catch up.</summary>
+    private const float WalkingPace = 2.1f;
+
     private const float OriginSmoothingSeconds = 0.2f;
     private const float MaxOriginSpeed = 12f;
 
-    private long? _startMs;
+    private long? _lastMs;
+    private double _pathSeconds;
     private Vector2? _previousOrigin;
     private Vector2 _originVelocity;
     private bool _walking;
 
     public MovementPath Path => path;
 
-    public PathStep Step(Vector3 position, Vector3 origin, long nowMs, float frameSeconds) {
-        _startMs ??= nowMs;
-        var seconds = (nowMs - _startMs.Value) / 1000d;
+    public PathStep Step(Vector3 position, Vector3 origin, long nowMs, float frameSeconds, bool userWalking = false) {
+        // time along the path, which goes by slower while walking so the point does not run away
+        var pace = userWalking ? MathF.Min(path.Speed, WalkingPace) : path.Speed;
+        _pathSeconds += (nowMs - (_lastMs ?? nowMs)) / 1000d * (pace / path.Speed);
+        _lastMs = nowMs;
+        var seconds = _pathSeconds;
         UpdateOriginVelocity(new Vector2(origin.X, origin.Z), frameSeconds);
 
         var sample = path.SampleAt(seconds);
@@ -47,14 +54,14 @@ internal sealed class PathFollower(MovementPath path) {
         if (path.IsFinished(seconds))
             return new PathStep(true, Vector2.Zero, false, point, sample.FacingDegrees);
 
-        var pathVelocity = sample.Direction * path.Speed + _originVelocity;
+        var pathVelocity = sample.Direction * pace + _originVelocity;
         var error = new Vector2(point.X - position.X, point.Z - position.Z);
         var velocity = pathVelocity + error * CatchUpGain;
         if (error.Length() < MaxLead && Vector2.Dot(velocity, pathVelocity) <= 0f)
             velocity = Vector2.Zero;
 
         var speed = velocity.Length();
-        _walking = speed < (_walking ? RunAbove : WalkBelow);
+        _walking = userWalking || speed < (_walking ? RunAbove : WalkBelow);
         return new PathStep(false, velocity, _walking, point, sample.FacingDegrees);
     }
 

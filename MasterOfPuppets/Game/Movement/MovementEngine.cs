@@ -42,7 +42,6 @@ internal sealed class MovementEngine : IDisposable, IFrameworkTickable {
     private bool _wasFacing;
 
     // what to put back when the move ends
-    private bool? _walkBaseline;
     private MovementControlState? _controlBaseline;
 
     public bool IsMoving => _request != null;
@@ -196,7 +195,7 @@ internal sealed class MovementEngine : IDisposable, IFrameworkTickable {
         }
 
         _pathOriginSeenMs = now;
-        var step = follower.Step(player.Position, origin, now, frameSeconds);
+        var step = follower.Step(player.Position, origin, now, frameSeconds, SimpleMovementWalkState.Override.UserWalking);
         planner.UpdateDestination(step.Position);
         var facing = step.FacingDegrees?.Degrees();
         if (step.Finished) {
@@ -303,12 +302,12 @@ internal sealed class MovementEngine : IDisposable, IFrameworkTickable {
     }
 
     private void ApplyWalk(MovementRequest request, bool walk) {
-        if (walk || request.ForceRun) {
-            _walkBaseline ??= SimpleMovementWalkState.IsWalking;
-            SimpleMovementWalkState.IsWalking = walk;
-        } else {
+        // a path goes at walking pace when the user walks, its last stretch included
+        walk |= request.Path != null && SimpleMovementWalkState.Override.UserWalking;
+        if (walk || request.ForceRun)
+            SimpleMovementWalkState.Override.Apply(walk);
+        else
             RestoreWalk();
-        }
     }
 
     private void UseStandardControls() {
@@ -331,12 +330,7 @@ internal sealed class MovementEngine : IDisposable, IFrameworkTickable {
         RestoreControls();
     }
 
-    private void RestoreWalk() {
-        if (_walkBaseline is not { } walking)
-            return;
-        _walkBaseline = null;
-        SimpleMovementWalkState.IsWalking = walking;
-    }
+    private static void RestoreWalk() => SimpleMovementWalkState.Override.Release();
 
     private void RestoreControls() {
         if (_controlBaseline is not { } controls)
