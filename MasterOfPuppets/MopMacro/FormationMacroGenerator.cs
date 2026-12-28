@@ -26,7 +26,7 @@ public sealed class FormationMacroGeneratorOptions {
     public bool ClosedLoop { get; set; } = true;
     public int Step { get; set; } = 1;
     public bool Reverse { get; set; }
-    public SimpleMovementMode FormationMoveMode { get; set; } = SimpleMovementMode.Continuous;
+    public SimpleMovementMode FormationMoveMode { get; set; } = SimpleMovementMode.Precise;
     public FormationMoveAnchorMode FormationMoveAnchorMode { get; set; } = FormationMoveAnchorMode.Self;
     public int Precision { get; set; } = 2;
     public bool UseMatchingGroups { get; set; }

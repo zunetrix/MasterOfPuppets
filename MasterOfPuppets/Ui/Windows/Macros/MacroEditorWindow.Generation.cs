@@ -50,7 +50,7 @@ internal partial class MacroEditorWindow {
     private static readonly string[] MacroGeneratorSourceNames = ["Existing Formation", "Generated Shape"];
     private static readonly string[] MacroGeneratorDirectionNames = ["Forward through point order", "Backward through point order"];
     private static readonly string[] MacroGeneratorExistingFormationCommandStyleNames = ["Broadcast formation move", "Local point commands", "Path per character"];
-    private static readonly string[] MacroGeneratorMovementModeNames = ["Continuous", "Precise", "Natural (live tracking, preserve walk/run)"];
+    private static readonly string[] MacroGeneratorMovementModeNames = ["Precise", "Natural (live tracking, preserve walk/run)"];
     private static readonly string[] MacroGeneratorBroadcastAnchorModeNames = ["Controller", "Controller target", "Controller focus target"];
     private static readonly string[] MacroGeneratorLocalPointAnchorModeNames = ["Point 1", "Point 1 target", "Point 1 focus target"];
 
@@ -371,7 +371,7 @@ internal partial class MacroEditorWindow {
         }
 
         if (existingFormationMovement && !UsesRelativeMoves) {
-            DrawMacroGeneratorLabel("Movement mode", "Precise is best for placement. Continuous is smoother for loops.");
+            DrawMacroGeneratorLabel("Movement mode", "Precise stops on each point. Natural follows the origin while it moves. To go through the points without stopping, use the command style Path per character.");
             ImGui.SetNextItemWidth(160);
             ImGui.Combo("##macroGenFormationMoveMode", ref _macroGenFormationMoveMode, MacroGeneratorMovementModeNames, MacroGeneratorMovementModeNames.Length);
 
@@ -510,9 +510,8 @@ internal partial class MacroEditorWindow {
                 Step = _macroGenStep,
                 Reverse = _macroGenReverse,
                 FormationMoveMode = _macroGenFormationMoveMode switch {
-                    1 => SimpleMovementMode.Precise,
-                    2 => SimpleMovementMode.Natural,
-                    _ => SimpleMovementMode.Continuous,
+                    1 => SimpleMovementMode.Natural,
+                    _ => SimpleMovementMode.Precise,
                 },
                 FormationMoveAnchorMode = _macroGenFormationMoveAnchorMode switch {
                     2 => FormationMoveAnchorMode.FocusTarget,

@@ -1,3 +1,4 @@
+#pragma warning disable CS0618 // the obsolete movement modes still have to work
 using Xunit;
 using System;
 using System.Collections.Generic;

@@ -174,7 +174,11 @@ public sealed class AutoFormationSettings {
     public AutoFormationAnchorSource AnchorSource { get; set; } = AutoFormationAnchorSource.Self;
     public string AnchorName { get; set; } = string.Empty;
     public AutoFormationOrientation Orientation { get; set; } = AutoFormationOrientation.AnchorFacing;
-    public SimpleMovementMode MovementMode { get; set; } = SimpleMovementMode.Precise;
+    /// <summary>A configuration saved with a mode that is now obsolete loads as Precise.</summary>
+    public SimpleMovementMode MovementMode {
+        get;
+        set => field = SimpleInputMovement.IsObsolete(value) ? SimpleMovementMode.Precise : value;
+    } = SimpleMovementMode.Precise;
     /// <summary>Executes again when a setting changes (after the slider is released or the debounce elapsed).</summary>
     public bool AutoApply { get; set; }
     public int AutoApplyDebounceMs { get; set; } = 300;

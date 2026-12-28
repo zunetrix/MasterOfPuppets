@@ -100,7 +100,9 @@ internal sealed class MovementPlanner {
         var distance = position.Distance2D(Destination);
         return _mode switch {
             SimpleMovementMode.Natural => PlanNatural(distance, frameSeconds, walking),
+#pragma warning disable CS0618 // old macros still use it
             SimpleMovementMode.Continuous => PlanContinuous(distance),
+#pragma warning restore CS0618
             _ => PlanPrecise(distance, nowMs, frameSeconds),
         };
     }
@@ -113,7 +115,9 @@ internal sealed class MovementPlanner {
         Math.Clamp(0.4f + RunSpeed * frameSeconds * 2f, MinWalkZone, MaxWalkZone);
 
     private MovementPlan PlanPrecise(float distance, long nowMs, float frameSeconds) {
+#pragma warning disable CS0618 // old macros still use it
         if (distance <= GoalTolerance || _mode == SimpleMovementMode.Forward && distance <= _precision)
+#pragma warning restore CS0618
             return new MovementPlan(MovementStatus.Arrived, Destination);
 
         var walkZone = GetWalkZone(frameSeconds);

@@ -109,7 +109,7 @@ public static partial class MopCommandsHelper {
         },
         new MopAction {
             Category = MopActionCategory.ChatSyncCommand,
-            TextCommand = "mopformation \"Formation Name\" [sender|default|self|target|\"Character Name\"|\"Character Name@World\"] [continuous|precise|natural]",
+            TextCommand = "mopformation \"Formation Name\" [sender|default|self|target|\"Character Name\"|\"Character Name@World\"] [precise|natural]",
             SuggestionCommand = "mopformation ",
             Example = """
             Move each chat-sync client to its assigned point in a shared formation:
@@ -122,7 +122,7 @@ public static partial class MopCommandsHelper {
 
             Without an explicit anchor, the chat sender is used as the live anchor and must be visible.
             Use default to anchor on point 1's assigned character.
-            Default: precise. continuous gives smoother loops. natural keeps the walk/run
+            Default: precise. natural keeps the walk/run
             toggle as it is while the character tracks the formation live.
             All clients need the same formation imported or configured.
             """

@@ -236,7 +236,9 @@ internal sealed class MovementEngine : IDisposable, IFrameworkTickable {
         var facing = _liveFacing;
         Release();
         // the next point of a continuous path follows right away
+#pragma warning disable CS0618 // old macros still use it
         if (request.Mode != SimpleMovementMode.Continuous)
+#pragma warning restore CS0618
             _nativeStop.Stop();
         if (facing is { } angle)
             Face(angle);

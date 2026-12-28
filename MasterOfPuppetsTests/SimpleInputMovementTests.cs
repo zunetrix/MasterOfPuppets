@@ -1,3 +1,4 @@
+#pragma warning disable CS0618 // the obsolete movement modes still have to work
 using System.Numerics;
 
 using MasterOfPuppets.Formations;
@@ -205,5 +206,15 @@ public class SimpleInputMovementTests {
         var stuck = tracker.Update(new Vector3(0.11f, 0, 0), nowMs: 1_800, movementTolerance: 0.05f, timeoutMs: 500);
 
         Assert.False(stuck);
+    }
+
+    [Theory]
+    [InlineData(SimpleMovementMode.Continuous, SimpleMovementMode.Precise)]
+    [InlineData(SimpleMovementMode.Forward, SimpleMovementMode.Precise)]
+    [InlineData(SimpleMovementMode.Natural, SimpleMovementMode.Natural)]
+    public void AutoFormationSettings_Loads_Obsolete_Modes_As_Precise(SimpleMovementMode saved, SimpleMovementMode expected) {
+        var settings = new MasterOfPuppets.Formations.AutoFormationSettings { MovementMode = saved };
+
+        Assert.Equal(expected, settings.MovementMode);
     }
 }

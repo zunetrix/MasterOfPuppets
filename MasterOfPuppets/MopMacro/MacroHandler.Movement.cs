@@ -200,7 +200,7 @@ internal partial class MacroHandler {
     }
 
     /// <summary>
-    /// /mopformationmove "Formation Name" [forward|backward] [stride] [sequenceIndex] [continuous|precise|natural] [self|target]
+    /// /mopformationmove "Formation Name" [forward|backward] [stride] [sequenceIndex] [precise|natural] [self|target]
     /// Broadcasts one saved-formation movement step from the selected anchor.
     /// </summary>
     private async Task HandleMopFormationMove(string macroId, string args, CancellationToken token) {
@@ -212,6 +212,7 @@ internal partial class MacroHandler {
 
         if (options.InvalidArgument != null)
             DalamudApi.PluginLog.Warning($"[mopformationmove] invalid argument: \"{options.InvalidArgument}\"");
+        SimpleInputMovement.WarnIfObsolete("mopformationmove", options.MovementMode);
 
         await _ipcProvider.ExecuteFormationMove(
             options.FormationName,
@@ -225,7 +226,7 @@ internal partial class MacroHandler {
     }
 
     /// <summary>
-    /// /mopformationgoto "Formation Name" pointNumber [anchor=self|target|"Character Name@World"] [continuous|precise|natural]
+    /// /mopformationgoto "Formation Name" pointNumber [anchor=self|target|"Character Name@World"] [precise|natural]
     /// Moves the local client to one saved formation point using point 1 as the live anchor.
     /// </summary>
     private async Task HandleMopFormationGoto(string macroId, string args, CancellationToken token) {
@@ -237,6 +238,7 @@ internal partial class MacroHandler {
 
         if (options.InvalidArgument != null)
             DalamudApi.PluginLog.Warning($"[mopformationgoto] invalid argument: \"{options.InvalidArgument}\"");
+        SimpleInputMovement.WarnIfObsolete("mopformationgoto", options.MovementMode);
 
         if (options.PointIndex < 0) {
             DalamudApi.PluginLog.Warning($"[mopformationgoto] invalid point number: \"{options.InvalidArgument}\"");

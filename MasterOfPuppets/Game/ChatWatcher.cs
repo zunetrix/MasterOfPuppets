@@ -6,6 +6,7 @@ using Dalamud.Game.Text;
 
 using MasterOfPuppets.Formations;
 using MasterOfPuppets.Ipc;
+using MasterOfPuppets.Movement;
 using MasterOfPuppets.Util;
 
 namespace MasterOfPuppets;
@@ -218,6 +219,8 @@ internal class ChatWatcher : IDisposable {
             Chat.PrintError($"Invalid command argument: {anchor.InvalidArgument}");
             return;
         }
+
+        SimpleInputMovement.WarnIfObsolete("mopformation", anchor.MovementMode);
 
         if (anchor.Anchor.Kind == FormationAnchorKind.Sender && string.IsNullOrWhiteSpace(anchor.Anchor.Name)) {
             anchor = anchor with { Anchor = anchor.Anchor with { Name = senderName } };

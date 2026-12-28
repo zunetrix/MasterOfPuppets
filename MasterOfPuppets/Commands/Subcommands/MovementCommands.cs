@@ -241,12 +241,13 @@ internal sealed partial class MovementCommands : ISubcommandGroup {
                 ctx.Error($"Invalid formation argument: {anchor.InvalidArgument}");
                 return;
             }
+            SimpleInputMovement.WarnIfObsolete("mop formation", anchor.MovementMode);
             _ipcProvider.ExecuteFormation(ctx[1], anchor.Anchor, anchor.MovementMode);
         })
             .Doc(new MopAction {
                 Category = MopActionCategory.PluginCommand,
                 SubCategory = MopActionSubCategory.Movement,
-                TextCommand = "/mop formation \"Formation Name\" [self|target|ftarget] [continuous|precise|natural]",
+                TextCommand = "/mop formation \"Formation Name\" [self|target|ftarget] [precise|natural]",
                 SuggestionCommand = "/mop formation ",
                 Example = """
                 /mop formation "My Formation"
@@ -261,7 +262,7 @@ internal sealed partial class MovementCommands : ISubcommandGroup {
                 Add target to place your assigned formation point at your current target.
                 Point 1 is the anchor/origin: assign it to pin the anchor to that character, or
                 leave it unassigned to anchor on self/target/focus target.
-                Default: precise. continuous gives smoother loops. natural keeps the walk/run
+                Default: precise. natural keeps the walk/run
                 toggle as it is while the character tracks the formation live.
                 """
             })

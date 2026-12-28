@@ -371,8 +371,8 @@ public class FormationMacroGeneratorTests {
             .Where(line => line.StartsWith("/mopformationmove"))
             .ToArray();
         Assert.Equal(7, moves.Length);
-        Assert.Equal("/mopformationmove \"Circle\" forward 1 0 continuous", moves[0]);
-        Assert.Equal("/mopformationmove \"Circle\" forward 1 6 continuous", moves[6]);
+        Assert.Equal("/mopformationmove \"Circle\" forward 1 0 precise", moves[0]);
+        Assert.Equal("/mopformationmove \"Circle\" forward 1 6 precise", moves[6]);
         Assert.EndsWith("/moploop", command.Actions);
     }
 
@@ -423,9 +423,9 @@ public class FormationMacroGeneratorTests {
         Assert.Empty(result.Macro.Commands[0].GroupIds);
 
         var lines = result.Macro.Commands[0].Actions.Split('\n');
-        Assert.Equal("/mopformationgoto \"Circle\" 2 anchor=\"$mop_origin\" continuous", lines[0]);
+        Assert.Equal("/mopformationgoto \"Circle\" 2 anchor=\"$mop_origin\" precise", lines[0]);
         Assert.Equal("/mopwait 1.00", lines[1]);
-        Assert.Equal("/mopformationgoto \"Circle\" 3 anchor=\"$mop_origin\" continuous", lines[2]);
+        Assert.Equal("/mopformationgoto \"Circle\" 3 anchor=\"$mop_origin\" precise", lines[2]);
         Assert.DoesNotContain("/mopformationmove", result.Macro.Commands[0].Actions);
         Assert.DoesNotContain("/mopmoverelativeto", result.Macro.Commands[0].Actions);
         Assert.EndsWith("/moploop", result.Macro.Commands[0].Actions);
@@ -451,7 +451,6 @@ public class FormationMacroGeneratorTests {
     }
 
     [Theory]
-    [InlineData(SimpleMovementMode.Continuous, "continuous")]
     [InlineData(SimpleMovementMode.Precise, "precise")]
     [InlineData(SimpleMovementMode.Natural, "natural")]
     public void GenerateLoopMacro_ExistingFormationLocalPointMovement_EmitsMovementModes(
@@ -530,7 +529,7 @@ public class FormationMacroGeneratorTests {
             });
 
         var command = Assert.Single(result.Macro.Commands, command => command.Cids.SequenceEqual([101UL]));
-        Assert.StartsWith("/mopformationgoto \"Circle\" 2 anchor=\"$mop_origin_ftarget\" continuous", command.Actions);
+        Assert.StartsWith("/mopformationgoto \"Circle\" 2 anchor=\"$mop_origin_ftarget\" precise", command.Actions);
     }
 
     [Fact]
@@ -555,9 +554,9 @@ public class FormationMacroGeneratorTests {
 
         var command = Assert.Single(result.Macro.Commands);
         var lines = command.Actions.Split('\n');
-        Assert.Equal("/mopformationmove \"Circle\" forward 1 0 continuous", lines[0]);
+        Assert.Equal("/mopformationmove \"Circle\" forward 1 0 precise", lines[0]);
         Assert.Equal("/mopwait 0.10", lines[1]);
-        Assert.Equal("/mopformationmove \"Circle\" forward 1 1 continuous", lines[2]);
+        Assert.Equal("/mopformationmove \"Circle\" forward 1 1 precise", lines[2]);
         Assert.Equal("/mopwait 0.10", lines[3]);
     }
 
@@ -656,7 +655,7 @@ public class FormationMacroGeneratorTests {
         Assert.Empty(result.Warnings);
         Assert.Equal(8, result.Macro.Commands.Count);
         Assert.Equal([100UL], result.Macro.Commands[0].Cids);
-        Assert.Contains("/mopformationmove \"Circle\" forward 1 0 continuous", result.Macro.Commands[0].Actions);
+        Assert.Contains("/mopformationmove \"Circle\" forward 1 0 precise", result.Macro.Commands[0].Actions);
         Assert.DoesNotContain("/mopformationpath", result.Macro.Commands[0].Actions);
         Assert.All(result.Macro.Commands.Skip(1), command => {
             Assert.DoesNotContain(100UL, command.Cids);

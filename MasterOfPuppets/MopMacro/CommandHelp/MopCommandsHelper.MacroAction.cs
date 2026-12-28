@@ -524,7 +524,7 @@ public static partial class MopCommandsHelper {
         new MopAction {
             Category = MopActionCategory.MacroAction,
             SubCategory = MopActionSubCategory.Movement,
-            TextCommand = "/mopformationmove \"Formation Name\" [forward|backward] [stride] [sequenceIndex] [continuous|precise|natural] [self|target|ftarget]",
+            TextCommand = "/mopformationmove \"Formation Name\" [forward|backward] [stride] [sequenceIndex] [precise|natural] [self|target|ftarget]",
             SuggestionCommand = "/mopformationmove \"Formation Name\" forward 1 0",
             Example = """
             /mopformationmove "Circle" forward 1 0
@@ -538,18 +538,19 @@ public static partial class MopCommandsHelper {
             Broadcasts a single step of a saved-formation movement from the current character.
             stride skips through the formation point order; sequenceIndex is the zero-based
             step to execute from each recipient's computed path.
-            Default: precise. continuous gives smoother loops. natural keeps the walk/run
+            Default: precise. natural keeps the walk/run
             toggle as it is while the character tracks the formation live.
             Add target to anchor the movement at the controller's current target.
             Point 1 is the anchor/origin: assign it to pin the anchor to that character, or
             leave it unassigned to anchor on self/target/focus target.
-            Generated formation macros use continuous by default.
+            continuous and forward (as the movement mode) are obsolete: they still work, and will be
+            removed. Use /moppath to go through several points without stopping.
             """
         },
         new MopAction {
             Category = MopActionCategory.MacroAction,
             SubCategory = MopActionSubCategory.Movement,
-            TextCommand = "/mopformationgoto \"Formation Name\" <pointNumber> [anchor=<self|target|ftarget|\"Character Name@World\">] [continuous|precise|natural]",
+            TextCommand = "/mopformationgoto \"Formation Name\" <pointNumber> [anchor=<self|target|ftarget|\"Character Name@World\">] [precise|natural]",
             SuggestionCommand = "/mopformationgoto \"Formation Name\" 2 anchor=\"Character Name@World\"",
             Example = """
             /mopformationgoto "Circle" 2 anchor="Anchor Character@World"
@@ -567,7 +568,7 @@ public static partial class MopCommandsHelper {
             anchor=target uses this client's current target.
             ftarget uses this client's focus target; if the focus target is the local
             character, that character stays put as the leader.
-            Default: precise. continuous gives smoother loops. natural keeps the walk/run
+            Default: precise. natural keeps the walk/run
             toggle as it is while the character tracks the formation live.
             This is the precise local alternative to the broadcast /mopformationmove.
             """

@@ -35,13 +35,11 @@ internal sealed class MovementDebugWidget : Widget {
     private enum MoveMethod {
         MopMove,
         Precise,
-        Continuous,
-        Forward,
         Natural,
     }
 
     private static readonly string[] DestinationLabels = ["World position", "Offset, map axes", "Offset, from my facing"];
-    private static readonly string[] MethodLabels = ["/mop move", "Formation: precise", "Formation: continuous", "Formation: forward", "Formation: natural"];
+    private static readonly string[] MethodLabels = ["/mop move", "Formation: precise", "Formation: natural"];
     private static readonly string[] CompassNames = ["S", "SE", "E", "NE", "N", "NW", "W", "SW"];
 
     private readonly MovementManager _movementManager;
@@ -393,8 +391,6 @@ internal sealed class MovementDebugWidget : Widget {
         }
 
         var mode = _method switch {
-            MoveMethod.Continuous => SimpleMovementMode.Continuous,
-            MoveMethod.Forward => SimpleMovementMode.Forward,
             MoveMethod.Natural => SimpleMovementMode.Natural,
             _ => SimpleMovementMode.Precise,
         };

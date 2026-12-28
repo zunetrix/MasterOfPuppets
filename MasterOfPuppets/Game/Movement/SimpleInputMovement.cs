@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Numerics;
 
 namespace MasterOfPuppets.Movement;
@@ -7,6 +8,9 @@ namespace MasterOfPuppets.Movement;
 [AutoConstruct]
 internal sealed partial class SimpleInputMovement {
     public const float ContinuousPassEpsilon = 0.01f;
+
+    // macros run outside the framework thread
+    private static readonly ConcurrentDictionary<SimpleMovementMode, byte> WarnedModes = new();
 
     private readonly MovementEngine _engine;
 
@@ -57,7 +61,9 @@ internal sealed partial class SimpleInputMovement {
             Facing = faceDirection?.Radians(),
             TrackingKey = trackingKey,
             RelativeToFacing = useFormationRelativeMovement,
+#pragma warning disable CS0618 // old macros still use it
             ForceRun = movementMode is SimpleMovementMode.Precise or SimpleMovementMode.Forward,
+#pragma warning restore CS0618
             IgnoreUserInput = true,
             StopOnStuck = stopOnStuck,
             StuckTolerance = stuckTolerance,
@@ -81,17 +87,31 @@ internal sealed partial class SimpleInputMovement {
         return new ContinuousMovementProgress(passedClosestApproach, approached);
     }
 
+    /// <summary>Modes that only old macros still use.</summary>
+    public static bool IsObsolete(SimpleMovementMode mode) =>
+        mode is not (SimpleMovementMode.Precise or SimpleMovementMode.Natural);
+
+    /// <summary>Tells the user, once per mode, that a command uses a mode that will be removed.</summary>
+    public static void WarnIfObsolete(string command, SimpleMovementMode mode) {
+        if (!IsObsolete(mode) || !WarnedModes.TryAdd(mode, 0))
+            return;
+        DalamudApi.PluginLog.Warning(
+            $"[{command}] the movement mode \"{FormatMode(mode)}\" is obsolete and will be removed: use \"precise\", or /moppath to go through several points without stopping");
+    }
+
     public static string FormatMode(SimpleMovementMode mode) =>
         mode.ToString().ToLowerInvariant();
 
-    public static SimpleMovementMode ParseModeOrDefault(string value, SimpleMovementMode fallback = SimpleMovementMode.Continuous) {
+    public static SimpleMovementMode ParseModeOrDefault(string value, SimpleMovementMode fallback = SimpleMovementMode.Precise) {
         return TryParseMode(value, out var mode) ? mode : fallback;
     }
 
     public static bool TryParseMode(string value, out SimpleMovementMode mode) {
-        mode = SimpleMovementMode.Continuous;
+        mode = SimpleMovementMode.Precise;
         if (value.Equals("continuous", StringComparison.OrdinalIgnoreCase)) {
+#pragma warning disable CS0618 // old macros still use it
             mode = SimpleMovementMode.Continuous;
+#pragma warning restore CS0618
             return true;
         }
 
@@ -101,7 +121,9 @@ internal sealed partial class SimpleInputMovement {
         }
 
         if (value.Equals("forward", StringComparison.OrdinalIgnoreCase)) {
+#pragma warning disable CS0618 // old macros still use it
             mode = SimpleMovementMode.Forward;
+#pragma warning restore CS0618
             return true;
         }
 
@@ -117,11 +139,18 @@ internal sealed partial class SimpleInputMovement {
         mode == SimpleMovementMode.Natural;
 }
 
+/// <summary>How a formation move arrives. The numbers are saved in the configuration.</summary>
 public enum SimpleMovementMode {
-    Continuous,
-    Precise,
-    Forward,
-    Natural,
+    /// <summary>Goes past the point without slowing down. Still accepted in macros, to be removed.</summary>
+    [Obsolete("Use /moppath to go through several points without stopping, or Precise")]
+    Continuous = 0,
+    /// <summary>Goes to the exact point and stops.</summary>
+    Precise = 1,
+    /// <summary>Precise that stops as soon as it is within the precision. Still accepted in macros, to be removed.</summary>
+    [Obsolete("Use Precise")]
+    Forward = 2,
+    /// <summary>Follows the anchor until stopped.</summary>
+    Natural = 3,
 }
 
 public readonly record struct ContinuousMovementProgress(bool Complete, bool HasApproached);
