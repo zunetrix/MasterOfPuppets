@@ -25,6 +25,7 @@ internal partial class FormationWidget : Widget {
     private readonly IpcProvider _ipcProvider;
     private readonly WindowManager _windows;
     private readonly AutoFormationWidget _autoFormation;
+    private readonly FormationWorldPick _worldPick;
     private bool _autoFormationShown;
     private bool _autoFormationWasDetached;
 
@@ -68,7 +69,8 @@ internal partial class FormationWidget : Widget {
             ? _config.Formations[_selFormation] : null;
 
     public FormationWidget(Configuration config, ConfigSync configSync, FileDialogService fileDialogService, FormationManager formationManager, IpcProvider ipcProvider, WindowManager windows,
-        AutoFormationWidget autoFormation) {
+        AutoFormationWidget autoFormation, FormationWorldPick worldPick) {
+        _worldPick = worldPick;
         _config = config;
         _configSync = configSync;
         _fileDialogService = fileDialogService;

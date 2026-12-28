@@ -214,7 +214,7 @@ internal partial class FormationWidget {
                     }
                 }
 
-                    // Context menu (right-click)
+                // Context menu (right-click)
                 using (var popup = ImUi.ContextMenu($"##ficm{i}")) {
                     if (popup) {
                         if (ImGui.MenuItem("Clone")) {
@@ -253,8 +253,12 @@ internal partial class FormationWidget {
             }
 
             ImGui.SameLine();
-            if (ImUi.IconButtonStyled(FontAwesomeIcon.Play, ImUiTone.Success, $"##fiexec{i}", $"{Language.ExecuteFormationBtn}\nRight click: on my target / focus target, movement mode, copy commands"))
-                _ipcProvider.ExecuteFormation(f.Name, FormationAnchorReference.Self, _executeMode);
+            if (ImUi.IconButtonStyled(FontAwesomeIcon.Play, ImUiTone.Success, $"##fiexec{i}", $"{Language.ExecuteFormationBtn}\nRight click: on my target / focus target, movement mode, copy commands\nCtrl + click: at a point in the world")) {
+                if (ImGui.GetIO().KeyCtrl)
+                    _worldPick.Begin(f.Name, _executeMode);
+                else
+                    _ipcProvider.ExecuteFormation(f.Name, FormationAnchorReference.Self, _executeMode);
+            }
 
             using (var popup = ImUi.ContextMenu($"##fiexecmenu{i}")) {
                 if (popup) {
@@ -265,6 +269,9 @@ internal partial class FormationWidget {
                         _ipcProvider.ExecuteFormation(f.Name, FormationAnchorReference.Target, _executeMode);
                     if (ImGui.MenuItem("Execute on my focus target"))
                         _ipcProvider.ExecuteFormation(f.Name, FormationAnchorReference.FocusTarget, _executeMode);
+                    if (ImGui.MenuItem("Execute at a point in the world..."))
+                        _worldPick.Begin(f.Name, _executeMode);
+                    ImUi.ToolTip("Click the ground to place point 1 there. The mouse wheel rotates the formation first. Shift + click keeps picking.\nCtrl + click on the play button does the same.");
                     if (ImGui.BeginMenu("Movement mode")) {
                         for (var m = 0; m < ExecuteModes.Length; m++) {
                             if (ImGui.MenuItem(ExecuteModeLabels[m], string.Empty, _executeMode == ExecuteModes[m]))

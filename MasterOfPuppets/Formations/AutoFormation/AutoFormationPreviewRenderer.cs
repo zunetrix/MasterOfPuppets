@@ -137,9 +137,14 @@ internal sealed class AutoFormationPreviewRenderer : IDisposable {
     private void DrawPickWindow() {
         var startOnPick = _controller.Settings.StartOnPick;
         var hint = startOnPick
-            ? "Click the ground to move the Auto Formation there  (right click / Esc: stop)"
-            : "Click the ground for the Auto Formation anchor  (right click / Esc: cancel)";
+            ? $"Click the ground to move the Auto Formation there  ({WorldClickPicker.WheelHint}, right click / Esc: stop)"
+            : $"Click the ground for the Auto Formation anchor  ({WorldClickPicker.WheelHint}, right click / Esc: cancel)";
         var result = WorldClickPicker.Draw(PickWindowName, hint, out var position);
+
+        if (WorldClickPicker.RotationStep is var degrees and not 0f)
+            _controller.Rotate(degrees);
+        else if (WorldClickPicker.Wheel != 0f)
+            _controller.Resize(WorldClickPicker.Wheel, fine: ImGui.GetIO().KeyShift);
 
         // the preview is drawn around the ground under the mouse
         _controller.HoverPosition = position;

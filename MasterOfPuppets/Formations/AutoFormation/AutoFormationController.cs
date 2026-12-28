@@ -124,6 +124,23 @@ internal sealed partial class AutoFormationController {
         return true;
     }
 
+    /// <summary>Rotates the shape, or the saved formation, by this many degrees.</summary>
+    public void Rotate(float degrees) =>
+        Settings.Shape.RotationDegrees = FormationMath.NormalizeDegrees(Settings.Shape.RotationDegrees + degrees);
+
+    /// <summary>Makes the shape, or the saved formation, larger or smaller (see <see cref="AutoFormationShape.Resize"/>).</summary>
+    public void Resize(float steps, bool fine) {
+        if (Settings.Source == AutoFormationSource.Formation)
+            Settings.FormationScale = Math.Clamp(MathF.Round(Settings.FormationScale + steps * (fine ? 0.01f : 0.1f), 2), 0.25f, 3f);
+        else
+            Settings.Shape.Resize(steps, fine);
+    }
+
+    /// <summary>
+    /// For every auto formation message this client sends, whoever builds it: the receivers drop the ones that are not newer.
+    /// </summary>
+    public long NextSequence() => ++_sequence;
+
     /// <summary>Stops the movement on every client.</summary>
     public void Stop() => _movementControl.StopAll();
 
@@ -273,7 +290,7 @@ internal sealed partial class AutoFormationController {
             AnchorContentId = snapshot.AnchorContentId,
             AnchorName = snapshot.AnchorName,
             MovementMode = SimpleInputMovement.FormatMode(Settings.MovementMode),
-            Sequence = ++_sequence,
+            Sequence = NextSequence(),
             MaxDistance = Math.Max(0f, Settings.MaxDistance),
         };
 

@@ -187,13 +187,13 @@ internal sealed class AutoFormationWidget : Widget {
 
         switch (settings.AnchorSource) {
             case AutoFormationAnchorSource.Named: {
-                var name = settings.AnchorName;
-                Row("Character");
-                if (ImGui.InputTextWithHint("##afanchorname", "Name or Name@World", ref name, 64))
-                    settings.AnchorName = name;
-                ImUi.HelpMarker("A visible character (or object) by name.");
-                break;
-            }
+                    var name = settings.AnchorName;
+                    Row("Character");
+                    if (ImGui.InputTextWithHint("##afanchorname", "Name or Name@World", ref name, 64))
+                        settings.AnchorName = name;
+                    ImUi.HelpMarker("A visible character (or object) by name.");
+                    break;
+                }
             case AutoFormationAnchorSource.Position:
                 DrawFixedPosition();
                 break;
@@ -214,7 +214,7 @@ internal sealed class AutoFormationWidget : Widget {
         ImGui.SameLine();
         if (ImGui.Button("My position##afmypos") && DalamudApi.ObjectTable.LocalPlayer is { } player)
             _controller.SetFixedPosition(player.Position);
-        ImUi.HelpMarker("Pick in world: the preview follows the mouse and a click on the ground sets the position (right click or Esc cancels). My position: where you stand now.");
+        ImUi.HelpMarker("Pick in world: the preview follows the mouse and a click on the ground sets the position (right click or Esc cancels). While picking, the mouse wheel rotates it and Ctrl + wheel changes its size (spacing, radius... or the scale of a saved formation); hold Shift for finer steps. My position: where you stand now.");
 
         var startOnPick = Settings.StartOnPick;
         ImGui.Dummy(new Vector2(LabelWidth - ImGui.GetStyle().ItemSpacing.X, 0));
@@ -469,6 +469,12 @@ internal sealed class AutoFormationWidget : Widget {
         if (_saveDirty && !editing) {
             _saveDirty = false;
             _config.Save();
+        }
+
+        // still choosing where: the click sends it
+        if (_controller.PickingPosition) {
+            _dirty = false;
+            return;
         }
 
         if (!_dirty || !Settings.AutoApply)

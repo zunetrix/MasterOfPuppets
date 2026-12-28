@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 using MasterOfPuppets.Movement;
@@ -58,6 +59,59 @@ public sealed class AutoFormationShape {
     public float FacingOffsetDegrees { get; set; }
     /// <summary>Number of slots on the shape; 0 = one per participant.</summary>
     public int PointCount { get; set; }
+
+    private const float MinSpacing = 0.5f, MaxSpacing = 15f;
+    private const float MinRadius = 0.5f, MaxRadius = 30f;
+    private const float MinWidth = 1f, MaxWidth = 40f;
+
+    /// <summary>
+    /// Makes the shape larger or smaller by <paramref name="steps"/> of its main distance (the spacing of a line, the
+    /// radius of a circle...). Its other distances change in proportion.
+    /// </summary>
+    public void Resize(float steps, bool fine) {
+        switch (Type) {
+            case FormationShapeType.LogarithmicSpiral: // no size parameter
+                break;
+            case FormationShapeType.Line:
+            case FormationShapeType.Chevron:
+            case FormationShapeType.Cross:
+            case FormationShapeType.StaggeredLine:
+            case FormationShapeType.Zigzag:
+            case FormationShapeType.Rows:
+            case FormationShapeType.Grid: {
+                    var factor = Step(Spacing, steps * (fine ? 0.05f : 0.25f), MinSpacing, MaxSpacing, out var spacing);
+                    Spacing = spacing;
+                    if (Type is FormationShapeType.Cross or FormationShapeType.Rows or FormationShapeType.Grid)
+                        Width *= factor;
+                    if (Type == FormationShapeType.Rows)
+                        Depth *= factor;
+                    if (Type is FormationShapeType.StaggeredLine or FormationShapeType.Zigzag)
+                        Radius *= factor;
+                    break;
+                }
+            case FormationShapeType.Rectangle: {
+                    Depth *= Step(Width, steps * (fine ? 0.1f : 0.5f), MinWidth, MaxWidth, out var width);
+                    Width = width;
+                    break;
+                }
+            default: {
+                    var factor = Step(Radius, steps * (fine ? 0.1f : 0.5f), MinRadius, MaxRadius, out var radius);
+                    Radius = radius;
+                    if (Type is FormationShapeType.Star or FormationShapeType.SpokedWheel or FormationShapeType.Ellipse
+                        or FormationShapeType.SineWave or FormationShapeType.Hypotrochoid)
+                        Radius2 *= factor;
+                    if (Type is FormationShapeType.SineWave or FormationShapeType.Hypotrochoid)
+                        Width *= factor;
+                    break;
+                }
+        }
+    }
+
+    /// <summary>Adds the step; returns how many times larger the value became.</summary>
+    private static float Step(float value, float step, float min, float max, out float result) {
+        result = Math.Clamp(MathF.Round(value + step, 2), min, max);
+        return value > 0f ? result / value : 1f;
+    }
 
     public AutoFormationShape Clone() => (AutoFormationShape)MemberwiseClone();
 

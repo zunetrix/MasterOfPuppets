@@ -16,6 +16,19 @@ internal enum WorldClickResult {
 /// change the target). Draw it every frame while picking.
 /// </summary>
 internal static class WorldClickPicker {
+    public const string WheelHint = "wheel: rotate, Ctrl + wheel: size, Shift: finer";
+
+    /// <summary>Steps of the mouse wheel in this frame, over the picking window. The game does not get them.</summary>
+    public static float Wheel { get; private set; }
+
+    /// <summary>Degrees to rotate by for the wheel in this frame, clockwise when it goes up. 0 while Ctrl is held.</summary>
+    public static float RotationStep {
+        get {
+            var io = ImGui.GetIO();
+            return io.KeyCtrl ? 0f : -Wheel * (io.KeyShift ? 1f : 15f);
+        }
+    }
+
     /// <param name="windowId">ImGui window id, unique across plugins ("##Mop...").</param>
     /// <param name="position">The ground under the mouse; null when there is none.</param>
     public static WorldClickResult Draw(string windowId, string hint, out Vector3? position) {
@@ -23,6 +36,7 @@ internal static class WorldClickPicker {
             | ImGuiWindowFlags.NoBackground | ImGuiWindowFlags.NoNav;
 
         position = null;
+        Wheel = 0f;
         var result = WorldClickResult.None;
         var viewport = ImGui.GetMainViewport();
         ImGui.SetNextWindowPos(viewport.Pos);
@@ -36,6 +50,8 @@ internal static class WorldClickPicker {
             dl.AddText(textPos, 0xFFFFFFFF, hint);
 
             var hovered = ImGui.IsWindowHovered();
+            if (hovered)
+                Wheel = ImGui.GetIO().MouseWheel;
             if (hovered && WorldPositionPicker.TryScreenToWorld(mouse, out var ground))
                 position = ground;
 

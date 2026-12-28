@@ -111,6 +111,8 @@ public sealed class Plugin : IAsyncDalamudPlugin {
         _formationTrackingSession = Resolve<FormationTrackingSession>();
         // draws the Auto Formation preview and runs its world pick (subscribes to UiBuilder.Draw)
         Resolve<AutoFormationPreviewRenderer>();
+        // the same for executing a saved formation at a picked point
+        Resolve<FormationWorldPick>();
         Resolve<MovementControl>();
         Resolve<MultiboxManager>();
         Resolve<GameRenderManager>();
