@@ -142,6 +142,40 @@ public class MovementPlannerTests {
         Assert.Equal(MovementStatus.Moving, planner.Plan(new Vector3(0f, 0f, 0.95f), 32, 1f / 60f, false).Status);
     }
 
+    [Theory]
+    [InlineData(60, false)]
+    [InlineData(60, true)]
+    [InlineData(20, false)]
+    [InlineData(20, true)]
+    public void Natural_KeepsGoingBehindAMovingSlot_AndHoldsOnceItStops(int fps, bool walking) {
+        var frame = 1f / fps;
+        var speed = walking ? MovementPlanner.WalkSpeed : MovementPlanner.RunSpeed;
+        var slot = new Vector3(0f, 0f, 1f);
+        var planner = new MovementPlanner([slot], SimpleMovementMode.Natural, 0.1f);
+        var position = Vector3.Zero;
+        var pending = Vector3.Zero;
+        var plan = default(MovementPlan);
+        for (var i = 0; i < fps * 6; i++) {
+            position += pending;
+            var leaderMoves = i < fps * 4;
+            if (leaderMoves)
+                slot.Z += MovementPlanner.WalkSpeed * frame;
+            planner.UpdateDestination(slot);
+            plan = planner.Plan(position, (long)(i * frame * 1000), frame, walking);
+            var distance = Vector3.Distance(position, slot);
+            if (leaderMoves) {
+                Assert.Equal(MovementStatus.Moving, plan.Status);
+                // far enough to turn to where it goes, and behind the slot, not past it
+                Assert.True(slot.Z - position.Z > 0.05f, $"{slot.Z - position.Z} at {i}");
+            }
+            var scale = OverrideMovement.GetInputScale(distance, plan.ApproachStep);
+            pending = plan.Status == MovementStatus.Holding || distance < 0.001f || scale < 0.3f
+                ? Vector3.Zero
+                : Vector3.Normalize(slot - position) * scale * frame * (plan.Walk ? MovementPlanner.WalkSpeed : speed);
+        }
+        Assert.Equal(MovementStatus.Holding, plan.Status);
+    }
+
     /// <summary>Walks to a slot like the game would: the input a frame late, and ignored when it is too weak.</summary>
     [Theory]
     [InlineData(144)]

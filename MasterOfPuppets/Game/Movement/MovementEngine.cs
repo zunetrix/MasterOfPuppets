@@ -24,6 +24,9 @@ internal sealed class MovementEngine : IDisposable, IFrameworkTickable {
     private const float TurnThreshold = 0.17f;
     private const float MinTurnDistance = 0.3f;
 
+    // a character that follows a slot is always close to it, and would go backwards with the distance above
+    private const float MinLiveTurnDistance = 0.05f;
+
     private readonly NativeStop _nativeStop = new();
     private readonly OverrideMovement _input = new() { IgnoreHeight = true, Precision = MovementPlanner.GoalTolerance / 2 };
     private readonly OverrideCamera _camera = new();
@@ -268,7 +271,9 @@ internal sealed class MovementEngine : IDisposable, IFrameworkTickable {
             return;
         }
 
-        if (_input.IsLegacyMode || player.Position.Distance2D(plan.Target) < MinTurnDistance)
+        // no turning around for the short correction at the end (Walk)
+        var minDistance = _request is { Mode: SimpleMovementMode.Natural } && !plan.Walk ? MinLiveTurnDistance : MinTurnDistance;
+        if (_input.IsLegacyMode || player.Position.Distance2D(plan.Target) < minDistance)
             return;
         var direction = Angle.FromDirectionXZ(plan.Target - player.Position);
         if (!IsFacing(player, direction, TurnThreshold))
