@@ -101,8 +101,8 @@ internal sealed class AutoFormationPreviewRenderer : IDisposable {
         switch (shape.Type) {
             case FormationShapeType.Circle:
             case FormationShapeType.RingWithCenter:
-                draw.Circle(snapshot.AnchorPosition with { Y = ring[0].Y }, MathF.Max(0.1f, Vector2.Distance(
-                    new Vector2(snapshot.AnchorPosition.X, snapshot.AnchorPosition.Z),
+                draw.Circle(snapshot.ShapeCenter with { Y = ring[0].Y }, MathF.Max(0.1f, Vector2.Distance(
+                    new Vector2(snapshot.ShapeCenter.X, snapshot.ShapeCenter.Z),
                     new Vector2(ring[0].X, ring[0].Z))), ColorShape, 1.5f, 64);
                 break;
             case FormationShapeType.Polygon:

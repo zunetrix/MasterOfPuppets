@@ -227,6 +227,18 @@ public static class AutoFormationPlanner {
             FormationMath.NormalizeDegrees(angleDegrees + delta * Movement.Angle.RadToDeg));
     }
 
+    /// <summary>
+    /// Moves the shape so the slot of <paramref name="cid"/> is on the anchor. For an anchor that has a place on the shape and
+    /// leads it: it is already on its slot, and stays free to move while the others keep their places around it.
+    /// The offset the shape moved by is zero when the character has no slot.
+    /// </summary>
+    public static (AutoFormationPlan Plan, Vector3 ShapeOffset) PlaceOnAnchor(AutoFormationPlan plan, ulong cid) {
+        if (cid == 0 || plan.Slots.FirstOrDefault(s => s.Cid == cid) is not { } leader)
+            return (plan, Vector3.Zero);
+        var shapeOffset = -leader.Offset;
+        return (plan with { Slots = [.. plan.Slots.Select(s => s with { Offset = s.Offset + shapeOffset })] }, shapeOffset);
+    }
+
     private static void AssignInOrder(IReadOnlyList<ulong> ring, ulong[] assigned, int shift) {
         var m = assigned.Length;
         if (m == 0)

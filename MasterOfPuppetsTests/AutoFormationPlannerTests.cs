@@ -248,4 +248,31 @@ public class AutoFormationPlannerTests {
         Assert.Equal(8ul, plan.Slots[1].Cid); // (2, 0) is near point 2 at (2, 0)
         Assert.Equal(7ul, plan.Slots[2].Cid); // (0, 4) is near point 3 at (0, 4)
     }
+
+    [Fact]
+    public void PlaceOnAnchor_Puts_The_Slot_Of_The_Anchor_At_The_Origin_And_Keeps_The_Shape() {
+        var shape = new AutoFormationShape { Type = FormationShapeType.Line, Spacing = 2f };
+        var plan = AutoFormationPlanner.Plan(shape, [1, 2, 3], 0, AutoFormationAssignmentMode.GroupOrder, 0, Vector3.Zero, 0f, _ => null);
+
+        var (placed, shapeOffset) = AutoFormationPlanner.PlaceOnAnchor(plan, 1);
+
+        Assert.NotEqual(Vector3.Zero, shapeOffset);
+        Assert.Equal(Vector3.Zero, placed.Slots.Single(s => s.Cid == 1).Offset);
+        for (var i = 0; i < plan.Slots.Count; i++)
+            Assert.Equal(plan.Slots[i] with { Offset = plan.Slots[i].Offset + shapeOffset }, placed.Slots[i]);
+    }
+
+    [Theory]
+    [InlineData(0ul)]
+    [InlineData(9ul)]
+    public void PlaceOnAnchor_Leaves_The_Plan_When_The_Anchor_Has_No_Slot(ulong cid) {
+        // two characters on three points: the free slot has CID 0, and is not the anchor's
+        var shape = new AutoFormationShape { Type = FormationShapeType.Line, Spacing = 2f, PointCount = 3 };
+        var plan = AutoFormationPlanner.Plan(shape, [1, 2], 0, AutoFormationAssignmentMode.GroupOrder, 0, Vector3.Zero, 0f, _ => null);
+
+        var (placed, shapeOffset) = AutoFormationPlanner.PlaceOnAnchor(plan, cid);
+
+        Assert.Same(plan, placed);
+        Assert.Equal(Vector3.Zero, shapeOffset);
+    }
 }

@@ -63,6 +63,22 @@ internal sealed partial class AutoFormationIpcHandler : IIpcHandler {
             return;
         }
 
+        var movementMode = SimpleInputMovement.ParseModeOrDefault(payload.MovementMode, SimpleMovementMode.Precise);
+        var followAnchor = SimpleInputMovement.UsesLiveFormationTracking(movementMode);
+        if (followAnchor && payload.AnchorGameObjectId == 0) {
+            // a fixed position has nothing to follow, and a Natural move would hold the character on it
+            movementMode = SimpleMovementMode.Precise;
+            followAnchor = false;
+        }
+
+        if (followAnchor && (payload.AnchorContentId == localCid || payload.AnchorGameObjectId == player.GameObjectId)) {
+            // the others follow this character: it stays free to move, and lets go of any move it still had
+            _formationTracking.Stop();
+            if (_simpleInputMovement.IsMoving)
+                _simpleInputMovement.StopMove();
+            return;
+        }
+
         var anchorPosition = new Vector3(payload.AnchorX, payload.AnchorY, payload.AnchorZ);
         var offset = new Vector3(slot.OffsetX, 0f, slot.OffsetZ);
         var (position, rotation) = FormationMath.ToMopWorld(offset, slot.AngleDegrees, anchorPosition, payload.AnchorRotation);
@@ -75,16 +91,10 @@ internal sealed partial class AutoFormationIpcHandler : IIpcHandler {
             }
         }
 
-        var movementMode = SimpleInputMovement.ParseModeOrDefault(payload.MovementMode, SimpleMovementMode.Precise);
         var trackingKey = $"AutoFormation:{payload.Sequence}:{localCid}";
 
-        // Natural follows the anchor when it is a character or object, unless this client is the anchor itself
-        var followAnchor = SimpleInputMovement.UsesLiveFormationTracking(movementMode)
-            && payload.AnchorGameObjectId != 0
-            && payload.AnchorContentId != localCid
-            && payload.AnchorGameObjectId != player.GameObjectId;
         if (followAnchor) {
-            // point 1 = the anchor (center of the shape), point 2 = this client's slot
+            // point 1 = the anchor, point 2 = this client's slot
             var formation = new Formation {
                 Name = "Auto Formation",
                 Points = [

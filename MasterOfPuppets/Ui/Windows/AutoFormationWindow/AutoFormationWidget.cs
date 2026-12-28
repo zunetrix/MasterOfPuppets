@@ -300,7 +300,7 @@ internal sealed class AutoFormationWidget : Widget {
         Row("Movement");
         if (ImGui.Combo("##afmovemode", ref modeIndex, MovementLabels, MovementLabels.Length))
             settings.MovementMode = MovementModes[modeIndex];
-        ImUi.HelpMarker("Natural keeps the formation while the anchor moves (when the anchor is a character or object): the characters walk or run with it and the shape turns with it.");
+        ImUi.HelpMarker("Natural keeps the formation while the anchor moves (when the anchor is a character or object): the characters walk or run with it and the shape turns with it. The anchor is never moved: when it has a slot on the shape, the shape is placed around it. With a fixed position there is nothing to follow, so it works as Precise.");
 
         var maxDistance = settings.MaxDistance;
         Row("Max distance");

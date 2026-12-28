@@ -20,6 +20,7 @@ internal sealed record AutoFormationWorldSlot(int Index, Vector3 Position, float
 /// <summary>Everything the caller resolved for one frame: anchor, frame and slots.</summary>
 internal sealed record AutoFormationSnapshot(
     Vector3 AnchorPosition,
+    Vector3 ShapeCenter,
     float AnchorFacing,
     float FrameRotation,
     ulong AnchorGameObjectId,
@@ -248,6 +249,11 @@ internal sealed partial class AutoFormationController {
                 frameRotation,
                 CurrentPosition);
 
+        // the character the others follow is never moved: when it has a slot, the shape goes to it
+        var shapeOffset = Vector3.Zero;
+        if (SimpleInputMovement.UsesLiveFormationTracking(settings.MovementMode))
+            (plan, shapeOffset) = AutoFormationPlanner.PlaceOnAnchor(plan, anchor.ContentId);
+
         var slots = new List<AutoFormationWorldSlot>(plan.Slots.Count);
         for (var i = 0; i < plan.Slots.Count; i++) {
             var slot = plan.Slots[i];
@@ -264,6 +270,7 @@ internal sealed partial class AutoFormationController {
 
         snapshot = new AutoFormationSnapshot(
             anchor.Position,
+            FormationMath.ToMopWorld(shapeOffset, 0f, anchor.Position, frameRotation).Position,
             anchor.Facing,
             frameRotation,
             anchor.GameObjectId,
