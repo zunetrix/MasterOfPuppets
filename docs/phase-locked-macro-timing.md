@@ -27,7 +27,7 @@ overlapped adjacent formation slots.
 
 Natural movement made the drift easier to observe, but did not create the
 underlying scheduling behavior. All `/mopformationgoto` modes use framework
-thread dispatch, and all `SimpleInputMovement` strategies update on framework
+thread dispatch, and all `FormationMovement` strategies update on framework
 frames. Natural mode additionally recalculates its live anchor-relative target
 on each framework update.
 

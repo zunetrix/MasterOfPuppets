@@ -7,14 +7,14 @@ namespace MasterOfPuppets.Movement;
 [AutoConstruct]
 internal sealed partial class MovementControl {
     private readonly FormationTrackingSession _formationTracking;
-    private readonly SimpleInputMovement _simpleInputMovement;
+    private readonly FormationMovement _formationMovement;
     private readonly MovementManager _movementManager;
     private readonly IpcProvider _ipcProvider;
 
     /// <summary>Stops the movement on this client only.</summary>
     public void StopAllLocal() {
         _formationTracking.Stop();
-        _simpleInputMovement.StopMove();
+        _formationMovement.StopMove();
         _movementManager.StopMove();
     }
 

@@ -58,7 +58,7 @@ public static class FormationAnchorArgumentParser {
             if (argument.Length == 0)
                 continue;
 
-            if (SimpleInputMovement.TryParseMode(argument, out var parsedMovementMode)) {
+            if (FormationMovement.TryParseMode(argument, out var parsedMovementMode)) {
                 movementMode = parsedMovementMode;
                 continue;
             }

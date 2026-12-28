@@ -43,7 +43,7 @@ internal sealed class MovementDebugWidget : Widget {
     private static readonly string[] CompassNames = ["S", "SE", "E", "NE", "N", "NW", "W", "SW"];
 
     private readonly MovementManager _movementManager;
-    private readonly SimpleInputMovement _simpleInput;
+    private readonly FormationMovement _formationMovement;
     private readonly MovementEngine _engine;
     private readonly MovementControl _control;
     private readonly Configuration _config;
@@ -78,13 +78,13 @@ internal sealed class MovementDebugWidget : Widget {
 
     public MovementDebugWidget(
         MovementManager movementManager,
-        SimpleInputMovement simpleInput,
+        FormationMovement formationMovement,
         MovementEngine engine,
         MovementControl control,
         Configuration config,
         WorldClickPicker picker) {
         _movementManager = movementManager;
-        _simpleInput = simpleInput;
+        _formationMovement = formationMovement;
         _engine = engine;
         _control = control;
         _config = config;
@@ -132,7 +132,7 @@ internal sealed class MovementDebugWidget : Widget {
             ("Position", Format(player.Position)),
             ("Facing", FormatFacing(player.Rotation.Radians())),
             ("Speed", $"{_speed:F2} y/s   ({ImGui.GetIO().Framerate:F0} FPS)"),
-            ("Walking", SimpleMovementWalkState.IsWalking ? "Yes" : "No"),
+            ("Walking", WalkState.IsWalking ? "Yes" : "No"),
             ("Control mode", GetControlMode()),
             ("Target", target == null ? string.Empty : $"{GameTargetManager.GetTargetName()} ({target.GameObjectId:X})"),
             ("Target position", target == null ? string.Empty : Format(target.Position)),
@@ -397,7 +397,7 @@ internal sealed class MovementDebugWidget : Widget {
             MoveMethod.Natural => MovementMode.Natural,
             _ => MovementMode.Precise,
         };
-        _simpleInput.MoveTo(destination, _precision, facing?.Rad, mode,
+        _formationMovement.MoveTo(destination, _precision, facing?.Rad, mode,
             _config.StopOnStuck, _config.StuckTolerance, _config.StuckTimeoutMs);
     }
 

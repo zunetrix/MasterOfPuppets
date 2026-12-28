@@ -6,7 +6,7 @@ namespace MasterOfPuppets.Movement;
 
 /// <summary>Moves for formations, through the <see cref="MovementEngine"/>.</summary>
 [AutoConstruct]
-internal sealed partial class SimpleInputMovement {
+internal sealed partial class FormationMovement {
     public const float ContinuousPassEpsilon = 0.01f;
 
     // macros run outside the framework thread
@@ -142,32 +142,3 @@ internal sealed partial class SimpleInputMovement {
 public readonly record struct ContinuousMovementProgress(bool Complete, bool HasApproached);
 
 public readonly record struct MovementControlState(uint MoveMode, uint PadMode);
-
-public sealed class SimpleMovementProgressTracker {
-    private Vector3 _lastSignificantPosition;
-    private long _lastProgressMs;
-    private bool _hasPosition;
-
-    public void Reset() {
-        _lastSignificantPosition = default;
-        _lastProgressMs = 0;
-        _hasPosition = false;
-    }
-
-    public bool Update(Vector3 position, long nowMs, float movementTolerance, int timeoutMs) {
-        if (!_hasPosition) {
-            _lastSignificantPosition = position;
-            _lastProgressMs = nowMs;
-            _hasPosition = true;
-            return false;
-        }
-
-        if (Vector3.Distance(position, _lastSignificantPosition) > Math.Max(0, movementTolerance)) {
-            _lastSignificantPosition = position;
-            _lastProgressMs = nowMs;
-            return false;
-        }
-
-        return nowMs - _lastProgressMs >= Math.Max(1, timeoutMs);
-    }
-}

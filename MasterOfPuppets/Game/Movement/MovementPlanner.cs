@@ -167,7 +167,7 @@ internal sealed class MovementPlanner {
     }
 
     private MovementPlan PlanContinuous(float distance) {
-        var progress = SimpleInputMovement.UpdateContinuousProgress(distance, _precision, _previousDistance, _hasApproached);
+        var progress = FormationMovement.UpdateContinuousProgress(distance, _precision, _previousDistance, _hasApproached);
         _previousDistance = distance;
         _hasApproached = progress.HasApproached;
         return new MovementPlan(progress.Complete ? MovementStatus.Arrived : MovementStatus.Moving, Destination);

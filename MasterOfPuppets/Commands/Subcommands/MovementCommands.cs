@@ -11,7 +11,7 @@ namespace MasterOfPuppets;
 internal sealed partial class MovementCommands : ISubcommandGroup {
     private readonly IpcProvider _ipcProvider;
     private readonly MovementManager _movementManager;
-    private readonly SimpleInputMovement _simpleInputMovement;
+    private readonly FormationMovement _formationMovement;
     private readonly MovementControl _movementControl;
     private readonly IUiNavigator _ui;
 
@@ -80,7 +80,7 @@ internal sealed partial class MovementCommands : ISubcommandGroup {
             }
             var player = DalamudApi.ObjectTable.LocalPlayer;
             if (player == null) return;
-            _simpleInputMovement.MoveTo(player.Position + offset);
+            _formationMovement.MoveTo(player.Position + offset);
         })
             .Requires(1)
             .WithUsage("/mop moveinput \"X Y Z\"")
@@ -241,7 +241,7 @@ internal sealed partial class MovementCommands : ISubcommandGroup {
                 ctx.Error($"Invalid formation argument: {anchor.InvalidArgument}");
                 return;
             }
-            SimpleInputMovement.WarnIfObsolete("mop formation", anchor.MovementMode);
+            FormationMovement.WarnIfObsolete("mop formation", anchor.MovementMode);
             _ipcProvider.ExecuteFormation(ctx[1], anchor.Anchor, anchor.MovementMode);
         })
             .Doc(new MopAction {

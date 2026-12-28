@@ -30,7 +30,7 @@ internal sealed class MovementEngine : IDisposable, IFrameworkTickable {
     private readonly NativeStop _nativeStop = new();
     private readonly OverrideMovement _input = new() { IgnoreHeight = true, Precision = MovementPlanner.GoalTolerance / 2 };
     private readonly OverrideCamera _camera = new();
-    private readonly SimpleMovementProgressTracker _stuckTracker = new();
+    private readonly StuckTracker _stuckTracker = new();
 
     private MovementRequest? _request;
     private MovementPlanner? _planner;
@@ -164,7 +164,7 @@ internal sealed class MovementEngine : IDisposable, IFrameworkTickable {
         if (_pathFollower != null && FollowPath(request, planner, _pathFollower, player, now, frameSeconds))
             return;
 
-        var plan = planner.Plan(player.Position, now, frameSeconds, SimpleMovementWalkState.Override.UserWalking);
+        var plan = planner.Plan(player.Position, now, frameSeconds, WalkState.Override.UserWalking);
         if (plan.Status is MovementStatus.Arrived or MovementStatus.GaveUp) {
             Finish(request, plan.Status, player.Position.Distance2D(planner.Destination));
             return;
@@ -197,7 +197,7 @@ internal sealed class MovementEngine : IDisposable, IFrameworkTickable {
         }
 
         _pathOriginSeenMs = now;
-        var step = follower.Step(player.Position, origin, now, frameSeconds, SimpleMovementWalkState.Override.UserWalking);
+        var step = follower.Step(player.Position, origin, now, frameSeconds, WalkState.Override.UserWalking);
         planner.UpdateDestination(step.Position);
         var facing = step.FacingDegrees?.Degrees();
         if (step.Finished) {
@@ -307,9 +307,9 @@ internal sealed class MovementEngine : IDisposable, IFrameworkTickable {
 
     private void ApplyWalk(MovementRequest request, bool walk) {
         // a path goes at walking pace when the user walks, its last stretch included
-        walk |= request.Path != null && SimpleMovementWalkState.Override.UserWalking;
+        walk |= request.Path != null && WalkState.Override.UserWalking;
         if (walk || request.ForceRun)
-            SimpleMovementWalkState.Override.Apply(walk);
+            WalkState.Override.Apply(walk);
         else
             RestoreWalk();
     }
@@ -334,7 +334,7 @@ internal sealed class MovementEngine : IDisposable, IFrameworkTickable {
         RestoreControls();
     }
 
-    private static void RestoreWalk() => SimpleMovementWalkState.Override.Release();
+    private static void RestoreWalk() => WalkState.Override.Release();
 
     private void RestoreControls() {
         if (_controlBaseline is not { } controls)

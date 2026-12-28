@@ -81,7 +81,7 @@ internal sealed partial class FormationTrackingSession : IFrameworkTickable {
     private const long ReacquireIntervalMs = 250;
     private const long AnchorLossTimeoutMs = 1500;
 
-    private readonly SimpleInputMovement _simpleInputMovement;
+    private readonly FormationMovement _formationMovement;
     private readonly Configuration _config;
     private ActiveSession? _active;
 
@@ -137,7 +137,7 @@ internal sealed partial class FormationTrackingSession : IFrameworkTickable {
             now);
 
         FormationLocalMovementExecutor.MoveToComputed(
-            _simpleInputMovement,
+            _formationMovement,
             _config,
             target.Position,
             target.Rotation,
@@ -155,7 +155,7 @@ internal sealed partial class FormationTrackingSession : IFrameworkTickable {
         if (session == null)
             return;
 
-        if (!_simpleInputMovement.IsActiveLiveFormationMove(session.TrackingKey)) {
+        if (!_formationMovement.IsActiveLiveFormationMove(session.TrackingKey)) {
             Stop();
             return;
         }
@@ -166,7 +166,7 @@ internal sealed partial class FormationTrackingSession : IFrameworkTickable {
             if (now - session.LastAnchorSeenMs >= AnchorLossTimeoutMs) {
                 DalamudApi.PluginLog.Debug($"[FormationTracking] anchor lost for session {session.TrackingKey}; stopping");
                 Stop();
-                _simpleInputMovement.StopMove();
+                _formationMovement.StopMove();
             }
             return;
         }
@@ -188,12 +188,12 @@ internal sealed partial class FormationTrackingSession : IFrameworkTickable {
                 session.PoseTracker.AcceptedRotation,
                 out var target)) {
             Stop();
-            _simpleInputMovement.StopMove();
+            _formationMovement.StopMove();
             return;
         }
 
         FormationLocalMovementExecutor.MoveToComputed(
-            _simpleInputMovement,
+            _formationMovement,
             _config,
             target.Position,
             target.Rotation,

@@ -10,7 +10,7 @@ namespace MasterOfPuppets.Formations;
 internal sealed partial class FormationLocalMovementExecutor {
     private readonly Configuration _config;
     private readonly FormationTrackingSession _trackingSession;
-    private readonly SimpleInputMovement _simpleInputMovement;
+    private readonly FormationMovement _formationMovement;
 
 
     public bool ExecuteFormationGoto(
@@ -36,8 +36,8 @@ internal sealed partial class FormationLocalMovementExecutor {
         if (localPlayer != null && ShouldSkipLocalAnchor(anchor.Kind, resolvedAnchor.GameObjectId, localPlayer.GameObjectId)) {
             if (_trackingSession.IsActive)
                 _trackingSession.Stop();
-            if (_simpleInputMovement.IsMoving)
-                _simpleInputMovement.StopMove();
+            if (_formationMovement.IsMoving)
+                _formationMovement.StopMove();
             DalamudApi.PluginLog.Debug($"[{logPrefix}] local character is the selected formation anchor; no movement needed");
             return true;
         }
@@ -114,8 +114,8 @@ internal sealed partial class FormationLocalMovementExecutor {
             if (anchorCid == localCid) {
                 if (_trackingSession.IsActive)
                     _trackingSession.Stop();
-                if (_simpleInputMovement.IsMoving)
-                    _simpleInputMovement.StopMove();
+                if (_formationMovement.IsMoving)
+                    _formationMovement.StopMove();
                 DalamudApi.PluginLog.Debug($"[{logPrefix}] local character is the formation anchor for \"{formationName}\"; no movement needed");
                 return true;
             }
@@ -203,7 +203,7 @@ internal sealed partial class FormationLocalMovementExecutor {
         }
 
         var trackingKey = $"{logPrefix}:{formation.Name}:{anchorPointIndex}:{destinationPointIndex}";
-        if (SimpleInputMovement.UsesLiveFormationTracking(movementMode) && resolvedAnchor != null) {
+        if (FormationMovement.UsesLiveFormationTracking(movementMode) && resolvedAnchor != null) {
             _trackingSession.Start(
                 formation,
                 destinationPointIndex,
@@ -219,7 +219,7 @@ internal sealed partial class FormationLocalMovementExecutor {
         } else {
             _trackingSession.Stop();
             MoveToComputed(
-                _simpleInputMovement,
+                _formationMovement,
                 _config,
                 move.Value.Position,
                 move.Value.Rotation,
@@ -231,14 +231,14 @@ internal sealed partial class FormationLocalMovementExecutor {
     }
 
     internal static void MoveToComputed(
-        SimpleInputMovement simpleInputMovement,
+        FormationMovement formationMovement,
         Configuration config,
         Vector3 position,
         float rotation,
         MovementMode movementMode = MovementMode.Precise,
         string? trackingKey = null,
         bool useFormationRelativeMovement = false) {
-        simpleInputMovement.MoveTo(
+        formationMovement.MoveTo(
             position,
             precision: config.FormationMovePrecision,
             faceDirection: rotation,

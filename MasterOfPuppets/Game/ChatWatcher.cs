@@ -220,7 +220,7 @@ internal class ChatWatcher : IDisposable {
             return;
         }
 
-        SimpleInputMovement.WarnIfObsolete("mopformation", anchor.MovementMode);
+        FormationMovement.WarnIfObsolete("mopformation", anchor.MovementMode);
 
         if (anchor.Anchor.Kind == FormationAnchorKind.Sender && string.IsNullOrWhiteSpace(anchor.Anchor.Name)) {
             anchor = anchor with { Anchor = anchor.Anchor with { Name = senderName } };

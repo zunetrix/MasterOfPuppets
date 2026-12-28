@@ -6,7 +6,7 @@ using MasterOfPuppets.Movement;
 
 using Xunit;
 
-public class SimpleInputMovementTests {
+public class FormationMovementTests {
 
     [Theory]
     [InlineData(MovementMode.Natural, true)]
@@ -14,7 +14,7 @@ public class SimpleInputMovementTests {
     [InlineData(MovementMode.Precise, false)]
     [InlineData(MovementMode.Forward, false)]
     public void UsesLiveFormationTracking_ForPersistentAnchorModes(MovementMode mode, bool expected) {
-        Assert.Equal(expected, SimpleInputMovement.UsesLiveFormationTracking(mode));
+        Assert.Equal(expected, FormationMovement.UsesLiveFormationTracking(mode));
     }
 
     [Theory]
@@ -120,7 +120,7 @@ public class SimpleInputMovementTests {
 
     [Fact]
     public void UpdateContinuousProgress_Completes_Inside_Precision() {
-        var progress = SimpleInputMovement.UpdateContinuousProgress(
+        var progress = FormationMovement.UpdateContinuousProgress(
             distance: 0.09f,
             precision: 0.1f,
             previousDistance: 0.2f,
@@ -131,7 +131,7 @@ public class SimpleInputMovementTests {
 
     [Fact]
     public void UpdateContinuousProgress_Keeps_Running_While_Approaching() {
-        var progress = SimpleInputMovement.UpdateContinuousProgress(
+        var progress = FormationMovement.UpdateContinuousProgress(
             distance: 1.5f,
             precision: 0.1f,
             previousDistance: 2f,
@@ -143,7 +143,7 @@ public class SimpleInputMovementTests {
 
     [Fact]
     public void UpdateContinuousProgress_Completes_After_Passing_Closest_Approach() {
-        var progress = SimpleInputMovement.UpdateContinuousProgress(
+        var progress = FormationMovement.UpdateContinuousProgress(
             distance: 1.61f,
             precision: 0.1f,
             previousDistance: 1.5f,
@@ -154,7 +154,7 @@ public class SimpleInputMovementTests {
 
     [Fact]
     public void UpdateContinuousProgress_Does_Not_Complete_On_First_Large_Sample() {
-        var progress = SimpleInputMovement.UpdateContinuousProgress(
+        var progress = FormationMovement.UpdateContinuousProgress(
             distance: 5f,
             precision: 0.1f,
             previousDistance: null,
@@ -166,7 +166,7 @@ public class SimpleInputMovementTests {
 
     [Fact]
     public void UpdateContinuousProgress_Does_Not_Complete_On_Increase_Before_Approach() {
-        var progress = SimpleInputMovement.UpdateContinuousProgress(
+        var progress = FormationMovement.UpdateContinuousProgress(
             distance: 6f,
             precision: 0.1f,
             previousDistance: 5f,
@@ -178,7 +178,7 @@ public class SimpleInputMovementTests {
 
     [Fact]
     public void ProgressTracker_Does_Not_Report_Stuck_On_First_Sample() {
-        var tracker = new SimpleMovementProgressTracker();
+        var tracker = new StuckTracker();
 
         var stuck = tracker.Update(Vector3.Zero, nowMs: 1_000, movementTolerance: 0.05f, timeoutMs: 500);
 
@@ -187,7 +187,7 @@ public class SimpleInputMovementTests {
 
     [Fact]
     public void ProgressTracker_Reports_Stuck_After_Timeout_Without_Significant_Movement() {
-        var tracker = new SimpleMovementProgressTracker();
+        var tracker = new StuckTracker();
 
         Assert.False(tracker.Update(Vector3.Zero, nowMs: 1_000, movementTolerance: 0.05f, timeoutMs: 500));
 
@@ -198,7 +198,7 @@ public class SimpleInputMovementTests {
 
     [Fact]
     public void ProgressTracker_Resets_Timeout_When_Position_Changes_Significantly() {
-        var tracker = new SimpleMovementProgressTracker();
+        var tracker = new StuckTracker();
 
         Assert.False(tracker.Update(Vector3.Zero, nowMs: 1_000, movementTolerance: 0.05f, timeoutMs: 500));
         Assert.False(tracker.Update(new Vector3(0.10f, 0, 0), nowMs: 1_400, movementTolerance: 0.05f, timeoutMs: 500));

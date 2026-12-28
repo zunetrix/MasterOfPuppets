@@ -110,7 +110,7 @@ internal static class MopServiceCollectionExtensions {
         // Movement and game
         services.AddSingleton<MovementEngine>();
         services.AddSingleton<MovementManager>();
-        services.AddSingleton<SimpleInputMovement>();
+        services.AddSingleton<FormationMovement>();
         services.AddSingleton<FormationTrackingSession>();
         services.AddSingleton<FormationLocalMovementExecutor>();
         services.AddSingleton<AutoFormationController>();

@@ -129,7 +129,7 @@ public static class FormationMacroGenerator {
         var step = Math.Max(1, options.Step);
         var waitOrder = SequenceFrom(destinations[0].Index, destinations, step, options.Reverse);
         var waits = SegmentDelays(waitOrder, anchor, options);
-        var movementMode = SimpleInputMovement.FormatMode(options.FormationMoveMode);
+        var movementMode = FormationMovement.FormatMode(options.FormationMoveMode);
         var anchorMode = options.FormationMoveAnchorMode switch {
             FormationMoveAnchorMode.FocusTarget => " ftarget",
             FormationMoveAnchorMode.Target => " target",
@@ -163,7 +163,7 @@ public static class FormationMacroGenerator {
             return;
 
         var step = Math.Max(1, options.Step);
-        var movementMode = SimpleInputMovement.FormatMode(options.FormationMoveMode);
+        var movementMode = FormationMovement.FormatMode(options.FormationMoveMode);
         var anchorArg = options.FormationMoveAnchorMode switch {
             FormationMoveAnchorMode.FocusTarget => " anchor=\"$mop_origin_ftarget\"",
             FormationMoveAnchorMode.Target => " anchor=\"$mop_origin_target\"",

@@ -14,7 +14,7 @@ internal sealed partial class FormationIpcHandler : IIpcHandler {
     private readonly Configuration _config;
     private readonly MovementManager _movementManager;
     private readonly FormationTrackingSession _formationTracking;
-    private readonly SimpleInputMovement _simpleInputMovement;
+    private readonly FormationMovement _formationMovement;
 
     [IpcHandle(IpcMessageType.ExecuteFormation)]
     private void HandleExecuteFormation(IpcMessage message) {
@@ -30,7 +30,7 @@ internal sealed partial class FormationIpcHandler : IIpcHandler {
         if (!float.TryParse(message.StringData[4], NumberStyles.Float, CultureInfo.InvariantCulture, out float anchorRot)) return;
         if (!ulong.TryParse(message.StringData[5], NumberStyles.Integer, CultureInfo.InvariantCulture, out ulong anchorCid)) return;
         var movementMode = message.StringData.Length >= 7
-            ? SimpleInputMovement.ParseModeOrDefault(message.StringData[6], MovementMode.Precise)
+            ? FormationMovement.ParseModeOrDefault(message.StringData[6], MovementMode.Precise)
             : MovementMode.Precise;
         var anchorGameObjectId = message.StringData.Length >= 8
             && ulong.TryParse(message.StringData[7], NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsedObjectId)
@@ -65,7 +65,7 @@ internal sealed partial class FormationIpcHandler : IIpcHandler {
 
         // _movementManager.MoveTo(worldPos, facingRad.Radians());
         var trackingKey = $"ExecuteFormation:{name}:{anchorCid}:{playerCid}";
-        if (SimpleInputMovement.UsesLiveFormationTracking(movementMode)) {
+        if (FormationMovement.UsesLiveFormationTracking(movementMode)) {
             var anchorPointIndex = anchorCid != 0
                 ? FormationExecution.GetAssignedPointIndex(formation, anchorCid, _config.CidsGroups)
                 : FormationPointMovement.AnchorPointIndex;
@@ -84,7 +84,7 @@ internal sealed partial class FormationIpcHandler : IIpcHandler {
                 trackingKey);
         } else {
             _formationTracking.Stop();
-            FormationLocalMovementExecutor.MoveToComputed(_simpleInputMovement, _config, worldPos, facingRad, movementMode, trackingKey);
+            FormationLocalMovementExecutor.MoveToComputed(_formationMovement, _config, worldPos, facingRad, movementMode, trackingKey);
         }
 
         // Member faces the same direction as the anchor (north offset = 0)
@@ -108,7 +108,7 @@ internal sealed partial class FormationIpcHandler : IIpcHandler {
         if (!int.TryParse(message.StringData[7], NumberStyles.Integer, CultureInfo.InvariantCulture, out var step)) return;
         if (!int.TryParse(message.StringData[8], NumberStyles.Integer, CultureInfo.InvariantCulture, out var sequenceIndex)) return;
         var movementMode = message.StringData.Length >= 10
-            ? SimpleInputMovement.ParseModeOrDefault(message.StringData[9], MovementMode.Precise)
+            ? FormationMovement.ParseModeOrDefault(message.StringData[9], MovementMode.Precise)
             : MovementMode.Precise;
         var anchorGameObjectId = message.StringData.Length >= 12
             && ulong.TryParse(message.StringData[11], NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsedObjectId)
@@ -155,7 +155,7 @@ internal sealed partial class FormationIpcHandler : IIpcHandler {
         if (move == null) return;
 
         var trackingKey = $"ExecuteFormationMove:{name}:{anchorCid}:{playerCid}:{reverse}:{step}:{sequenceIndex}";
-        if (SimpleInputMovement.UsesLiveFormationTracking(movementMode)) {
+        if (FormationMovement.UsesLiveFormationTracking(movementMode)) {
             _formationTracking.Start(
                 formation,
                 destinationPointIndex,
@@ -170,7 +170,7 @@ internal sealed partial class FormationIpcHandler : IIpcHandler {
                 trackingKey);
         } else {
             _formationTracking.Stop();
-            FormationLocalMovementExecutor.MoveToComputed(_simpleInputMovement, _config, move.Value.Position, move.Value.Rotation, movementMode, trackingKey);
+            FormationLocalMovementExecutor.MoveToComputed(_formationMovement, _config, move.Value.Position, move.Value.Rotation, movementMode, trackingKey);
         }
     }
 

@@ -134,7 +134,7 @@ internal sealed class FormationWorldPick : IDisposable {
 
         var payload = BuildPayload(formation, assignments, origin, frame);
         payload.TerritoryId = DalamudApi.ClientState.TerritoryType;
-        payload.MovementMode = SimpleInputMovement.FormatMode(_mode);
+        payload.MovementMode = FormationMovement.FormatMode(_mode);
         payload.Sequence = _autoFormation.NextSequence();
         _ipcProvider.ExecuteAutoFormation(payload);
     }

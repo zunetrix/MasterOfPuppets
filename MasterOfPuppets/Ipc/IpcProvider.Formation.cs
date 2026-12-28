@@ -61,7 +61,7 @@ internal partial class IpcProvider {
             anchorPos.Z.ToString("G", CultureInfo.InvariantCulture),
             anchorRot.ToString("G", CultureInfo.InvariantCulture),
             anchorCid.ToString(CultureInfo.InvariantCulture),
-            SimpleInputMovement.FormatMode(movementMode),
+            FormationMovement.FormatMode(movementMode),
             anchorGameObjectId.ToString(CultureInfo.InvariantCulture),
             anchorName,
             normalizeAnchorRotation ? "1" : "0").Serialize(), includeSelf: true);
@@ -137,7 +137,7 @@ internal partial class IpcProvider {
             reverse ? "1" : "0",
             Math.Max(1, step).ToString(CultureInfo.InvariantCulture),
             sequenceIndex.ToString(CultureInfo.InvariantCulture),
-            SimpleInputMovement.FormatMode(movementMode),
+            FormationMovement.FormatMode(movementMode),
             effectiveAnchor.Kind == FormationAnchorKind.FocusTarget ? "ftarget"
                 : effectiveAnchor.Kind == FormationAnchorKind.Target ? "target"
                 : "self",

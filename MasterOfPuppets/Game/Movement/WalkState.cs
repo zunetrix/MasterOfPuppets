@@ -2,7 +2,7 @@ using FFXIVClientStructs.FFXIV.Client.Game.Control;
 
 namespace MasterOfPuppets.Movement;
 
-internal static unsafe class SimpleMovementWalkState {
+internal static unsafe class WalkState {
     public static bool IsWalking {
         get {
             var control = Control.Instance();

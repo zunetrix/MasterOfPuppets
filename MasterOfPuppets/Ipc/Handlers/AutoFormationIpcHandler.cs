@@ -13,7 +13,7 @@ namespace MasterOfPuppets.Ipc;
 internal sealed partial class AutoFormationIpcHandler : IIpcHandler {
     private readonly Configuration _config;
     private readonly FormationTrackingSession _formationTracking;
-    private readonly SimpleInputMovement _simpleInputMovement;
+    private readonly FormationMovement _formationMovement;
 
     // last sequence applied per sender process: an older message arriving late is dropped
     private readonly Dictionary<string, long> _lastSequence = [];
@@ -63,8 +63,8 @@ internal sealed partial class AutoFormationIpcHandler : IIpcHandler {
             return;
         }
 
-        var movementMode = SimpleInputMovement.ParseModeOrDefault(payload.MovementMode, MovementMode.Precise);
-        var followAnchor = SimpleInputMovement.UsesLiveFormationTracking(movementMode);
+        var movementMode = FormationMovement.ParseModeOrDefault(payload.MovementMode, MovementMode.Precise);
+        var followAnchor = FormationMovement.UsesLiveFormationTracking(movementMode);
         if (followAnchor && payload.AnchorGameObjectId == 0) {
             // a fixed position has nothing to follow, and a Natural move would hold the character on it
             movementMode = MovementMode.Precise;
@@ -74,8 +74,8 @@ internal sealed partial class AutoFormationIpcHandler : IIpcHandler {
         if (followAnchor && (payload.AnchorContentId == localCid || payload.AnchorGameObjectId == player.GameObjectId)) {
             // the others follow this character: it stays free to move, and lets go of any move it still had
             _formationTracking.Stop();
-            if (_simpleInputMovement.IsMoving)
-                _simpleInputMovement.StopMove();
+            if (_formationMovement.IsMoving)
+                _formationMovement.StopMove();
             return;
         }
 
@@ -118,6 +118,6 @@ internal sealed partial class AutoFormationIpcHandler : IIpcHandler {
         }
 
         _formationTracking.Stop();
-        FormationLocalMovementExecutor.MoveToComputed(_simpleInputMovement, _config, position, rotation, movementMode, trackingKey);
+        FormationLocalMovementExecutor.MoveToComputed(_formationMovement, _config, position, rotation, movementMode, trackingKey);
     }
 }

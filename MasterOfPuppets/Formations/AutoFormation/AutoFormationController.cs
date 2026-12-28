@@ -251,7 +251,7 @@ internal sealed partial class AutoFormationController {
 
         // the character the others follow is never moved: when it has a slot, the shape goes to it
         var shapeOffset = Vector3.Zero;
-        if (SimpleInputMovement.UsesLiveFormationTracking(settings.MovementMode))
+        if (FormationMovement.UsesLiveFormationTracking(settings.MovementMode))
             (plan, shapeOffset) = AutoFormationPlanner.PlaceOnAnchor(plan, anchor.ContentId);
 
         var slots = new List<AutoFormationWorldSlot>(plan.Slots.Count);
@@ -296,7 +296,7 @@ internal sealed partial class AutoFormationController {
             AnchorGameObjectId = snapshot.AnchorGameObjectId,
             AnchorContentId = snapshot.AnchorContentId,
             AnchorName = snapshot.AnchorName,
-            MovementMode = SimpleInputMovement.FormatMode(Settings.MovementMode),
+            MovementMode = FormationMovement.FormatMode(Settings.MovementMode),
             Sequence = NextSequence(),
             MaxDistance = Math.Max(0f, Settings.MaxDistance),
         };

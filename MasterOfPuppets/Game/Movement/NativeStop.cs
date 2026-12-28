@@ -11,7 +11,7 @@ internal unsafe sealed class NativeStop {
 
     public NativeStop() {
         DalamudApi.GameInteropProvider.InitializeFromAttributes(this);
-        DalamudApi.PluginLog.Debug($"[SimpleInputMovement] MoveControllerInstance: {_moveControllerSubMemberForMineInstance:X}");
+        DalamudApi.PluginLog.Debug($"[NativeStop] MoveControllerInstance: {_moveControllerSubMemberForMineInstance:X}");
     }
 
     public void Stop() {

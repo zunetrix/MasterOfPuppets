@@ -177,7 +177,7 @@ public sealed class AutoFormationSettings {
     /// <summary>A configuration saved with a mode that is now obsolete loads as Precise.</summary>
     public MovementMode MovementMode {
         get;
-        set => field = SimpleInputMovement.IsObsolete(value) ? MovementMode.Precise : value;
+        set => field = FormationMovement.IsObsolete(value) ? MovementMode.Precise : value;
     } = MovementMode.Precise;
     /// <summary>Executes again when a setting changes (after the slider is released or the debounce elapsed).</summary>
     public bool AutoApply { get; set; }

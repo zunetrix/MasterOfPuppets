@@ -212,7 +212,7 @@ internal partial class MacroHandler {
 
         if (options.InvalidArgument != null)
             DalamudApi.PluginLog.Warning($"[mopformationmove] invalid argument: \"{options.InvalidArgument}\"");
-        SimpleInputMovement.WarnIfObsolete("mopformationmove", options.MovementMode);
+        FormationMovement.WarnIfObsolete("mopformationmove", options.MovementMode);
 
         await _ipcProvider.ExecuteFormationMove(
             options.FormationName,
@@ -238,7 +238,7 @@ internal partial class MacroHandler {
 
         if (options.InvalidArgument != null)
             DalamudApi.PluginLog.Warning($"[mopformationgoto] invalid argument: \"{options.InvalidArgument}\"");
-        SimpleInputMovement.WarnIfObsolete("mopformationgoto", options.MovementMode);
+        FormationMovement.WarnIfObsolete("mopformationgoto", options.MovementMode);
 
         if (options.PointIndex < 0) {
             DalamudApi.PluginLog.Warning($"[mopformationgoto] invalid point number: \"{options.InvalidArgument}\"");
