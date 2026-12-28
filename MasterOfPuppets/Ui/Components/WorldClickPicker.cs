@@ -1,7 +1,12 @@
+using System;
 using System.Numerics;
 
 using Dalamud.Bindings.ImGui;
+using Dalamud.Game.ClientState.Keys;
 using Dalamud.Interface.Utility;
+using Dalamud.Plugin.Services;
+
+using ZuneCommon.Ui;
 
 namespace MasterOfPuppets;
 
@@ -13,16 +18,37 @@ internal enum WorldClickResult {
 
 /// <summary>
 /// "Click in the world": a transparent full-screen window takes the click, so the game does not get it (it would
-/// change the target). Draw it every frame while picking.
+/// change the target), and Esc is kept from the game, which would open its menu. Draw it every frame while picking.
 /// </summary>
-internal static class WorldClickPicker {
+internal sealed class WorldClickPicker : IDisposable {
+    private const int Escape = (int)VirtualKey.ESCAPE;
+
     public const string WheelHint = "wheel: rotate, Ctrl + wheel: size, Shift: finer";
 
+    // Dalamud gives Esc to ImGui only while a text field is active
+    private readonly GameKeyCapture _keys = new(DalamudApi.Framework, DalamudApi.KeyState);
+
+    public WorldClickPicker() {
+        _keys.SetKeys([Escape]);
+        DalamudApi.Framework.Update += OnUpdate;
+    }
+
+    public void Dispose() {
+        DalamudApi.Framework.Update -= OnUpdate;
+        _keys.Dispose();
+    }
+
+    /// <summary>Keeps the Esc that cancelled from the game until it is let go, or its key repeat would open the menu.</summary>
+    private void OnUpdate(IFramework framework) {
+        if (_keys.IsDown(Escape))
+            _keys.Capture();
+    }
+
     /// <summary>Steps of the mouse wheel in this frame, over the picking window. The game does not get them.</summary>
-    public static float Wheel { get; private set; }
+    public float Wheel { get; private set; }
 
     /// <summary>Degrees to rotate by for the wheel in this frame, clockwise when it goes up. 0 while Ctrl is held.</summary>
-    public static float RotationStep {
+    public float RotationStep {
         get {
             var io = ImGui.GetIO();
             return io.KeyCtrl ? 0f : -Wheel * (io.KeyShift ? 1f : 15f);
@@ -31,10 +57,11 @@ internal static class WorldClickPicker {
 
     /// <param name="windowId">ImGui window id, unique across plugins ("##Mop...").</param>
     /// <param name="position">The ground under the mouse; null when there is none.</param>
-    public static WorldClickResult Draw(string windowId, string hint, out Vector3? position) {
+    public WorldClickResult Draw(string windowId, string hint, out Vector3? position) {
         const ImGuiWindowFlags flags = ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoSavedSettings
             | ImGuiWindowFlags.NoBackground | ImGuiWindowFlags.NoNav;
 
+        _keys.Capture();
         position = null;
         Wheel = 0f;
         var result = WorldClickResult.None;
@@ -55,7 +82,7 @@ internal static class WorldClickPicker {
             if (hovered && WorldPositionPicker.TryScreenToWorld(mouse, out var ground))
                 position = ground;
 
-            if (ImGui.IsMouseClicked(ImGuiMouseButton.Right) || ImGui.IsKeyPressed(ImGuiKey.Escape))
+            if (ImGui.IsMouseClicked(ImGuiMouseButton.Right) || _keys.Pressed(Escape))
                 result = WorldClickResult.Cancelled;
             else if (hovered && ImGui.IsMouseClicked(ImGuiMouseButton.Left))
                 result = position.HasValue ? WorldClickResult.Picked : WorldClickResult.Cancelled;

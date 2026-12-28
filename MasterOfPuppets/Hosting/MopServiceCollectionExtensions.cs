@@ -114,6 +114,7 @@ internal static class MopServiceCollectionExtensions {
         services.AddSingleton<FormationTrackingSession>();
         services.AddSingleton<FormationLocalMovementExecutor>();
         services.AddSingleton<AutoFormationController>();
+        services.AddSingleton<WorldClickPicker>();
         services.AddSingleton<AutoFormationPreviewRenderer>();
         services.AddSingleton<FormationWorldPick>();
         // one instance shared by the Formation page's tab and its own window

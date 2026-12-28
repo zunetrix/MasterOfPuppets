@@ -25,16 +25,18 @@ internal sealed class FormationWorldPick : IDisposable {
     private readonly Configuration _config;
     private readonly IpcProvider _ipcProvider;
     private readonly AutoFormationController _autoFormation;
+    private readonly WorldClickPicker _picker;
     private readonly GroundHeightCache _groundHeights = new();
 
     private string? _formationName;
     private SimpleMovementMode _mode;
     private float _facing;
 
-    public FormationWorldPick(Configuration config, IpcProvider ipcProvider, AutoFormationController autoFormation) {
+    public FormationWorldPick(Configuration config, IpcProvider ipcProvider, AutoFormationController autoFormation, WorldClickPicker picker) {
         _config = config;
         _ipcProvider = ipcProvider;
         _autoFormation = autoFormation;
+        _picker = picker;
         DalamudApi.PluginInterface.UiBuilder.Draw += Draw;
     }
 
@@ -62,11 +64,11 @@ internal sealed class FormationWorldPick : IDisposable {
             return;
         }
 
-        var result = WorldClickPicker.Draw(
+        var result = _picker.Draw(
             PickWindowName,
             $"Click the ground to execute \"{formation.Name}\" there  (wheel: rotate, Shift + wheel: finer, Shift + click: keep picking, right click / Esc: cancel)",
             out var position);
-        _facing += WorldClickPicker.RotationStep * Angle.DegToRad;
+        _facing += _picker.RotationStep * Angle.DegToRad;
 
         if (result == WorldClickResult.Cancelled) {
             _formationName = null;

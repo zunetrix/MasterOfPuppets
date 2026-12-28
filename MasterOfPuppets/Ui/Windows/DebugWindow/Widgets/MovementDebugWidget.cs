@@ -47,6 +47,7 @@ internal sealed class MovementDebugWidget : Widget {
     private readonly MovementEngine _engine;
     private readonly MovementControl _control;
     private readonly Configuration _config;
+    private readonly WorldClickPicker _picker;
 
     private readonly MovementProbe _probe = new();
     private readonly List<MovementMeasurement> _results = [];
@@ -80,12 +81,14 @@ internal sealed class MovementDebugWidget : Widget {
         SimpleInputMovement simpleInput,
         MovementEngine engine,
         MovementControl control,
-        Configuration config) {
+        Configuration config,
+        WorldClickPicker picker) {
         _movementManager = movementManager;
         _simpleInput = simpleInput;
         _engine = engine;
         _control = control;
         _config = config;
+        _picker = picker;
     }
 
     public override void OnHide() {
@@ -341,7 +344,7 @@ internal sealed class MovementDebugWidget : Widget {
         var hint = _pickToPath ? "Click the ground to add a point  (right click / Esc: stop)"
             : _moveOnPick ? "Click the ground to move there  (right click / Esc: stop)"
             : "Click the ground to set the destination  (right click / Esc: cancel)";
-        var result = WorldClickPicker.Draw(PickWindowId, hint, out _hover);
+        var result = _picker.Draw(PickWindowId, hint, out _hover);
         if (result == WorldClickResult.None)
             return;
 
