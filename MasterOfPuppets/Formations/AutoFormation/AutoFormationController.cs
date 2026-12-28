@@ -47,7 +47,10 @@ internal sealed partial class AutoFormationController {
     /// <summary>Group order: everyone moves this many slots along the shape.</summary>
     public int Shift { get; set; }
 
-    /// <summary>Fixed anchor (<see cref="AutoFormationAnchorSource.Position"/>), with the caller's facing when it was set.</summary>
+    /// <summary>
+    /// Fixed anchor (<see cref="AutoFormationAnchorSource.Position"/>), with the caller's facing when it was first set.
+    /// Moving the anchor keeps that facing: the caller turns when it walks to its slot, and the shape would turn with it.
+    /// </summary>
     public Vector3? FixedPosition { get; private set; }
     public float FixedFacing { get; private set; }
 
@@ -87,11 +90,16 @@ internal sealed partial class AutoFormationController {
     private long _sequence = DateTime.UtcNow.Ticks;
     private long _lastRefreshFrame = -1;
 
-    public void SetFixedPosition(Vector3 position) {
+    /// <param name="takeFacing">Take the caller's facing again, even when a position was already set.</param>
+    public void SetFixedPosition(Vector3 position, bool takeFacing = false) {
+        var facing = DalamudApi.ObjectTable.LocalPlayer?.Rotation ?? 0f;
+        FixedFacing = takeFacing ? facing : FacingForFixedPosition(facing);
         FixedPosition = position;
-        FixedFacing = DalamudApi.ObjectTable.LocalPlayer?.Rotation ?? 0f;
         Settings.AnchorSource = AutoFormationAnchorSource.Position;
     }
+
+    // the preview under the mouse and the click have to use the same one
+    private float FacingForFixedPosition(float callerFacing) => FixedPosition.HasValue ? FixedFacing : callerFacing;
 
     public void ClearFixedPosition() => FixedPosition = null;
 
@@ -348,7 +356,7 @@ internal sealed partial class AutoFormationController {
                 return true;
             case AutoFormationAnchorSource.Position:
                 if (PickingPosition && HoverPosition is { } hover) {
-                    anchor = new ResolvedAnchor(hover, FixedPosition.HasValue ? FixedFacing : player.Rotation, 0, 0, string.Empty);
+                    anchor = new ResolvedAnchor(hover, FacingForFixedPosition(player.Rotation), 0, 0, string.Empty);
                     return true;
                 }
                 if (FixedPosition is not { } fixedPosition) {

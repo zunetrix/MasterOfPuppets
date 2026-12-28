@@ -27,7 +27,7 @@ public enum AutoFormationAnchorSource {
 
 /// <summary>Direction the shape's frame points to (the rotation slider is added on top).</summary>
 public enum AutoFormationOrientation {
-    /// <summary>The anchor's facing (for a fixed position: the caller's facing when it was picked).</summary>
+    /// <summary>The anchor's facing (for a fixed position: the caller's facing when it was first set).</summary>
     AnchorFacing,
     /// <summary>The caller's camera.</summary>
     Camera,

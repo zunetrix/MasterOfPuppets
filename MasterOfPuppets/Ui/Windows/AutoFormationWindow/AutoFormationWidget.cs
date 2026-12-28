@@ -203,7 +203,7 @@ internal sealed class AutoFormationWidget : Widget {
         Row("Orientation");
         if (ImGui.Combo("##aforient", ref orientation, OrientationLabels, OrientationLabels.Length))
             settings.Orientation = (AutoFormationOrientation)orientation;
-        ImUi.HelpMarker("Where the shape's front points. Anchor facing: turns with the anchor (for a fixed position: my facing when it was set). My camera: the direction the camera looks. World: always the same, north up.");
+        ImUi.HelpMarker("Where the shape's front points. Anchor facing: turns with the anchor (for a fixed position: my facing when it was first set; My position takes it again). My camera: the direction the camera looks. World: always the same, north up.");
     }
 
     private void DrawFixedPosition() {
@@ -213,8 +213,8 @@ internal sealed class AutoFormationWidget : Widget {
             _controller.PickingPosition = !_controller.PickingPosition;
         ImGui.SameLine();
         if (ImGui.Button("My position##afmypos") && DalamudApi.ObjectTable.LocalPlayer is { } player)
-            _controller.SetFixedPosition(player.Position);
-        ImUi.HelpMarker("Pick in world: the preview follows the mouse and a click on the ground sets the position (right click or Esc cancels). While picking, the mouse wheel rotates it and Ctrl + wheel changes its size (spacing, radius... or the scale of a saved formation); hold Shift for finer steps. My position: where you stand now.");
+            _controller.SetFixedPosition(player.Position, takeFacing: true);
+        ImUi.HelpMarker("Pick in world: the preview follows the mouse and a click on the ground sets the position (right click or Esc cancels). While picking, the mouse wheel rotates it and Ctrl + wheel changes its size (spacing, radius... or the scale of a saved formation); hold Shift for finer steps. My position: where you stand now, with your facing.");
 
         var startOnPick = Settings.StartOnPick;
         ImGui.Dummy(new Vector2(LabelWidth - ImGui.GetStyle().ItemSpacing.X, 0));
