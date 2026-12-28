@@ -32,6 +32,7 @@ In `Natural` mode, the follower character does not navigate to a static world co
 ### 2.2 Anti-Overshoot & Slot Arrival Holding
 To prevent followers from overshooting their slot, turning around, or jittering when walking close to their anchor:
 * **Slot Arrival Detection**: When a follower enters the slot arrival radius (`distance <= holdRadius`), forward movement stops immediately and the character matches the formation heading (`ApplyFormationFacing`).
+* **Settling**: The game ignores a weak movement input, so at a low frame rate a running follower can stop short of its slot. If it makes no progress for 250 ms and the slot stands still, it walks the rest of the way; after 3 seconds it accepts the place it reached and turns to the formation heading.
 * **Hysteresis Buffer**: A 3-inch resume buffer prevents rapid start-stop toggling.
 * **Slot Spacing Preservation**: When the leader comes to a halt, followers halt cleanly at their exact assigned slot offsets (e.g. `0.5y` intervals), preventing formation collapse or bunching up into the leader.
 

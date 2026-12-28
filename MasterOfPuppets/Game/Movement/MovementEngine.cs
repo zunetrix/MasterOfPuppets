@@ -161,7 +161,7 @@ internal sealed class MovementEngine : IDisposable, IFrameworkTickable {
         if (_pathFollower != null && FollowPath(request, planner, _pathFollower, player, now, frameSeconds))
             return;
 
-        var plan = planner.Plan(player.Position, now, frameSeconds, SimpleMovementWalkState.IsWalking);
+        var plan = planner.Plan(player.Position, now, frameSeconds, SimpleMovementWalkState.Override.UserWalking);
         if (plan.Status is MovementStatus.Arrived or MovementStatus.GaveUp) {
             Finish(request, plan.Status, player.Position.Distance2D(planner.Destination));
             return;
@@ -169,8 +169,7 @@ internal sealed class MovementEngine : IDisposable, IFrameworkTickable {
         if (IsStuck(request, planner, player.Position, now))
             return;
 
-        if (request.Mode != SimpleMovementMode.Natural)
-            ApplyWalk(request, plan.Walk);
+        ApplyWalk(request, plan.Walk);
 
         Turn(plan, player);
 

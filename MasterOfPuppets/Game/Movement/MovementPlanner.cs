@@ -43,6 +43,9 @@ internal sealed class MovementPlanner {
     public const int NoProgressMs = 250;
     public const int ApproachTimeoutMs = 3000;
 
+    /// <summary>A live slot that moved less than this is standing still.</summary>
+    private const float SlotStillTolerance = 0.02f;
+
     private const float ProgressEpsilon = 0.002f;
     private const float MinFrameSeconds = 1f / 60f;
     private const float MaxFrameSeconds = 0.1f;
@@ -58,6 +61,11 @@ internal sealed class MovementPlanner {
     private bool _hasApproached;
     private bool _holding;
 
+    // Natural, on a slot that stands still
+    private Vector3 _stillSlot;
+    private bool _settling;
+    private float _holdDistance;
+
     // final approach
     private bool _approaching;
     private long _approachStartMs;
@@ -72,6 +80,7 @@ internal sealed class MovementPlanner {
         _mode = mode;
         _precision = MathF.Max(precision, GoalTolerance);
         _isInReach = isInReach;
+        ResetSlot();
     }
 
     public Vector3 Destination => _waypoints[^1];
@@ -83,7 +92,11 @@ internal sealed class MovementPlanner {
     public bool IsApproaching => _approaching;
 
     /// <summary>Moves the destination, for a formation slot that follows its anchor.</summary>
-    public void UpdateDestination(Vector3 destination) => _waypoints[^1] = destination;
+    public void UpdateDestination(Vector3 destination) {
+        _waypoints[^1] = destination;
+        if (_mode == SimpleMovementMode.Natural && destination.Distance2D(_stillSlot) > SlotStillTolerance)
+            ResetSlot();
+    }
 
     /// <param name="walking">Whether the character is set to walk now.</param>
     public MovementPlan Plan(Vector3 position, long nowMs, float frameSeconds, bool walking) {
@@ -99,7 +112,7 @@ internal sealed class MovementPlanner {
 
         var distance = position.Distance2D(Destination);
         return _mode switch {
-            SimpleMovementMode.Natural => PlanNatural(distance, frameSeconds, walking),
+            SimpleMovementMode.Natural => PlanNatural(distance, nowMs, frameSeconds, walking),
 #pragma warning disable CS0618 // old macros still use it
             SimpleMovementMode.Continuous => PlanContinuous(distance),
 #pragma warning restore CS0618
@@ -153,12 +166,49 @@ internal sealed class MovementPlanner {
         return new MovementPlan(progress.Complete ? MovementStatus.Arrived : MovementStatus.Moving, Destination);
     }
 
-    private MovementPlan PlanNatural(float distance, float frameSeconds, bool walking) {
-        _holding = ShouldHold(distance, _precision, _holding);
-        return new MovementPlan(
-            _holding ? MovementStatus.Holding : MovementStatus.Moving,
-            Destination,
-            (walking ? WalkSpeed : RunSpeed) * frameSeconds);
+    /// <summary>
+    /// The game ignores a weak input, so at a low frame rate a run stops short of the slot, or swings around it. When that
+    /// happens on a slot that stands still, walk the rest of the way, and settle for the place reached if even that fails.
+    /// </summary>
+    private MovementPlan PlanNatural(float distance, long nowMs, float frameSeconds, bool walking) {
+        _holding = ShouldHold(distance, _holdDistance, _holding);
+        if (_holding) {
+            _settling = false;
+            _bestDistance = float.MaxValue;
+            return new MovementPlan(MovementStatus.Holding, Destination);
+        }
+
+        if (distance < _bestDistance - ProgressEpsilon) {
+            _bestDistance = distance;
+            _bestDistanceMs = nowMs;
+        }
+
+        var stalled = nowMs - _bestDistanceMs >= NoProgressMs;
+        if (!_settling && stalled && distance <= MaxWalkZone) {
+            _settling = true;
+            _approachStartMs = nowMs;
+            _bestDistance = distance;
+            _bestDistanceMs = nowMs;
+            stalled = false;
+        }
+
+        if (!_settling)
+            return new MovementPlan(MovementStatus.Moving, Destination, (walking ? WalkSpeed : RunSpeed) * frameSeconds);
+
+        if (nowMs - _approachStartMs >= ApproachTimeoutMs) {
+            _holdDistance = distance;
+            _holding = true;
+            return new MovementPlan(MovementStatus.Holding, Destination);
+        }
+
+        return new MovementPlan(MovementStatus.Moving, Destination, stalled ? 0f : WalkSpeed * frameSeconds, Walk: true);
+    }
+
+    private void ResetSlot() {
+        _stillSlot = Destination;
+        _settling = false;
+        _holdDistance = _precision;
+        _bestDistance = float.MaxValue;
     }
 
     public static bool ShouldHold(float distance, float precision, bool wasHolding) =>

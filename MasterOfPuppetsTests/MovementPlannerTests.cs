@@ -142,6 +142,47 @@ public class MovementPlannerTests {
         Assert.Equal(MovementStatus.Moving, planner.Plan(new Vector3(0f, 0f, 0.95f), 32, 1f / 60f, false).Status);
     }
 
+    /// <summary>Walks to a slot like the game would: the input a frame late, and ignored when it is too weak.</summary>
+    [Theory]
+    [InlineData(144)]
+    [InlineData(60)]
+    [InlineData(30)]
+    [InlineData(20)]
+    [InlineData(15)]
+    [InlineData(10)]
+    public void Natural_ReachesAStillSlot_EvenIfTheGameIgnoresAWeakInput(int fps) {
+        const float deadZone = 0.36f;
+        var frame = 1f / fps;
+        var slot = new Vector3(0f, 0f, 3f);
+        var planner = new MovementPlanner([slot], SimpleMovementMode.Natural, 0.1f);
+        var position = Vector3.Zero;
+        var pending = Vector3.Zero;
+        var plan = default(MovementPlan);
+        for (var i = 0; i < fps * 6; i++) {
+            position += pending;
+            planner.UpdateDestination(slot);
+            plan = planner.Plan(position, (long)(i * frame * 1000), frame, false);
+            var distance = Vector3.Distance(position, slot);
+            var scale = OverrideMovement.GetInputScale(distance, plan.ApproachStep);
+            pending = plan.Status == MovementStatus.Holding || scale < deadZone
+                ? Vector3.Zero
+                : Vector3.Normalize(slot - position) * scale * frame * (plan.Walk ? MovementPlanner.WalkSpeed : MovementPlanner.RunSpeed);
+        }
+        Assert.Equal(MovementStatus.Holding, plan.Status);
+        Assert.InRange(Vector3.Distance(position, slot), 0f, 0.25f);
+    }
+
+    [Fact]
+    public void Natural_DoesNotWalk_BehindASlotThatKeepsMoving() {
+        var planner = new MovementPlanner([new Vector3(0f, 0f, 0.5f)], SimpleMovementMode.Natural, 0.1f);
+        for (var i = 0; i < 300; i++) {
+            // always half a yalm behind
+            var position = new Vector3(0f, 0f, i * 0.04f);
+            planner.UpdateDestination(position + new Vector3(0f, 0f, 0.5f));
+            Assert.False(planner.Plan(position, i * 16, 1f / 60f, false).Walk);
+        }
+    }
+
     [Fact]
     public void Path_GoesToTheNextWaypoint_OnceItPassesOne() {
         var corner = new Vector3(0f, 0f, 5f);
