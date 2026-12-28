@@ -109,30 +109,34 @@ internal partial class MacroHandler {
 
     /// <summary>
     /// /mopmove X Y Z [angle]
-    /// Moves to an offset from the player's current position.
-    /// X = left(+) / right(-), Y = up(+) / down(-) [inactive], Z = forward(+) / back(-).
-    /// Optional 4th argument: face this direction in degrees after arriving.
+    /// Moves to an offset from the player's current position, along the map axes (the player's facing is not used).
+    /// X = east(+) / west(-), Y = up(+) / down(-) [inactive], Z = south(+) / north(-).
+    /// Optional 4th argument: face this direction in degrees after arriving, in the game's own rotation
+    /// (0 = south, 90 = east, 180 = north, -90 = west), unlike /mopfaceabs. Saved macros depend on it.
     /// </summary>
-    private Task HandleMopMove(string macroId, string args, CancellationToken token) {
-        if (string.IsNullOrWhiteSpace(args)) return Task.CompletedTask;
+    private async Task HandleMopMove(string macroId, string args, CancellationToken token) {
+        if (string.IsNullOrWhiteSpace(args)) return;
 
         var parts = ArgumentParser.ParseMacroArgs(args);
-        if (parts.Count < 3) return Task.CompletedTask;
+        if (parts.Count < 3) return;
 
         if (!float.TryParse(parts[0], NumberStyles.Float, CultureInfo.InvariantCulture, out float x)
         || !float.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float y)
         || !float.TryParse(parts[2], NumberStyles.Float, CultureInfo.InvariantCulture, out float z)) {
             DalamudApi.PluginLog.Warning($"[mopmove] invalid arguments: \"{args}\"");
-            return Task.CompletedTask;
+            return;
         }
 
         Angle? facing = null;
         if (parts.Count >= 4 && float.TryParse(parts[3], NumberStyles.Float, CultureInfo.InvariantCulture, out float angleDeg))
             facing = angleDeg.Degrees();
 
-        _movementManager.MoveTo(new Vector3(x, y, z), facing);
-        DalamudApi.PluginLog.Debug($"[mopmove] offset=({x}, {y}, {z}) facing={facing?.Deg:F0}°");
-        return Task.CompletedTask;
+        await DalamudApi.Framework.RunOnFrameworkThread(() => {
+            var player = DalamudApi.ObjectTable.LocalPlayer;
+            if (player == null) return;
+            _movementManager.MoveTo(new Vector3(x, y, z), player.Position, facing);
+            DalamudApi.PluginLog.Debug($"[mopmove] offset=({x}, {y}, {z}) facing={facing?.Deg:F0}°");
+        });
     }
 
     /// <summary>

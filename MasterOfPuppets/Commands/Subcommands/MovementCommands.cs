@@ -66,10 +66,10 @@ internal sealed partial class MovementCommands : ISubcommandGroup {
                 /mop move "4 0 0"
                 """,
                 Notes = """
-                Moves to a position relative to your current position (the origin).
-                X: +left / -right
-                Y: +fly up / -fly down (not currently active)
-                Z: +forward / -back
+                Moves to a position offset from yours. The offset follows the map axes, not where you are facing.
+                X: +east / -west
+                Y: +up / -down (not currently active)
+                Z: +south / -north
                 """
             });
 
@@ -87,6 +87,7 @@ internal sealed partial class MovementCommands : ISubcommandGroup {
             .Doc(MopActionSubCategory.Movement, "Walks with simulated input to a position offset from yours.");
 
         r.Add("stopmove", _ => _movementControl.StopAllLocal())
+            .Alias("movestop")
             .Doc(new MopAction {
                 Category = MopActionCategory.PluginCommand,
                 SubCategory = MopActionSubCategory.Movement,
@@ -94,6 +95,9 @@ internal sealed partial class MovementCommands : ISubcommandGroup {
                 SuggestionCommand = "/mop stopmove",
                 Example = """
                 /mop stopmove
+
+                Alias:
+                /mop movestop
                 """,
                 Notes = """
                 Stops every movement in progress on this client (move, follow, formation).

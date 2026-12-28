@@ -463,10 +463,12 @@ public static partial class MopCommandsHelper {
             """,
             Notes = """
             Moves to a position relative to your current position (the origin).
-            X: +left / -right
+            The offset follows the map axes; the direction the character faces is not used.
+            X: +east / -west
             Y: +fly up / -fly down (not currently active)
-            Z: +forward / -back
-            Optional 4th argument: face this direction in degrees after arriving (0=north, 90=east, 180=south, 270=west).
+            Z: +south / -north
+            Optional 4th argument: face this direction in degrees after arriving (0=south, 90=east, 180=north, 270=west).
+            North and south are swapped compared to /mopfaceabs.
             """
         },
         new MopAction {
@@ -478,15 +480,17 @@ public static partial class MopCommandsHelper {
             /mopmoverelativeto 0 0 4 "Character Name"
             /mopmoverelativeto 4 0 0 "Character Name"
 
-            Move relative and face south (180°) after arriving:
+            Move relative and face north (180°) after arriving:
                 /mopmoverelativeto 0 0 2 "Character Name" 180
             """,
             Notes = """
             Moves to a position relative to the specified character (the origin).
-            X: +left / -right
+            The offset follows the map axes; the direction the character faces is not used.
+            X: +east / -west
             Y: +fly up / -fly down (not currently active)
-            Z: +forward / -back
-            Optional 5th argument: face this direction in degrees after arriving (0=north, 90=east, 180=south, 270=west).
+            Z: +south / -north
+            Optional 5th argument: face this direction in degrees after arriving (0=south, 90=east, 180=north, 270=west).
+            North and south are swapped compared to /mopfaceabs.
             """
         },
         new MopAction {

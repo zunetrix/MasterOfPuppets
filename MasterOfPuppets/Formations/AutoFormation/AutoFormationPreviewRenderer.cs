@@ -26,8 +26,8 @@ internal sealed class AutoFormationPreviewRenderer : IDisposable {
 
     private readonly AutoFormationController _controller;
 
-    // ground height under each slot, keyed by its rounded XZ (the plan is recomputed every frame)
-    private readonly Dictionary<(int, int, int), Vector3> _groundCache = [];
+    // ground height under each slot (the plan is recomputed every frame)
+    private readonly GroundHeightCache _groundHeights = new();
 
     public AutoFormationPreviewRenderer(AutoFormationController controller) {
         _controller = controller;
@@ -58,9 +58,6 @@ internal sealed class AutoFormationPreviewRenderer : IDisposable {
         var draw = WorldOverlayDraw.Begin();
         if (!draw.IsValid)
             return;
-
-        if (_groundCache.Count > 512)
-            _groundCache.Clear();
 
         var positions = new Vector3[snapshot.Slots.Count];
         for (var i = 0; i < positions.Length; i++)
@@ -136,14 +133,7 @@ internal sealed class AutoFormationPreviewRenderer : IDisposable {
         }
     }
 
-    private Vector3 Ground(Vector3 position) {
-        var key = ((int)MathF.Round(position.X * 10f), (int)MathF.Round(position.Y), (int)MathF.Round(position.Z * 10f));
-        if (_groundCache.TryGetValue(key, out var ground))
-            return ground;
-        WorldPositionPicker.TryGetGround(position, out ground);
-        _groundCache[key] = ground;
-        return ground;
-    }
+    private Vector3 Ground(Vector3 position) => _groundHeights.Snap(position);
 
     private void DrawPickWindow() {
         var viewport = ImGui.GetMainViewport();

@@ -20,7 +20,7 @@ internal partial class FormationWidget {
     private bool _overlayNames = true;
     private bool _overlayPaths = true;
     private bool _overlayGroundSnap = true;
-    private readonly Dictionary<(int, int, int), Vector3> _groundCache = [];
+    private readonly GroundHeightCache _groundHeights = new();
 
     private void DrawWorldOverlayOptions() {
         ImUi.TextMuted("World preview");
@@ -109,18 +109,7 @@ internal partial class FormationWidget {
             if (_overlayPaths && who != null && Vector3.Distance(who.Position, position) > 0.5f)
                 draw.DashedLine(who.Position, position, 0xAAFFFFFFu);
         }
-
-        if (_groundCache.Count > 512)
-            _groundCache.Clear();
     }
 
-    private Vector3 Ground(Vector3 position) {
-        var key = ((int)(position.X * 4), (int)(position.Y * 2), (int)(position.Z * 4));
-        if (_groundCache.TryGetValue(key, out var ground))
-            return ground;
-        if (!WorldPositionPicker.TryGetGround(position, out ground))
-            ground = position;
-        _groundCache[key] = ground;
-        return ground;
-    }
+    private Vector3 Ground(Vector3 position) => _groundHeights.Snap(position);
 }

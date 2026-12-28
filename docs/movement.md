@@ -88,7 +88,7 @@ Right (-X) ←---+---→ Left (+X)
              π (North)
                ↑
                |
- +π/2 (West) ← + → -π/2 (East)
+ -π/2 (West) ← + → +π/2 (East)
                |
                ↓
              0 (South)
@@ -98,12 +98,14 @@ Facing is represented in radians:
 
 - South → 0
 - North → π (≈ 3.14159)
-- East → -π/2 (≈ -1.5708)
-- West → +π/2 (≈ 1.5708)
+- East → +π/2 (≈ 1.5708)
+- West → -π/2 (≈ -1.5708)
 
 Notes:
 - Rotation increases counterclockwise
 - Rotation decreases clockwise
+- The angle of `/mopmove`, `/mopmoverelativeto` and formations is this one, in degrees (0 = South, 90 = East)
+- `/mopfaceabs` and `/mop faceabs` take a compass angle instead (0 = North, 90 = East): only North and South differ
 
 ---
 
