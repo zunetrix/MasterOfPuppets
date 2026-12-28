@@ -108,7 +108,6 @@ public sealed class Plugin : IAsyncDalamudPlugin {
         Resolve<CompletionIndex>();
 
         Resolve<MovementEngine>();
-        Resolve<FollowPath>();
         Resolve<MovementManager>();
         Resolve<SimpleInputMovement>();
         _formationTrackingSession = Resolve<FormationTrackingSession>();

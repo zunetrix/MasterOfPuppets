@@ -49,7 +49,6 @@ internal sealed class MovementDebugWidget : Widget {
     private readonly MovementEngine _engine;
     private readonly MovementControl _control;
     private readonly Configuration _config;
-    private readonly ConfigSync _configSync;
 
     private readonly MovementProbe _probe = new();
     private readonly List<MovementMeasurement> _results = [];
@@ -83,14 +82,12 @@ internal sealed class MovementDebugWidget : Widget {
         SimpleInputMovement simpleInput,
         MovementEngine engine,
         MovementControl control,
-        Configuration config,
-        ConfigSync configSync) {
+        Configuration config) {
         _movementManager = movementManager;
         _simpleInput = simpleInput;
         _engine = engine;
         _control = control;
         _config = config;
-        _configSync = configSync;
     }
 
     public override void OnHide() {
@@ -107,7 +104,7 @@ internal sealed class MovementDebugWidget : Widget {
         }
 
         UpdateSpeed(player.Position);
-        if (_probe.Update(player.Position, player.Rotation, _simpleInput.IsMoving || _engine.IsTurning, Environment.TickCount64) is { } result) {
+        if (_probe.Update(player.Position, player.Rotation, _engine.IsMoving || _engine.IsTurning, Environment.TickCount64) is { } result) {
             _results.Insert(0, result);
             if (_results.Count > MaxResults)
                 _results.RemoveAt(MaxResults);
@@ -221,20 +218,12 @@ internal sealed class MovementDebugWidget : Widget {
         using var card = ImUi.CollapsibleCard("Move##MovementMove", FontAwesomeIcon.Running);
         if (!card.Open) return;
 
-        var useEngine = _config.UseMovementEngine;
-        if (ImUi.Toggle("New movement engine##MovementUseEngine", ref useEngine,
-                tooltip: "Off: the two previous systems (path following for /mop move, simulated keys for formations).\nSaved and sent to the other clients, so formations can be compared too.")) {
-            StopAll();
-            _config.UseMovementEngine = useEngine;
-            _configSync.Save();
-        }
-
         ImGui.SetNextItemWidth(220 * ImGuiHelpers.GlobalScale);
         ImUi.EnumCombo("Method##MovementMethod", ref _method, labelsOverride: MethodLabels);
 
         using (ImRaii.Disabled(_method == MoveMethod.MopMove))
             ImUi.StepSlider("##MovementPrecision", ref _precision, 0.01f, 1f, 0.01f, _config.FormationMovePrecision, "Precision %.2f",
-                260 * ImGuiHelpers.GlobalScale, "Formation moves only. The new engine always aims for 0.01 and accepts this when it cannot get closer.");
+                260 * ImGuiHelpers.GlobalScale, "Formation moves only. A move always aims for 0.01 and accepts this when it cannot get closer.");
 
         if (ImUi.IconButton(FontAwesomeIcon.Play, "##MovementStart", "Move to the destination"))
             Move(player, Resolve(player));
@@ -378,7 +367,7 @@ internal sealed class MovementDebugWidget : Widget {
         if (!draw.IsValid)
             return;
 
-        var destination = _hover ?? (_simpleInput.IsMoving || _probe.IsRunning ? _lastDestination : null) ?? Resolve(player);
+        var destination = _hover ?? (_engine.IsMoving || _probe.IsRunning ? _lastDestination : null) ?? Resolve(player);
         draw.Circle(destination, MathF.Max(_precision, 0.05f), ColorDestination);
         draw.Circle(destination, 0.5f, ColorDestination, 1f);
         draw.DashedLine(player.Position, destination, ColorWay);
@@ -416,8 +405,7 @@ internal sealed class MovementDebugWidget : Widget {
     private void BeginProbe(IPlayerCharacter player, Vector3 destination, Angle? facing, string label) {
         _returnTo = player.Position;
         _lastDestination = destination;
-        _probe.Begin($"{(_config.UseMovementEngine ? "New" : "Old")}: {label}",
-            player.Position, player.Rotation, destination, facing, Environment.TickCount64);
+        _probe.Begin(label, player.Position, player.Rotation, destination, facing, Environment.TickCount64);
     }
 
     private void StopAll() {
@@ -458,7 +446,7 @@ internal sealed class MovementDebugWidget : Widget {
         }
         if (_engine.IsTurning)
             return "Turning";
-        return _simpleInput.IsMoving ? "Moving (previous system)" : "Idle";
+        return "Idle";
     }
 
     private static string GetControlMode() =>

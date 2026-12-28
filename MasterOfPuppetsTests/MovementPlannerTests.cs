@@ -160,4 +160,12 @@ public class MovementPlannerTests {
     public void InputScale_CoversHalfTheDistancePerFrame(float distance, float approachStep, float expected) {
         Assert.Equal(expected, OverrideMovement.GetInputScale(distance, approachStep), 4);
     }
+
+    [Fact]
+    public void ShouldHold_ToleratesALittleMore_OnceHolding() {
+        Assert.True(MovementPlanner.ShouldHold(0.09f, 0.1f, wasHolding: false));
+        Assert.False(MovementPlanner.ShouldHold(0.15f, 0.1f, wasHolding: false));
+        Assert.True(MovementPlanner.ShouldHold(0.15f, 0.1f, wasHolding: true));
+        Assert.False(MovementPlanner.ShouldHold(0.19f, 0.1f, wasHolding: true));
+    }
 }

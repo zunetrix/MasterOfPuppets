@@ -36,6 +36,10 @@ internal sealed class MovementPlanner {
     public const float MinWalkZone = 0.6f;
     public const float MaxWalkZone = 1.25f;
     public const float WalkZoneHysteresis = 0.25f;
+
+    /// <summary>How much farther than the precision a held slot may move before the character follows it again.</summary>
+    public const float HoldResumeBuffer = 0.08f;
+
     public const int NoProgressMs = 250;
     public const int ApproachTimeoutMs = 3000;
 
@@ -146,12 +150,15 @@ internal sealed class MovementPlanner {
     }
 
     private MovementPlan PlanNatural(float distance, float frameSeconds, bool walking) {
-        _holding = FormationTargetTracker.ShouldHold(distance, _precision, _holding);
+        _holding = ShouldHold(distance, _precision, _holding);
         return new MovementPlan(
             _holding ? MovementStatus.Holding : MovementStatus.Moving,
             Destination,
             (walking ? WalkSpeed : RunSpeed) * frameSeconds);
     }
+
+    public static bool ShouldHold(float distance, float precision, bool wasHolding) =>
+        distance <= MathF.Max(0f, precision) + (wasHolding ? HoldResumeBuffer : 0f);
 
     /// <summary>Skips the intermediate waypoints that are close enough or were passed.</summary>
     private void AdvanceWaypoints(Vector3 position) {

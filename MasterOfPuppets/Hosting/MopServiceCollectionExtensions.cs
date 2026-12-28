@@ -109,7 +109,6 @@ internal static class MopServiceCollectionExtensions {
 
         // Movement and game
         services.AddSingleton<MovementEngine>();
-        services.AddSingleton<FollowPath>();
         services.AddSingleton<MovementManager>();
         services.AddSingleton<SimpleInputMovement>();
         services.AddSingleton<FormationTrackingSession>();
@@ -152,8 +151,6 @@ internal static class MopServiceCollectionExtensions {
         services.AddSingleton<Bars.MopBars>();
 
         // Framework tick, in the order the old Plugin.OnFrameworkUpdate ran them (each skips while logged out)
-        services.AddSingleton<IFrameworkTickable>(sp => sp.GetRequiredService<FollowPath>());
-        services.AddSingleton<IFrameworkTickable>(sp => sp.GetRequiredService<MovementManager>());
         services.AddSingleton<IFrameworkTickable>(sp => sp.GetRequiredService<FormationTrackingSession>());
         // after the session, which updates the formation slot it moves to
         services.AddSingleton<IFrameworkTickable>(sp => sp.GetRequiredService<MovementEngine>());

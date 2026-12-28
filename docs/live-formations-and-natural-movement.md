@@ -26,7 +26,7 @@ In `Natural` mode, the follower character does not navigate to a static world co
 2. Computes the anchor's current world position, velocity, and facing angle.
 3. Classifies anchor locomotion (forward, backward, or strafe) using `FormationAnchorLocomotionTracker`.
 4. Calculates the follower's world coordinate offset based on the formation shape.
-5. Injects input via `FormationNaturalMovementStrategy` and `ForwardInputMovementController`.
+5. Moves through `MovementEngine`, which writes an analog direction where the game reads the movement input.
 
 ### 2.2 Anti-Overshoot & Slot Arrival Holding
 To prevent followers from overshooting their slot, turning around, or jittering when walking close to their anchor:
@@ -74,8 +74,8 @@ In the Formation Shape Generator UI (`FormationShapeGenerator.cs`):
 ## 6. Relevant Files
 
 * `MasterOfPuppets/Formations/FormationTrackingSession.cs`: Live framework tracking engine.
-* `MasterOfPuppets/Game/Movement/FormationNaturalMovementStrategy.cs`: Natural movement steering and facing.
-* `MasterOfPuppets/Game/Movement/FormationTargetTracker.cs`: Motion hold debounce and slot arrival holding.
+* `MasterOfPuppets/Game/Movement/MovementEngine.cs`: Movement input and facing, for every kind of move.
+* `MasterOfPuppets/Game/Movement/MovementPlanner.cs`: Steering, slowing down on arrival and slot holding.
 * `MasterOfPuppets/Formations/FormationAnchorResolver.cs`: Dynamic anchor resolution (`target`, `ftarget`, `sender`, name).
 * `MasterOfPuppets/Formations/FormationLocalMovementExecutor.cs`: Dynamic origin slot mapping.
 * `MasterOfPuppets/Formations/FormationShapeGenerator.cs`: `ReverseTangent` math and facing generation.
