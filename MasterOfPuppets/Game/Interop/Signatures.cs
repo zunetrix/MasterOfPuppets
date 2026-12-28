@@ -6,8 +6,9 @@ namespace MasterOfPuppets;
 /// Use them with <c>[Signature(Signatures.X)]</c>, which fails the service when the pattern is gone, or with
 /// <c>SigScanner.TryScanText</c> where the plugin has to go on without that function.
 /// </summary>
-internal static class Signatures {
-    // Movement: OverrideMovement and OverrideCamera (from BossMod / vnavmesh)
+internal static class Signatures
+{
+    // Movement: OverrideMovement and OverrideCamera (vnavmesh)
 
     /// <summary>Reads the movement input while on the ground.</summary>
     public const string RmiWalk = "E8 ?? ?? ?? ?? 80 7B 3E 00 48 8D 3D";
@@ -31,10 +32,9 @@ internal static class Signatures {
     public const string MoveControllerInstance = "74 0C 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 48 8D 0D ?? ?? ?? ??";
     public const string MoveStop = "40 53 48 83 EC ?? 48 8B 41 20 48 8B D9 80 B8 02 02 00 00 ??";
 
-    // GameFunctions (from Questionable)
 
-    /// <summary>Static address of the game's own follow state.</summary>
-    public const string FollowStruct = "48 8D 15 ?? ?? ?? ?? 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 0F B6 47 3E";
+    /// <summary>Static address of the automatic move asked of the game (Follow) (<see cref="MasterOfPuppets.AutoMoveRequest"/>), used to follow.</summary>
+    public const string AutoMoveRequest = "48 8D 15 ?? ?? ?? ?? 48 8D 0D ?? ?? ?? ?? E8 ?? ?? ?? ?? 0F B6 47 3E";
 
     // PerformanceUiManager. Never called: they only confirm the field offsets in their bytes, which are kept on
     // purpose. If a patch moves a field the pattern no longer matches, and the option is disabled.
@@ -45,11 +45,11 @@ internal static class Signatures {
     /// <summary>TargetSystem: Flags |= 0x20, at 0x135, and forgets the hovered object.</summary>
     public const string LockTarget = "80 89 35 01 00 00 20 33 C0 48 89 81 ?? ?? ?? ?? 48 89 81 ?? ?? ?? ?? C3";
 
-    // GameWeatherManager (from Weatherman). Instructions inside these functions are patched, at fixed offsets.
+    // GameWeatherManager (Weatherman). Instructions inside these functions are patched, at fixed offsets.
     public const string RenderTime = "48 89 5C 24 ?? 57 48 83 EC 30 4C 8B 15";
     public const string RenderWeather = "48 89 5C 24 ?? 57 48 83 EC 30 80 B9 ?? ?? ?? ?? ?? 49 8B F8 0F 29 74 24 ?? 48 8B D9 0F 28 F1";
 
-    // DisconnectRecoveryManager
+    // DisconnectRecoveryManager (nokill)
 
     /// <summary>LobbyErrorHandler(a1, a2, errorInfo): errorInfo+0 flags, errorInfo+8 error code.</summary>
     public const string LobbyErrorHandler = "40 53 48 83 EC 30 48 8B D9 49 8B C8 E8 ?? ?? ?? ?? 8B D0";

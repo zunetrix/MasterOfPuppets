@@ -11,13 +11,13 @@ using CharacterStruct = FFXIVClientStructs.FFXIV.Client.Game.Character.Character
 namespace MasterOfPuppets;
 
 public static unsafe class GameFunctions {
-    private static readonly nint _followStruct;
+    private static readonly AutoMoveRequest* _autoMoveRequest;
 
     static GameFunctions() {
-        if (!DalamudApi.SigScanner.TryGetStaticAddressFromSig(
-            Signatures.FollowStruct,
-            out _followStruct))
-            DalamudApi.PluginLog.Warning("[GameFunctions] FollowStruct not found");
+        if (DalamudApi.SigScanner.TryGetStaticAddressFromSig(Signatures.AutoMoveRequest, out var address))
+            _autoMoveRequest = (AutoMoveRequest*)address;
+        else
+            DalamudApi.PluginLog.Warning("[GameFunctions] AutoMoveRequest not found");
     }
 
     public static void AbandonDuty() => EventFramework.LeaveCurrentContent(false);
@@ -80,18 +80,15 @@ public static unsafe class GameFunctions {
     }
 
     /// <summary>Activates the game's native follow mode targeting the given entity.</summary>
-    public static void Follow(uint entityId) {
-        if (_followStruct == 0) return;
-        var ptr = (uint*)_followStruct;
-        ptr[0] = entityId;
-        ptr[2] = 4;
-    }
+    public static void Follow(uint entityId) => RequestAutoMove(entityId, AutoMoveKind.Follow);
 
     /// <summary>Deactivates the game's native follow mode.</summary>
-    public static void StopFollow() {
-        if (_followStruct == 0) return;
-        var ptr = (uint*)_followStruct;
-        ptr[0] = 0xE000_0000;
-        ptr[2] = 1;
+    public static void StopFollow() => RequestAutoMove(AutoMoveRequest.NoTarget, AutoMoveKind.Cancel);
+
+    private static void RequestAutoMove(ulong targetId, AutoMoveKind kind) {
+        if (_autoMoveRequest == null) return;
+        _autoMoveRequest->TargetId = targetId;
+        _autoMoveRequest->Kind = kind;
+        _autoMoveRequest->Silent = false;
     }
 }
