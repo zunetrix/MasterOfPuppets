@@ -13,7 +13,7 @@ public class MacroValidatorTests {
 
     private static List<string> Validate(params string[] lines) {
         var macro = new Macro { Commands = [new Command(), new Command { Actions = string.Join("\n", lines) }] };
-        return MacroValidator.Validate(macro, name => name is "mop" or "moppath" or "mopwait" or "moploop")
+        return MacroValidator.Validate(macro, name => name is "mop" or "moppath" or "mopwait" or "moploop" or "mopformationmove" or "mopformationgoto")
             .Select(problem => $"{(problem.IsError ? "Error" : "Warning")} {problem.Text}").ToList();
     }
 
@@ -98,4 +98,19 @@ public class MacroValidatorTests {
         Assert.StartsWith("Variables: \"d = 4\"", problems[0].Text);
         Assert.StartsWith("Variables: \"$e =\"", problems[1].Text);
     }
+
+    [Theory]
+    [InlineData("/mopformationmove \"My F\" forward 1 0 continuous target", "continuous")]
+    [InlineData("/mopformationmove \"My F\" backward 1 0 forward", "forward")]
+    [InlineData("/mopformationgoto \"My F\" 2 continuous", "continuous")]
+    [InlineData("/mop formation \"My F\" target continuous", "continuous")]
+    public void SuggestsSomethingBetterThanAnOldMode_Once(string line, string mode) =>
+        Assert.StartsWith($"Warning Command 2: the movement mode \"{mode}\"", Assert.Single(Validate(line, line)));
+
+    [Theory]
+    [InlineData("/mopformationmove \"My F\" forward 1 0 precise")]
+    [InlineData("/mopformationmove \"My F\" forward")]
+    [InlineData("/mopformationgoto \"continuous\" 2 natural")]
+    [InlineData("/mop formation \"continuous\"")]
+    public void AcceptsTheOtherModes(string line) => Assert.Empty(Validate(line));
 }

@@ -24,7 +24,7 @@ internal static class Changelog {
                 "CHECK YOUR MACROS: /mopmove moves by an offset from where the character stands again, as its help says. It was going to a fixed map coordinate.",
                 "Movement: new system for every move. It slows down on arrival, so characters stop closer to the exact point. Moving to a character or target now goes to its exact position",
                 "Macro editor: saving no longer deletes lines by itself (/mop run, a repeated /moploop, all loop blocks but the last, variables written wrong). It tells you what to fix instead, so loops that work, like two /moploopstart blocks in a row, are kept.",
-                "Movement modes: continuous and forward are obsolete and gone from the screens. Macros that use them still work, but they will be removed: use precise, or /moppath to go through several points without stopping.",
+                "Movement modes: continuous and forward are obsolete and gone from the screens. Macros that use them keep working, with nothing to change. For new ones use precise, or /moppath to go through several points without stopping; saving a macro with an old mode suggests it.",
                 "Auto Formation: in Natural mode the character the others follow stays free to move.",
                 "Auto Formation: picking another point in the world keeps the rotation of the preview; it used to turn with your character's facing.",
                 "Picking in the world: Esc cancels it without opening the game menu.",

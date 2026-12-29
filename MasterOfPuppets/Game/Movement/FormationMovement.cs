@@ -91,12 +91,12 @@ internal sealed partial class FormationMovement {
     public static bool IsObsolete(MovementMode mode) =>
         mode is not (MovementMode.Precise or MovementMode.Natural);
 
-    /// <summary>Tells the user, once per mode, that a command uses a mode that will be removed.</summary>
+    /// <summary>Tells the user, once per mode, that a command uses a mode kept only for old macros.</summary>
     public static void WarnIfObsolete(string command, MovementMode mode) {
         if (!IsObsolete(mode) || !WarnedModes.TryAdd(mode, 0))
             return;
         DalamudApi.PluginLog.Warning(
-            $"[{command}] the movement mode \"{FormatMode(mode)}\" is obsolete and will be removed: use \"precise\", or /moppath to go through several points without stopping");
+            $"[{command}] the movement mode \"{FormatMode(mode)}\" is obsolete, kept for old macros: use \"precise\", or /moppath to go through several points without stopping");
     }
 
     public static string FormatMode(MovementMode mode) =>

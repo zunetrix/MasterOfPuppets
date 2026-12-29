@@ -13,7 +13,7 @@ internal static class MacroValidator {
     /// <param name="allowRun">For a macro that runs on this client only, as the login one.</param>
     /// <returns>The problems, each with where it is ("Command N: ..."); empty when the macro looks fine.</returns>
     public static List<MacroProblem> Validate(Macro macro, Func<string, bool>? isKnownCommand = null, bool allowRun = false) {
-        List<IMacroRule> commandRules = [new BlockRule(), new UnreachableLinesRule()];
+        List<IMacroRule> commandRules = [new BlockRule(), new UnreachableLinesRule(), new ObsoleteModeRule()];
         if (!allowRun)
             commandRules.Add(new RunRule());
         if (isKnownCommand != null)
