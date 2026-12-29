@@ -120,15 +120,15 @@ internal partial class MacroHandler {
         var parts = ArgumentParser.ParseMacroArgs(args);
         if (parts.Count < 3) return;
 
-        if (!float.TryParse(parts[0], NumberStyles.Float, CultureInfo.InvariantCulture, out float x)
-        || !float.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float y)
-        || !float.TryParse(parts[2], NumberStyles.Float, CultureInfo.InvariantCulture, out float z)) {
+        if (!ArgumentParser.TryNumber(parts[0], out var x)
+        || !ArgumentParser.TryNumber(parts[1], out var y)
+        || !ArgumentParser.TryNumber(parts[2], out var z)) {
             DalamudApi.PluginLog.Warning($"[mopmove] invalid arguments: \"{args}\"");
             return;
         }
 
         Angle? facing = null;
-        if (parts.Count >= 4 && float.TryParse(parts[3], NumberStyles.Float, CultureInfo.InvariantCulture, out float angleDeg))
+        if (parts.Count >= 4 && ArgumentParser.TryNumber(parts[3], out var angleDeg))
             facing = angleDeg.Degrees();
 
         await DalamudApi.Framework.RunOnFrameworkThread(() => {
@@ -148,9 +148,9 @@ internal partial class MacroHandler {
         var parts = ArgumentParser.ParseMacroArgs(args);
         if (parts.Count < 4) return Task.CompletedTask;
 
-        if (!float.TryParse(parts[0], NumberStyles.Float, CultureInfo.InvariantCulture, out float x)
-        || !float.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float y)
-        || !float.TryParse(parts[2], NumberStyles.Float, CultureInfo.InvariantCulture, out float z)) {
+        if (!ArgumentParser.TryNumber(parts[0], out var x)
+        || !ArgumentParser.TryNumber(parts[1], out var y)
+        || !ArgumentParser.TryNumber(parts[2], out var z)) {
             DalamudApi.PluginLog.Warning($"[mopmoverelativeto] invalid arguments: \"{args}\"");
             return Task.CompletedTask;
         }
@@ -164,7 +164,7 @@ internal partial class MacroHandler {
         }
 
         Angle? facing = null;
-        if (parts.Count >= 5 && float.TryParse(parts[4], NumberStyles.Float, CultureInfo.InvariantCulture, out float angleDeg))
+        if (parts.Count >= 5 && ArgumentParser.TryNumber(parts[4], out var angleDeg))
             facing = angleDeg.Degrees();
 
         _movementManager.MoveTo(new Vector3(x, y, z), relativeCharacterName, facing);

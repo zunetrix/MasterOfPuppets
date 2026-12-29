@@ -236,6 +236,7 @@ public static partial class ArgumentParser {
         return true;
     }
 
-    private static bool TryNumber(string text, out float value) =>
+    /// <summary>A number of a movement command: NaN and infinity, which float.TryParse accepts, are no place to go to.</summary>
+    internal static bool TryNumber(string text, out float value) =>
         float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out value) && float.IsFinite(value);
 }

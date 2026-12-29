@@ -310,4 +310,15 @@ public class ArgsParserTests
     [InlineData("move NaN 0 4")]
     public void TryParseOffset_RefusesAnythingElse(string input) =>
         Assert.False(ArgumentParser.TryParseOffset(ArgumentParser.ParseCommandArgs(input), out _, out _));
+
+    [Theory]
+    [InlineData("-4.5", true)]
+    [InlineData("1e1", true)]
+    [InlineData("NaN", false)]
+    [InlineData("Infinity", false)]
+    [InlineData("-Infinity", false)]
+    [InlineData("1e99", false)]
+    [InlineData("east", false)]
+    public void TryNumber_AcceptsOnlyFiniteNumbers(string text, bool expected) =>
+        Assert.Equal(expected, ArgumentParser.TryNumber(text, out _));
 }
