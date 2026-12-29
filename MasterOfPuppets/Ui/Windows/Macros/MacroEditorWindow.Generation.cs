@@ -116,6 +116,10 @@ internal partial class MacroEditorWindow {
         }
 
         ImGui.Separator();
+        DrawMacroGeneratorSectionTitle("Route");
+        DrawMacroGeneratorRouteControls(selectedFormation, originResolved, originPointIndex);
+
+        ImGui.Separator();
         if (_macroGenMode != (int)FormationMacroGeneratorMode.PetPlacement) {
             DrawMacroGeneratorSectionTitle("Movement");
             DrawMacroGeneratorMovementControls();
@@ -127,8 +131,6 @@ internal partial class MacroEditorWindow {
         }
 
         DrawMacroGeneratorAdvancedControls();
-        if (UsesRelativeMoves && originResolved)
-            DrawMacroGeneratorRouteControls(selectedFormation, originPointIndex);
 
         ImGui.Separator();
 
@@ -153,30 +155,44 @@ internal partial class MacroEditorWindow {
     }
 
     /// <summary>Shows the points in the world around the current character, with the button to edit them there.</summary>
-    private void DrawMacroGeneratorRouteControls(Formation assignmentFormation, int originPointIndex) {
-        if (DalamudApi.ObjectTable.LocalPlayer is not { } player)
-            return;
-
+    private void DrawMacroGeneratorRouteControls(Formation assignmentFormation, bool originResolved, int originPointIndex) {
         var route = BuildMacroGeneratorSourceFormation(assignmentFormation);
-        if (!route.Points.IndexExists(originPointIndex))
-            return;
-        _routeEditor.DrawRoute(route, originPointIndex, _macroGenStep, player.Position, player.Rotation);
+        var player = DalamudApi.ObjectTable.LocalPlayer;
+        var unavailable = GetRouteUnavailableReason(player != null, originResolved);
+        var cannotEdit = unavailable
+            ?? (!UsesRelativeMoves ? "To edit the points: Advanced > Command style > Path per character."
+                : !route.Points.IndexExists(originPointIndex) ? "The shape has no point for the current character: increase the point count."
+                : null);
+
+        if (cannotEdit == null && player != null)
+            _routeEditor.DrawRoute(route, originPointIndex, _macroGenStep, player.Position, player.Rotation);
 
         DrawMacroGeneratorLabel("Points", "They are drawn in the world, around the current character. Edit them there to change the route; the saved formation is not changed.");
-        if (ImGui.Button("Edit in the world##macroGenEditRoute")) {
-            _editedRoute = route;
-            _editedRouteOriginIndex = originPointIndex;
-            _routeEditor.Begin(route, originPointIndex);
-            ImGui.CloseCurrentPopup();
+        using (ImRaii.Disabled(cannotEdit != null)) {
+            if (ImGui.Button("Edit in the world##macroGenEditRoute")) {
+                _editedRoute = route;
+                _editedRouteOriginIndex = originPointIndex;
+                _routeEditor.Begin(route, originPointIndex);
+                ImGui.CloseCurrentPopup();
+            }
         }
-        if (_editedRoute != null) {
+        if (_editedRoute != null && UsesRelativeMoves) {
             ImGui.SameLine();
             if (ImGui.Button("Discard edits##macroGenDiscardRoute"))
                 _editedRoute = null;
             ImGui.SameLine();
             ImGui.TextDisabled($"{route.Points.Count} edited points");
         }
+        if (cannotEdit != null)
+            ImUi.TextMuted(cannotEdit);
     }
+
+    /// <summary>Why there is no route around the current character, null when there is one.</summary>
+    private string? GetRouteUnavailableReason(bool loggedIn, bool originResolved) =>
+        _macroGenMode == (int)FormationMacroGeneratorMode.PetPlacement ? "Pet Placement does not move the characters."
+        : !loggedIn ? "Log in to see the points in the world."
+        : !originResolved ? "The current character has to be on a point of this formation."
+        : null;
 
     /// <summary>The world editor takes the place of the generator while it is open, because a modal keeps the mouse.</summary>
     private void DrawMacroGeneratorRouteEditor() {
