@@ -4,6 +4,9 @@ using System.Numerics;
 
 namespace MasterOfPuppets.Movement;
 
+/// <param name="Turn">How far the path is turned around it, in radians.</param>
+internal readonly record struct PathOrigin(Vector3 Position, float Turn = 0f);
+
 /// <summary>One move for the <see cref="MovementEngine"/>.</summary>
 internal sealed record MovementRequest {
     /// <summary>World positions to visit in order; the last one is the destination.</summary>
@@ -16,7 +19,7 @@ internal sealed record MovementRequest {
     public MovementPath? Path { get; init; }
 
     /// <summary>Where the origin of <see cref="Path"/> is now; null while it is not found.</summary>
-    public Func<Vector3?>? PathOrigin { get; init; }
+    public Func<PathOrigin?>? PathOrigin { get; init; }
 
     public MovementMode Mode { get; init; } = MovementMode.Precise;
 

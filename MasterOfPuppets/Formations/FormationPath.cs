@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 
+using MasterOfPuppets.Movement;
+
 namespace MasterOfPuppets.Formations;
 
 public static class FormationPath {
@@ -64,6 +66,23 @@ public static class FormationPath {
             anchorWorldPosition,
             anchorWorldRotation);
     }
+
+    /// <summary>
+    /// The points of the sequence as a path around the anchor, along the map axes, for an anchor frame turned by
+    /// <paramref name="anchorWorldRotation"/>. Empty when the character has nowhere to go.
+    /// </summary>
+    internal static List<MovementPathPoint> BuildPathPoints(
+        Formation formation,
+        int anchorPointIndex,
+        int startPointIndex,
+        int step,
+        bool reverse,
+        float anchorWorldRotation) =>
+        BuildDestinationSequence(formation, anchorPointIndex, startPointIndex, step, reverse).ConvertAll(index => {
+            var (offset, rotation) = FormationMath.GetMopRelativeWorld(
+                formation.Points[anchorPointIndex], formation.Points[index], Vector3.Zero, anchorWorldRotation);
+            return new MovementPathPoint(new Vector2(offset.X, offset.Z), FormationMath.NormalizeDegrees(rotation * Angle.RadToDeg));
+        });
 
     private static int PositiveMod(int value, int mod) =>
         (value % mod + mod) % mod;

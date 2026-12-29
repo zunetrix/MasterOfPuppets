@@ -197,7 +197,7 @@ internal sealed class MovementEngine : IDisposable, IFrameworkTickable {
         }
 
         _pathOriginSeenMs = now;
-        var step = follower.Step(player.Position, origin, now, frameSeconds, WalkState.Override.UserWalking);
+        var step = follower.Step(player.Position, origin.Position, now, frameSeconds, WalkState.Override.UserWalking, origin.Turn);
         planner.UpdateDestination(step.Position);
         var facing = step.FacingDegrees?.Degrees();
         if (step.Finished) {

@@ -120,12 +120,15 @@ Notes:
 ## `/moppath`: a whole path in one command
 
 ```text
-/moppath "Character Name" [speed=N] [loop] [face] "X Z [angle]" "X Z [angle]" ...
+/moppath "Character Name"|target|ftarget [speed=N] [loop] [face] [turn] "X Z [angle]" "X Z [angle]" ...
+/moppath "Character Name"|target|ftarget [speed=N] [loop] [face] [turn] formation="Name" [stride=N] [backward]
 ```
 
 * `MovementPath` holds the points and gives the position at a time; `PathFollower` steers after it; `MovementEngine` applies it. The first two know nothing about the game and are covered by `MovementPathTests`.
 * The character follows a point that moves along the path by the clock, at a constant speed. Delays are caught up instead of adding up, so characters that start together stay in step.
 * The origin is read every frame: the path goes along with a leader that moves.
+* `PathCommand` reads the arguments; `PathCommandResolver` finds the origin and, with `formation=`, the points of the saved formation for this character. Point 1 is the origin, or the point of the named character when it has one, as in `/mopformationgoto`.
+* With `turn` the path turns with the origin from where it faced at the start. The turn is smoothed over 0.2s, so a sudden one does not send everyone across the path.
 * Speeds between walking (2.4) and running (6) use a partial movement input. If the game ignored its strength, the follower would alternate between walking and running around the right position.
 * With the walk setting on, the path goes at walking pace, even when it is turned on midway. `WalkOverride` keeps the user's setting apart from what a move applies.
 * The command lasts as long as the path. With `loop` it only ends when the macro or the movement is stopped, so the macro runs in the loop queue, like one with `/moploop`.

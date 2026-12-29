@@ -496,7 +496,7 @@ public static partial class MopCommandsHelper {
         new MopAction {
             Category = MopActionCategory.MacroAction,
             SubCategory = MopActionSubCategory.Movement,
-            TextCommand = "/moppath \"Character Name\" [speed=N] [loop] [face] \"X Z [angle]\" \"X Z [angle]\" ...",
+            TextCommand = "/moppath <\"Character Name\"|target|ftarget> [speed=N] [loop] [face] [turn] <\"X Z [angle]\" ...|formation=\"Name\" [stride=N] [backward]>",
             SuggestionCommand = "/moppath \"Character Name\" speed=3 loop \"0 2\" \"2 0\" \"0 -2\" \"-2 0\"",
             Example = """
             Run around a character, without stopping:
@@ -507,6 +507,12 @@ public static partial class MopCommandsHelper {
 
             Circle while always facing the character:
                 /moppath "Character Name" speed=3 loop face "0 2 180" "2 0 -90" "0 -2 0" "-2 0 90"
+
+            Every character of a saved formation goes through its points, around who runs the macro:
+                /moppath "$mop_origin" speed=3 loop formation="Circle"
+
+            The same around this client's target, turning with it:
+                /moppath target speed=3 loop turn formation="Circle"
             """,
             Notes = """
             Follows a whole path around the specified character in one command, at a constant
@@ -519,6 +525,12 @@ public static partial class MopCommandsHelper {
             face: faces each point's angle while moving, instead of where the character goes.
             Every point then needs an angle. Moving backwards is slower in the game: use a low speed.
             Without face, only the angle of the last point is used, on arrival.
+            turn: the path turns along with the character in its center.
+            formation: each character starts at its own point of the saved formation and goes through the others
+            in order. The points are read when the command starts, so editing the formation needs no new macro.
+            stride=N skips points and backward reverses the order, as in /mopformationmove.
+            target and ftarget are the ones of the client that runs the command, when it starts. For the ones of
+            who launched the macro, use "$mop_origin_target" or "$mop_origin_ftarget".
             The next line of the macro runs when the path ends.
             """
         },

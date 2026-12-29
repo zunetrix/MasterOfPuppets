@@ -23,9 +23,6 @@ internal sealed class MovementPath {
     public const float MinSpeed = 0.5f;
     public const float MaxSpeed = 6f;
 
-    private const string SpeedOption = "speed=";
-    private const string LoopOption = "loop";
-    private const string FaceOption = "face";
     private const float MinLegLength = 0.001f;
 
     private readonly List<MovementPathPoint> _route = [];
@@ -86,60 +83,13 @@ internal sealed class MovementPath {
         return start + MathF.IEEERemainder(end - start, 360f) * progress;
     }
 
-    /// <summary>Reads the arguments of /moppath: "origin" [speed=N] [loop] [face] "X Z [angle]" "X Z [angle]" ...</summary>
-    public static bool TryParse(string args, out string origin, out MovementPath? path, out string error) {
-        origin = string.Empty;
-        path = null;
-        error = string.Empty;
-
-        var parts = ArgumentParser.ParseMacroArgs(args);
-        if (parts.Count == 0) {
-            error = "missing character name";
-            return false;
-        }
-
-        origin = parts[0];
-        var points = new List<MovementPathPoint>();
-        var speed = DefaultSpeed;
-        bool loop = false, face = false;
-        foreach (var part in parts.Skip(1)) {
-            if (part.Equals(LoopOption, StringComparison.OrdinalIgnoreCase)) {
-                loop = true;
-            } else if (part.Equals(FaceOption, StringComparison.OrdinalIgnoreCase)) {
-                face = true;
-            } else if (part.StartsWith(SpeedOption, StringComparison.OrdinalIgnoreCase)) {
-                if (!TryParseNumber(part[SpeedOption.Length..], out speed) || speed <= 0f) {
-                    error = $"invalid speed: \"{part}\"";
-                    return false;
-                }
-            } else if (TryParsePoint(part, out var point)) {
-                points.Add(point);
-            } else {
-                error = $"invalid argument: \"{part}\"";
-                return false;
-            }
-        }
-
-        if (points.Count < 2) {
-            error = "a path needs at least two points";
-            return false;
-        }
-        if (face && points.Any(point => point.FacingDegrees == null)) {
-            error = "face needs an angle on every point";
-            return false;
-        }
-
-        path = new MovementPath(points, speed, loop, face);
-        return true;
-    }
-
-    /// <summary>The /moppath line for this path; <see cref="TryParse"/> reads it back.</summary>
+    /// <summary>The /moppath line for this path; <see cref="PathCommand.TryParse"/> reads it back.</summary>
     public string ToCommand(string origin, int precision = 2) {
-        var line = new StringBuilder($"/moppath \"{ArgumentParser.EscapeQuotedArgument(origin)}\" {SpeedOption}{Speed.ToString("0.##", CultureInfo.InvariantCulture)}");
+        var line = new StringBuilder($"/moppath \"{ArgumentParser.EscapeQuotedArgument(origin)}\" {PathCommand.SpeedOption}{Speed.ToString("0.##", CultureInfo.InvariantCulture)}");
         if (Loop)
-            line.Append(' ').Append(LoopOption);
+            line.Append(' ').Append(PathCommand.LoopOption);
         if (KeepFacing)
-            line.Append(' ').Append(FaceOption);
+            line.Append(' ').Append(PathCommand.FaceOption);
         foreach (var point in Points) {
             line.Append($" \"{Format(point.Offset.X, precision)} {Format(point.Offset.Y, precision)}");
             if (point.FacingDegrees is { } facing)
@@ -148,27 +98,6 @@ internal sealed class MovementPath {
         }
         return line.ToString();
     }
-
-    private static bool TryParsePoint(string text, out MovementPathPoint point) {
-        point = default;
-        var numbers = text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
-        if (numbers.Length is not (2 or 3)
-            || !TryParseNumber(numbers[0], out var x)
-            || !TryParseNumber(numbers[1], out var z))
-            return false;
-
-        float? facing = null;
-        if (numbers.Length == 3) {
-            if (!TryParseNumber(numbers[2], out var degrees))
-                return false;
-            facing = degrees;
-        }
-        point = new MovementPathPoint(new Vector2(x, z), facing);
-        return true;
-    }
-
-    private static bool TryParseNumber(string text, out float value) =>
-        float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out value) && float.IsFinite(value);
 
     private static string Format(float value, int precision) {
         var text = value.ToString($"F{Math.Clamp(precision, 0, 6)}", CultureInfo.InvariantCulture);

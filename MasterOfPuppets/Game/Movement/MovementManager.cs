@@ -13,6 +13,8 @@ using FFXIVClientStructs.FFXIV.Client.Game.Control;
 
 // using GameObjectStruct = FFXIVClientStructs.FFXIV.Client.Game.Object.GameObject;
 
+using MasterOfPuppets.Formations;
+
 namespace MasterOfPuppets.Movement;
 
 /// <summary>
@@ -64,8 +66,8 @@ internal partial class MovementManager {
     /// Follows <paramref name="path"/> around the named character, wherever it goes, until the path ends (never, when it
     /// loops), another move takes over or <paramref name="token"/> is cancelled.
     /// </summary>
-    public async Task FollowPathAsync(string originName, MovementPath path, CancellationToken token) {
-        var request = await DalamudApi.Framework.RunOnFrameworkThread(() => StartPath(originName, path));
+    public async Task FollowPathAsync(PathCommand command, CancellationToken token) {
+        var request = await DalamudApi.Framework.RunOnFrameworkThread(() => StartPath(command));
         if (request == null)
             return;
 
@@ -81,35 +83,43 @@ internal partial class MovementManager {
         }
     }
 
-    private MovementRequest? StartPath(string originName, MovementPath path) {
-        var origin = FindObject(originName);
-        if (origin == null) {
-            DalamudApi.PluginLog.Warning($"[moppath] character not found: \"{originName}\"");
+    private MovementRequest? StartPath(PathCommand command) {
+        if (!PathCommandResolver.TryResolve(_config, command, DalamudApi.PlayerState.ContentId, out var resolved, out var error)) {
+            DalamudApi.PluginLog.Warning($"[moppath] {error}");
+            return null;
+        }
+        if (resolved!.OriginId == DalamudApi.ObjectTable.LocalPlayer?.GameObjectId) {
+            DalamudApi.PluginLog.Debug("[moppath] local character is the origin; remaining stationary");
             return null;
         }
 
-        var originId = origin.GameObjectId;
+        var path = resolved.Path;
+        DalamudApi.PluginLog.Debug($"[moppath] origin=\"{command.Origin}\" formation=\"{command.FormationName}\" points={path.Points.Count} length={path.Length:F1} speed={path.Speed} loop={path.Loop} turn={command.Turn}");
+        var originId = resolved.OriginId;
         var lastSearchMs = 0L;
-        Vector3? OriginPosition() {
-            if (DalamudApi.ObjectTable.SearchById(originId) is { } found)
-                return found.Position;
+        PathOrigin At(IGameObject origin) =>
+            new(origin.Position, command.Turn ? origin.Rotation - resolved.OriginRotation : 0f);
 
-            // it may come back with another id
+        PathOrigin? CurrentOrigin() {
+            if (DalamudApi.ObjectTable.SearchById(originId) is { } found)
+                return At(found);
+
+            // it may come back with another id; a target is only the one it was at the start
             var now = Environment.TickCount64;
-            if (now - lastSearchMs < PathOriginSearchIntervalMs)
+            if (command.OriginKind != PathOriginKind.Named || now - lastSearchMs < PathOriginSearchIntervalMs)
                 return null;
             lastSearchMs = now;
-            if (FindObject(originName) is not { } again)
+            if (FindObject(command.Origin) is not { } again)
                 return null;
             originId = again.GameObjectId;
-            return again.Position;
+            return At(again);
         }
 
         var end = path.Points[^1].Offset;
         var request = new MovementRequest {
-            Waypoints = [origin.Position + new Vector3(end.X, 0f, end.Y)],
+            Waypoints = [resolved.OriginPosition + new Vector3(end.X, 0f, end.Y)],
             Path = path,
-            PathOrigin = OriginPosition,
+            PathOrigin = CurrentOrigin,
             Precision = BlockedPrecision,
             ForceRun = true,
             CancelOnUserInput = _config.CancelMoveOnUserInput,
@@ -221,7 +231,7 @@ internal partial class MovementManager {
     // Object lookup
     public static Vector3? GetObjectPosition(string objectName) => FindObject(objectName)?.Position;
 
-    private static IGameObject? FindObject(string objectName) {
+    internal static IGameObject? FindObject(string objectName) {
         if (string.IsNullOrWhiteSpace(objectName)) return null;
 
         foreach (var actor in DalamudApi.ObjectTable) {

@@ -110,8 +110,8 @@ public class RouteDrawingTests {
         });
         Assert.Equal([1ul, 2ul], macro.Commands.Select(c => c.Cids.Single()));
         foreach (var command in macro.Commands) {
-            Assert.True(MovementPath.TryParse(command.Actions["/moppath ".Length..], out var origin, out var path, out _));
-            Assert.Equal(("Me", true, route.Points.Count - 1), (origin, path!.Loop, path.Points.Count));
+            Assert.True(PathCommand.TryParse(command.Actions["/moppath ".Length..], out var path, out _));
+            Assert.Equal(("Me", true, route.Points.Count - 1), (path!.Origin, path.Loop, path.Points.Count));
         }
     }
 }

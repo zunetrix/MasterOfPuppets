@@ -180,23 +180,22 @@ internal partial class MacroHandler {
     }
 
     /// <summary>
-    /// /moppath "Character Name" [speed=N] [loop] [face] "X Z [angle]" "X Z [angle]" ...
+    /// /moppath "Character Name"|target|ftarget [speed=N] [loop] [face] [turn] "X Z [angle]" ... | formation="Name" [stride=N] [backward]
     /// Follows a whole path around the character at a constant speed. The macro goes on when the path ends; with loop
     /// it never does, and stopping the macro stops the character.
     /// </summary>
     private async Task HandleMopPath(string macroId, string args, CancellationToken token) {
-        if (!MovementPath.TryParse(args, out var origin, out var path, out var error)) {
+        if (!PathCommand.TryParse(args, out var command, out var error)) {
             DalamudApi.PluginLog.Warning($"[moppath] {error}");
             return;
         }
 
-        if (IsLocalCharacter(origin)) {
-            DalamudApi.PluginLog.Debug($"[moppath] local character is the origin \"{origin}\"; remaining stationary");
+        if (IsLocalCharacter(command!.Origin)) {
+            DalamudApi.PluginLog.Debug($"[moppath] local character is the origin \"{command.Origin}\"; remaining stationary");
             return;
         }
 
-        DalamudApi.PluginLog.Debug($"[moppath] origin=\"{origin}\" points={path!.Points.Count} length={path.Length:F1} speed={path.Speed} loop={path.Loop}");
-        await _movementManager.FollowPathAsync(origin, path, token);
+        await _movementManager.FollowPathAsync(command, token);
     }
 
     /// <summary>
