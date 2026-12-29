@@ -21,12 +21,14 @@ internal sealed record ResolvedPath(MovementPath Path, ulong OriginId, Vector3 O
 internal static class PathCommandResolver {
     /// <param name="cid">The character that would follow the path.</param>
     /// <param name="aroundMeWhenMissing">Use the local character when the origin is not found.</param>
+    /// <param name="findOrigin">Used in place of <see cref="FindOrigin"/>, by who resolves many commands at once.</param>
     public static bool TryResolve(
-        Configuration config, PathCommand command, ulong cid, out ResolvedPath? resolved, out string error, bool aroundMeWhenMissing = false) {
+        Configuration config, PathCommand command, ulong cid, out ResolvedPath? resolved, out string error, bool aroundMeWhenMissing = false,
+        Func<PathCommand, IGameObject?>? findOrigin = null) {
         resolved = null;
         error = string.Empty;
 
-        var origin = FindOrigin(command);
+        var origin = findOrigin != null ? findOrigin(command) : FindOrigin(command);
         var missing = origin == null;
         if (missing && aroundMeWhenMissing)
             origin = DalamudApi.ObjectTable.LocalPlayer;
@@ -96,7 +98,8 @@ internal static class PathCommandResolver {
         return true;
     }
 
-    private static IGameObject? FindOrigin(PathCommand command) => command.OriginKind switch {
+    /// <summary>Goes through every object around when the origin is a name.</summary>
+    public static IGameObject? FindOrigin(PathCommand command) => command.OriginKind switch {
         PathOriginKind.Target => DalamudApi.ObjectTable.LocalPlayer?.TargetObject,
         PathOriginKind.FocusTarget => DalamudApi.TargetManager.FocusTarget,
         _ => MovementManager.FindObject(command.Origin),
