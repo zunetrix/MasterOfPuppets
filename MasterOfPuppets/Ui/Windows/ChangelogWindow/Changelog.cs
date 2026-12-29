@@ -8,6 +8,27 @@ internal static class Changelog {
     internal sealed record Entry(string Version, string Date, string[] Added, string[] Changed, string[] Removed);
 
     public static readonly Entry[] Entries = [
+        new("1.15.0.296", "2026-12-28",
+            Added: [
+                "Macros: /moppath runs a whole path around a character in one command, at a constant speed and without stopping at each point, so no /mopwait is needed. It can loop, and it respects the walk setting. See the Macro Commands help page.",
+                "Macro editor: Convert to path button, which turns the /mopmoverelativeto and /mopwait loops of a macro into /moppath at the same pace. Macros you do not convert keep working as before.",
+                "Generate Commands: Edit in the world shows the points of the route on the ground to drag, add or remove. Generated shapes use /moppath by default.",
+                "Formations: execute a saved formation at a point in the world. Ctrl + click its play button (or right click it), turn it with the mouse wheel and click the ground.",
+                "Auto Formation: while picking in the world, the mouse wheel rotates the formation and Ctrl + wheel changes its size; hold Shift for finer steps.",
+                "/mop movetotarget, /mop movetomytarget and /mopmovetotarget accept range, to stop as soon as the target is in interaction range.",
+                "/mop movestop does the same as /mop stopmove.",
+            ],
+            Changed: [
+                "CHECK YOUR MACROS: /mopmove moves by an offset from where the character stands again, as its help says. It was going to a fixed map coordinate by mistake, so a macro made with map coordinates now goes somewhere else.",
+                "Movement: a single new system for every move. It slows down on arrival, so characters stop closer to the exact point. Moving to a character or target now goes to its exact position; an aetheryte is approached only until it can be used.",
+                "Movement modes: continuous and forward are obsolete and gone from the screens. Macros that use them still work, but they will be removed: use precise, or /moppath to go through several points without stopping.",
+                "Movement help: the axes and angles were described wrong (X+ is east, Z+ is south; 0 = south, 90 = east, 180 = north). Only the text changed, your macros keep their angles.",
+                "Auto Formation: in Natural mode the character the others follow stays free to move.",
+                "Auto Formation: picking another point in the world keeps the rotation of the preview; it used to turn with your character's facing.",
+                "Picking in the world: Esc cancels it without opening the game menu.",
+                "Lines and markers drawn in the world have a dark outline, easier to see on bright ground.",
+            ],
+            Removed: []),
         new("1.15.0.295", "2026-12-27",
             Added: [
                 "Bars: use your own images as button icons. In the bar editor, Custom image... > Add image... takes a png, jpg, bmp, gif, webp or tif file; one from another folder is copied to the plugin's icons folder. Clients with a separate config folder need the images copied there too.",
