@@ -109,6 +109,8 @@ internal sealed class RouteWorldDrawer {
             last = next;
         }
         draw.DashedLine(last, _drawing.Points[0], ColorNext);
+        if (!_drawing.InStroke)
+            draw.DirectionArrows([.. _drawing.Points], ColorLine);
 
         // no numbers during a freehand stroke, which has many more points until it ends
         for (var i = 0; i < _drawing.Points.Count && !_drawing.InStroke; i++) {

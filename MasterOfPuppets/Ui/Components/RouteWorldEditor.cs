@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 
@@ -51,8 +52,17 @@ internal sealed class RouteWorldEditor {
 
         var destinations = Enumerable.Range(0, route.Points.Count).Where(i => i != originIndex).ToList();
         var positions = route.Points.Select(point => WorldPosition(route, originIndex, point, origin, rotation)).ToArray();
-        for (var i = 0; i < destinations.Count && destinations.Count > 1; i++)
-            draw.Line(positions[destinations[i]], positions[destinations[(i + Math.Max(1, step)) % destinations.Count]], ColorLine, 1.5f);
+        if (destinations.Count > 1 && Math.Max(1, step) % destinations.Count is var stride and > 0) {
+            // in the order they are walked; a stride may leave points for another round
+            var left = Enumerable.Range(0, destinations.Count).ToHashSet();
+            for (var start = 0; start < destinations.Count; start++) {
+                var round = new List<Vector3>();
+                for (var i = start; left.Remove(i); i = (i + stride) % destinations.Count)
+                    round.Add(positions[destinations[i]]);
+                draw.Polyline(round.ToArray(), ColorLine, 1.5f, closed: true);
+                draw.DirectionArrows(round.ToArray(), ColorLine, closed: true);
+            }
+        }
 
         for (var i = 0; i < positions.Length; i++) {
             var color = i == _hovered || i == _dragging ? ColorHovered

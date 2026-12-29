@@ -10,9 +10,10 @@ internal static class Changelog {
     public static readonly Entry[] Entries = [
         new("1.15.0.296", "2026-12-28",
             Added: [
-                "Macros: /moppath runs a whole path around a character in one command, at a constant speed and without stopping at each point, so no /mopwait is needed. It can loop, and it respects the walk setting. See the Macro Commands help page.",
+                "Macros: /moppath runs a whole path around a character in one command, at a constant speed and without stopping at each point, so no /mopwait is needed. It can loop, and it respects the walk setting. The points can come from a saved formation (formation=\"My Formation\"), the center can be your target or focus target, and turn makes the path turn with the leader. See the Macro Commands help page.",
+                "Macro editor: the eye button previews the /moppath commands of the macro in the world, with the direction and a marker for each character moving at the speed of the command. Nobody moves, and it follows what you type before saving.",
                 "Macro editor: Convert to path button, which turns the /mopmoverelativeto and /mopwait loops of a macro into /moppath at the same pace. Macros you do not convert keep working as before.",
-                "Generate Commands: Draw path draws a new route on the ground, by clicks or freehand, and spreads the characters along it. Edit in the world drags, adds or removes the points of a route. Generated shapes use /moppath by default.",
+                "Generate Commands: Draw path draws a new route on the ground, by clicks or freehand, and spreads the characters along it. Edit in the world drags, adds or removes the points of a route. Arrows show the direction. Generated shapes use /moppath by default.",
                 "Formations: execute a saved formation at a point in the world. Ctrl + click its play button (or right click it), turn it with the mouse wheel and click the ground.",
                 "Auto Formation: while picking in the world, the mouse wheel rotates the formation and Ctrl + wheel changes its size; hold Shift for finer steps.",
                 "/mop movetotarget, /mop movetomytarget and /mopmovetotarget accept range, to stop as soon as the target is in interaction range.",

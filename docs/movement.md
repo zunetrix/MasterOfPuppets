@@ -135,4 +135,6 @@ Notes:
 
 In Generate Commands, **Draw path** makes a route from nothing: `RouteDrawing` keeps the strokes (a freehand one is reduced to the points its form needs, 100 at most) and spreads the characters evenly along the closed path, and `RouteWorldDrawer` handles the mouse and the drawing. **Edit in the world** (`RouteWorldEditor`) changes the points of any route.
 
+The eye button of the macro editor turns on `PathPreview`: it resolves the `/moppath` lines of the macro being edited, saved or not, with the same `PathCommandResolver`, and draws the routes with a marker per character. When the origin is not there, the paths are shown around the local character. `target` and `ftarget` are those of this client, the walk setting is ignored, and `turn` has no effect in the preview.
+
 `MacroPathConverter` (the "Convert to path" button of the macro editor) turns `/mopmoverelativeto` + `/mopwait` loops into this command, at the pace the waits and the global delay gave them. Commands with anything else in them are left alone. `/mopmoverelativeto` itself did not change.

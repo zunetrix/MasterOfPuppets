@@ -49,6 +49,7 @@ internal partial class MacroEditorWindow : ThemedWindow {
     private List<string> MacrosTags = new();
 
     private readonly ImGuiInputTextMultiline InputTextMultiline;
+    private readonly PathPreview _pathPreview;
     private readonly ImUi.Dialog _dialog = new("##MacroEditorModalDialog");
 
     private void RefreshMacrosTags() {
@@ -67,6 +68,7 @@ internal partial class MacroEditorWindow : ThemedWindow {
         Windows = windows;
         InputTextMultiline = new ImGuiInputTextMultiline(completionIndex);
         _routeDrawer = new RouteWorldDrawer(worldPicker);
+        _pathPreview = new PathPreview(config);
 
         Size = ImGuiHelpers.ScaledVector2(980, 720);
         SizeCondition = ImGuiCond.FirstUseEver;
@@ -140,6 +142,7 @@ internal partial class MacroEditorWindow : ThemedWindow {
     private void RessetState() {
         _routeEditor.End();
         EndRouteDrawing();
+        _pathPreview.Enabled = false;
         _editedRoute = null;
         MacroItem = new();
         EditingExistingMacro = false;
@@ -274,6 +277,9 @@ internal partial class MacroEditorWindow : ThemedWindow {
         DrawMacroCommandGeneratorModal();
         DrawMacroGeneratorRouteEditor();
         DrawMacroGeneratorRouteDrawer();
+        // the generator draws its own route
+        if (!_routeEditor.IsEditing && !_routeDrawer.IsDrawing && !ImGui.IsPopupOpen("Generate Commands##MacroCommandGenerator"))
+            _pathPreview.Draw(MacroItem);
     }
 
     private void HandleShortcuts() {
@@ -564,11 +570,19 @@ internal partial class MacroEditorWindow : ThemedWindow {
         if (ImUi.IconButton(FontAwesomeIcon.Route, "##ConvertToPathBtn", "Convert to path\nTurns the /mopmoverelativeto and /mopwait loops of this macro into one /moppath per command, at the same pace and without stopping at each point"))
             ConvertMovesToPath();
         ImGui.SameLine();
+        if (ImUi.IconButtonStyled(_pathPreview.Enabled ? FontAwesomeIcon.Eye : FontAwesomeIcon.EyeSlash, _pathPreview.Enabled ? ImUiTone.Success : ImUiTone.Default,
+                "##PathPreviewBtn", "Preview paths in the world\nDraws the /moppath commands of this macro on the ground, with a marker for each character going along at the speed of the command. Nobody moves. It follows what you type, before saving."))
+            _pathPreview.Enabled = !_pathPreview.Enabled;
+        ImGui.SameLine();
         ImUi.HelpMarker("""
         Start by adding characters to the list, then add commands and assign them to the characters or groups.
         After that, set the actions they should perform.
         Drag to reorder, right click a command for more.
         """);
+        if (_pathPreview.Enabled && _pathPreview.Status.Length > 0) {
+            using (ImRaii.PushColor(ImGuiCol.Text, ImUi.MutedTextColor))
+                ImGui.TextWrapped(_pathPreview.Status);
+        }
         ImGui.Separator();
 
         // new macro: nothing to edit yet

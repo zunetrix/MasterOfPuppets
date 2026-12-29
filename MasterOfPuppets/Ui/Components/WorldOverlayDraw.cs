@@ -148,6 +148,22 @@ internal readonly unsafe struct WorldOverlayDraw {
         Polyline(points, color, thickness, closed: true);
     }
 
+    /// <summary>Small arrows along connected lines, at the same distance from each other, to show which way they go.</summary>
+    public void DirectionArrows(ReadOnlySpan<Vector3> points, uint color, bool closed = false) {
+        const float spacing = 2.5f;
+        var next = spacing * 0.5f;
+        var count = closed ? points.Length : points.Length - 1;
+        for (var i = 0; i < count; i++)
+            LegArrows(points[i], points[(i + 1) % points.Length], color, spacing, ref next);
+    }
+
+    private void LegArrows(Vector3 from, Vector3 to, uint color, float spacing, ref float next) {
+        var length = Vector3.Distance(from, to);
+        for (; next < length; next += spacing)
+            Arrow(Vector3.Lerp(from, to, next / length), MathF.Atan2(to.X - from.X, to.Z - from.Z), 0.45f, color, 1.5f);
+        next -= length;
+    }
+
     /// <summary>Text centered on the world point (plus a pixel offset), with a dark outline for readability.</summary>
     public void Text(Vector3 position, string text, uint color, Vector2 pixelOffset = default) {
         if (!IsValid || string.IsNullOrEmpty(text) || !Project(position, out var screen))
