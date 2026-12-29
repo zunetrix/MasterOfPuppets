@@ -107,6 +107,12 @@ internal partial class MacroEditorWindow : ThemedWindow {
         }
 
         if (!_skipAutoSave && _config.AutoSaveMacro && EditingExistingMacro) {
+            var problems = Snapshot(MacroItem) != _savedSnapshot ? Validate() : [];
+            if (problems.Any(problem => problem.IsError)) {
+                IsOpen = true;
+                ShowProblems(problems, new ImUi.DialogButton("Discard changes", ConfirmClose, ImUiTone.Danger));
+                return;
+            }
             if (!SaveMacro()) {
                 IsOpen = true;
                 return;
@@ -205,20 +211,33 @@ internal partial class MacroEditorWindow : ThemedWindow {
     }
 
     /// <summary>
-    /// Saves after checking the macro (<see cref="MacroValidator"/>). With problems, asks first; runs
-    /// <paramref name="onSaved"/> once saved.
+    /// Saves after checking the macro (<see cref="MacroValidator"/>). It does not save with errors, and asks first with
+    /// warnings; runs <paramref name="onSaved"/> once saved.
     /// </summary>
     private void TrySave(Action? onSaved = null) {
-        var problems = MacroValidator.Validate(MacroItem, IsKnownCommand);
+        var problems = Validate();
         if (problems.Count == 0) {
             if (SaveMacro()) onSaved?.Invoke();
             return;
         }
 
-        var shown = string.Join("\n", problems.Take(10)) + (problems.Count > 10 ? $"\n... and {problems.Count - 10} more" : string.Empty);
-        _dialog.Show("Check the macro", shown, ImUiTone.Warning,
-            new ImUi.DialogButton("Save anyway", () => { if (SaveMacro()) onSaved?.Invoke(); }, ImUiTone.Warning),
-            new ImUi.DialogButton("Keep editing"));
+        if (problems.Any(problem => problem.IsError))
+            ShowProblems(problems);
+        else
+            ShowProblems(problems, new ImUi.DialogButton("Save anyway", () => { if (SaveMacro()) onSaved?.Invoke(); }, ImUiTone.Warning));
+    }
+
+    // the login macro runs on its own client only, so it can use /mop run
+    private List<MacroProblem> Validate() => MacroValidator.Validate(MacroItem, IsKnownCommand, allowRun: _standaloneSave != null);
+
+    private void ShowProblems(List<MacroProblem> problems, params ImUi.DialogButton[] buttons) {
+        var hasErrors = problems.Any(problem => problem.IsError);
+        // what stops the save goes first
+        var texts = problems.OrderByDescending(problem => problem.IsError)
+            .Select(problem => hasErrors && !problem.IsError ? $"(warning) {problem.Text}" : problem.Text).ToList();
+        var shown = string.Join("\n", texts.Take(10)) + (texts.Count > 10 ? $"\n... and {texts.Count - 10} more" : string.Empty);
+        _dialog.Show(hasErrors ? "Fix the macro before saving" : "Check the macro", shown, hasErrors ? ImUiTone.Danger : ImUiTone.Warning,
+            [.. buttons, new ImUi.DialogButton("Keep editing")]);
     }
 
     private bool IsKnownCommand(string name) =>

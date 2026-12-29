@@ -78,7 +78,20 @@ internal partial class MacroManager {
         }
         RequestReveal(macros[^1]);
         _config.Save();
+        WarnAboutErrors(macros);
         return macros.Count;
+    }
+
+    /// <summary>An import keeps the macros as they came, so it tells which ones need a fix.</summary>
+    private static void WarnAboutErrors(IEnumerable<Macro> imported) {
+        var names = imported
+            .Where(macro => MacroValidator.Validate(macro).Any(problem => problem.IsError))
+            .Select(macro => $"\"{macro.Name}\"")
+            .ToList();
+        if (names.Count == 0)
+            return;
+        var shown = string.Join(", ", names.Take(5)) + (names.Count > 5 ? $" and {names.Count - 5} more" : string.Empty);
+        DalamudApi.ShowNotification($"Fix before using: {shown}. Open the macro and save it to see what is wrong", NotificationType.Warning, 10000);
     }
 
     #endregion
@@ -155,6 +168,8 @@ internal partial class MacroManager {
             if (report.Skipped.Count > 0) parts.Add($"{report.Skipped.Count} skipped");
             DalamudApi.ShowNotification($"Macros imported: {(parts.Count > 0 ? string.Join(", ", parts) : "nothing changed")}",
                 NotificationType.Success, 6000);
+            var imported = report.Added.Concat(report.Replaced).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            WarnAboutErrors(result.Where(macro => imported.Contains(macro.Name)));
             return true;
         } catch (Exception e) {
             DalamudApi.PluginLog.Error(e, "Error while importing macros");

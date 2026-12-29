@@ -45,62 +45,18 @@ public class Command {
         return result;
     }
 
+    /// <summary>Extra spaces and empty lines only: <see cref="MacroValidator"/> tells about the lines that are wrong.</summary>
     public void SanitizeActionsText() {
-        if (string.IsNullOrWhiteSpace(this.Actions)) return;
-
-        var lines = this.Actions
-            .Split(new[] { "\r\n", "\r", "\n" }, StringSplitOptions.RemoveEmptyEntries)
-            .Select(line => line.Trim())
-            .Where(line => !string.IsNullOrWhiteSpace(line))
-            .Select(line => Regex.Replace(line, @"\s+", " "))
-            .ToList();
-
-        // remove /mop run
-        lines = lines
-            .Where(line => !line.StartsWith("/mop run", StringComparison.OrdinalIgnoreCase))
-            .ToList();
-
-        // -----------------------------
-        // LOOP LOGIC
-        // -----------------------------
-        int startIndex = lines.FindLastIndex(l =>
-            l.StartsWith("/moploopstart", StringComparison.OrdinalIgnoreCase));
-
-        int endIndex = lines.FindLastIndex(l =>
-            l.StartsWith("/moploopend", StringComparison.OrdinalIgnoreCase));
-
-        if (startIndex != -1 && endIndex != -1 && endIndex > startIndex) {
-            // keep last valid block
-            lines = lines
-                .Where((line, idx) =>
-                    (!line.StartsWith("/moploopstart", StringComparison.OrdinalIgnoreCase) &&
-                     !line.StartsWith("/moploopend", StringComparison.OrdinalIgnoreCase))
-                    ||
-                    (idx >= startIndex && idx <= endIndex))
-                .ToList();
-
-            // remove standalone /moploop if block exists
-            lines = lines
-                .Where(line => !line.StartsWith("/moploop", StringComparison.OrdinalIgnoreCase)
-                               || line.StartsWith("/moploopstart", StringComparison.OrdinalIgnoreCase)
-                               || line.StartsWith("/moploopend", StringComparison.OrdinalIgnoreCase))
-                .ToList();
-        } else {
-            // fallback - keep only last /moploop
-            int lastLoopIndex = lines.FindLastIndex(l =>
-                l.StartsWith("/moploop", StringComparison.OrdinalIgnoreCase));
-
-            if (lastLoopIndex != -1) {
-                lines = lines
-                    .Where((line, idx) =>
-                        !line.StartsWith("/moploop", StringComparison.OrdinalIgnoreCase)
-                        || idx == lastLoopIndex)
-                    .ToList();
-            }
-        }
-
-        this.Actions = string.Join("\n", lines);
+        if (!string.IsNullOrWhiteSpace(Actions))
+            Actions = TidyLines(Actions);
     }
+
+    internal static string TidyLines(string text) => string.Join("\n", text
+        .Split(new[] { "\r\n", "\r", "\n" }, StringSplitOptions.RemoveEmptyEntries)
+        .Select(line => Regex.Replace(line.Trim(), @"\s+", " "))
+        .Where(line => line.Length > 0));
+
+    internal static bool IsVariableDefinition(string line) => VariableDefinitionRegex.IsMatch(line);
 
     public static List<string> PreprocessLines(string text) {
         // remove /* ... */
@@ -424,24 +380,7 @@ public class Macro {
     }
 
     public void SanitizeMacroVariablesText() {
-        if (string.IsNullOrWhiteSpace(this.Variables))
-            return;
-
-        var lines = this.Variables
-            .Split(new[] { "\r\n", "\r", "\n" }, StringSplitOptions.RemoveEmptyEntries)
-            .Select(line => line.Trim())
-            .Where(line => !string.IsNullOrWhiteSpace(line))
-            .Select(line => Regex.Replace(line, @"\s+", " "))
-            .Where(line =>
-                line.StartsWith("#") ||
-                // var pattern
-                Regex.IsMatch(
-                    line,
-                    @"^\$[A-Za-z_]\w*\s*=\s*.+"
-                )
-            )
-            .ToList();
-
-        this.Variables = string.Join("\n", lines);
+        if (!string.IsNullOrWhiteSpace(Variables))
+            Variables = Command.TidyLines(Variables);
     }
 }

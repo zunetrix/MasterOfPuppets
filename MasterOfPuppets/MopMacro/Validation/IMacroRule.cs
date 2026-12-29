@@ -4,10 +4,10 @@ using System.Text.RegularExpressions;
 
 namespace MasterOfPuppets;
 
-/// <summary>One check of <see cref="MacroValidator"/>, over the lines of one command of the macro.</summary>
+/// <summary>One check of <see cref="MacroValidator"/>, over the lines of one command of the macro, or of its variables.</summary>
 internal interface IMacroRule {
-    /// <returns>One text per problem, without the number of the command.</returns>
-    IEnumerable<string> Check(IReadOnlyList<MacroLine> lines);
+    /// <returns>The problems, without the number of the command.</returns>
+    IEnumerable<MacroProblem> Check(IReadOnlyList<MacroLine> lines);
 }
 
 /// <param name="Text">The line as it was written.</param>

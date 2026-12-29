@@ -37,7 +37,7 @@ public class MacroTests
     }
 
     [Fact]
-    public void SanitizeActions_Removes_Run_And_Extra_Loop()
+    public void SanitizeActions_RemovesOnlySpacesAndEmptyLines()
     {
         var macro = new Macro
         {
@@ -46,7 +46,8 @@ public class MacroTests
                     Actions = @"
                         /mop run
                         /moploop
-                        /a
+
+                        /a    b
                         /moploop
                     "
                 }
@@ -57,7 +58,7 @@ public class MacroTests
 
         var result = macro.Commands[0].Actions.Split('\n');
 
-        Assert.Equal(new[] { "/a", "/moploop" }, result);
+        Assert.Equal(new[] { "/mop run", "/moploop", "/a b", "/moploop" }, result);
     }
 
     [Fact]
