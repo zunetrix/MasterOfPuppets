@@ -16,7 +16,6 @@ internal static class Changelog {
                 "Formations: execute a saved formation at a point in the world. Ctrl + click its play button (or right click it), turn it with the mouse wheel and click the ground.",
                 "Auto Formation: while picking in the world, the mouse wheel rotates the formation and Ctrl + wheel changes its size; hold Shift for finer steps.",
                 "/mop movetotarget, /mop movetomytarget and /mopmovetotarget accept range, to stop as soon as the target is in interaction range.",
-                "/mop movestop does the same as /mop stopmove.",
             ],
             Changed: [
                 "CHECK YOUR MACROS: /mopmove moves by an offset from where the character stands again, as its help says. It was going to a fixed map coordinate by mistake, so a macro made with map coordinates now goes somewhere else.",
