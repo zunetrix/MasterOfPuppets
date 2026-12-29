@@ -46,36 +46,37 @@ internal sealed partial class MovementCommands : ISubcommandGroup {
             });
 
         r.Add("move", ctx => {
-            if (!ctx.TryVector3(1, out var position)) {
-                ctx.Fail(ctx[1]);
+            if (!OffsetArguments.TryParse(ctx.Args, out var position, out var degrees)) {
+                ctx.Fail(ctx.Rest(1));
                 return;
             }
             var player = DalamudApi.ObjectTable.LocalPlayer;
             if (player == null) return;
-            Angle? facing = ctx.TryFloat(2, out var degrees) ? degrees.Degrees() : null;
-            _movementManager.MoveTo(position, player.Position, facing);
+            _movementManager.MoveTo(position, player.Position, degrees?.Degrees());
         })
             .Requires(1)
             .Doc(new MopAction {
                 Category = MopActionCategory.PluginCommand,
                 SubCategory = MopActionSubCategory.Movement,
-                TextCommand = "/mop move \"X Y Z\"",
-                SuggestionCommand = "/mop move \"0 0 0\"",
+                TextCommand = "/mop move X Y Z [angle]",
+                SuggestionCommand = "/mop move 0 0 0",
                 Example = """
-                /mop move "0 0 4"
-                /mop move "4 0 0"
+                /mop move 0 0 4
+                /mop move 4 0 0 90
                 """,
                 Notes = """
                 Moves to a position offset from yours. The offset follows the map axes, not where you are facing.
                 X: +east / -west
                 Y: +up / -down (not currently active)
                 Z: +south / -north
+                Angle: optional, the direction to face on arrival (0 = south, 90 = east, 180 = north, -90 = west)
+                Quotes around X Y Z are optional.
                 """
             });
 
         r.Add("moveinput", ctx => {
-            if (!ctx.TryVector3(1, out var offset)) {
-                ctx.Fail(ctx[1]);
+            if (!OffsetArguments.TryParse(ctx.Args, out var offset, out _)) {
+                ctx.Fail(ctx.Rest(1));
                 return;
             }
             var player = DalamudApi.ObjectTable.LocalPlayer;
@@ -83,7 +84,7 @@ internal sealed partial class MovementCommands : ISubcommandGroup {
             _formationMovement.MoveTo(player.Position + offset);
         })
             .Requires(1)
-            .WithUsage("/mop moveinput \"X Y Z\"")
+            .WithUsage("/mop moveinput X Y Z")
             .Doc(MopActionSubCategory.Movement, "Walks with simulated input to a position offset from yours.");
 
         r.Add("stopmove", _ => _movementControl.StopAllLocal())
