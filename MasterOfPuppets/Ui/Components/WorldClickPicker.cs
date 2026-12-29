@@ -22,6 +22,7 @@ internal enum WorldClickResult {
 /// </summary>
 internal sealed class WorldClickPicker : IDisposable {
     private const int Escape = (int)VirtualKey.ESCAPE;
+    private const int Backspace = (int)VirtualKey.BACK;
 
     public const string WheelHint = "wheel: rotate, Ctrl + wheel: size, Shift: finer";
 
@@ -29,7 +30,7 @@ internal sealed class WorldClickPicker : IDisposable {
     private readonly GameKeyCapture _keys = new(DalamudApi.Framework, DalamudApi.KeyState);
 
     public WorldClickPicker() {
-        _keys.SetKeys([Escape]);
+        _keys.SetKeys([Escape, Backspace]);
         DalamudApi.Framework.Update += OnUpdate;
     }
 
@@ -43,6 +44,11 @@ internal sealed class WorldClickPicker : IDisposable {
         if (_keys.IsDown(Escape))
             _keys.Capture();
     }
+
+    /// <summary>For other tools drawn over the world: call it every frame they want Esc and Backspace.</summary>
+    public void CaptureKeys() => _keys.Capture();
+    public bool EscapePressed => _keys.Pressed(Escape);
+    public bool BackspacePressed => _keys.Pressed(Backspace, repeat: true);
 
     /// <summary>Steps of the mouse wheel in this frame, over the picking window. The game does not get them.</summary>
     public float Wheel { get; private set; }

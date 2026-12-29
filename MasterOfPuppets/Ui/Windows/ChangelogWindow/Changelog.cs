@@ -12,7 +12,7 @@ internal static class Changelog {
             Added: [
                 "Macros: /moppath runs a whole path around a character in one command, at a constant speed and without stopping at each point, so no /mopwait is needed. It can loop, and it respects the walk setting. See the Macro Commands help page.",
                 "Macro editor: Convert to path button, which turns the /mopmoverelativeto and /mopwait loops of a macro into /moppath at the same pace. Macros you do not convert keep working as before.",
-                "Generate Commands: Edit in the world shows the points of the route on the ground to drag, add or remove. Generated shapes use /moppath by default.",
+                "Generate Commands: Draw path draws a new route on the ground, by clicks or freehand, and spreads the characters along it. Edit in the world drags, adds or removes the points of a route. Generated shapes use /moppath by default.",
                 "Formations: execute a saved formation at a point in the world. Ctrl + click its play button (or right click it), turn it with the mouse wheel and click the ground.",
                 "Auto Formation: while picking in the world, the mouse wheel rotates the formation and Ctrl + wheel changes its size; hold Shift for finer steps.",
                 "/mop movetotarget, /mop movetomytarget and /mopmovetotarget accept range, to stop as soon as the target is in interaction range.",

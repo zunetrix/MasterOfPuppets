@@ -210,7 +210,7 @@ internal static class RouteEditing {
             point.Offset = origin + (point.Offset - origin) * factor;
     }
 
-    private static float DistanceToSegment(Vector3 point, Vector3 from, Vector3 to) {
+    internal static float DistanceToSegment(Vector3 point, Vector3 from, Vector3 to) {
         var (p, a, b) = (new Vector2(point.X, point.Z), new Vector2(from.X, from.Z), new Vector2(to.X, to.Z));
         var leg = b - a;
         var progress = leg == Vector2.Zero ? 0f : Math.Clamp(Vector2.Dot(p - a, leg) / leg.LengthSquared(), 0f, 1f);

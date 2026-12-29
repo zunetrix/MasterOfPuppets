@@ -57,7 +57,7 @@ internal partial class MacroEditorWindow : ThemedWindow {
 
     private static readonly string BaseTitle = $"{Plugin.Name} {Language.MacroEditorTitle}";
 
-    public MacroEditorWindow(Configuration config, ConfigSync configSync, IpcProvider ipcProvider, MacroManager macroManager, MacroHandler macroHandler, CompletionIndex completionIndex, WindowManager windows) : base($"{BaseTitle}###MopMacroEditorWindow") {
+    public MacroEditorWindow(Configuration config, ConfigSync configSync, IpcProvider ipcProvider, MacroManager macroManager, MacroHandler macroHandler, CompletionIndex completionIndex, WindowManager windows, WorldClickPicker worldPicker) : base($"{BaseTitle}###MopMacroEditorWindow") {
         _config = config;
         _configSync = configSync;
         _ipcProvider = ipcProvider;
@@ -66,6 +66,7 @@ internal partial class MacroEditorWindow : ThemedWindow {
         _windows = windows;
         Windows = windows;
         InputTextMultiline = new ImGuiInputTextMultiline(completionIndex);
+        _routeDrawer = new RouteWorldDrawer(worldPicker);
 
         Size = ImGuiHelpers.ScaledVector2(980, 720);
         SizeCondition = ImGuiCond.FirstUseEver;
@@ -138,6 +139,7 @@ internal partial class MacroEditorWindow : ThemedWindow {
 
     private void RessetState() {
         _routeEditor.End();
+        EndRouteDrawing();
         _editedRoute = null;
         MacroItem = new();
         EditingExistingMacro = false;
@@ -271,6 +273,7 @@ internal partial class MacroEditorWindow : ThemedWindow {
         }
         DrawMacroCommandGeneratorModal();
         DrawMacroGeneratorRouteEditor();
+        DrawMacroGeneratorRouteDrawer();
     }
 
     private void HandleShortcuts() {

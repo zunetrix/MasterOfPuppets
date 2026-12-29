@@ -130,4 +130,6 @@ Notes:
 * With the walk setting on, the path goes at walking pace, even when it is turned on midway. `WalkOverride` keeps the user's setting apart from what a move applies.
 * The command lasts as long as the path. With `loop` it only ends when the macro or the movement is stopped, so the macro runs in the loop queue, like one with `/moploop`.
 
+In Generate Commands, **Draw path** makes a route from nothing: `RouteDrawing` keeps the strokes (a freehand one is reduced to the points its form needs, 100 at most) and spreads the characters evenly along the closed path, and `RouteWorldDrawer` handles the mouse and the drawing. **Edit in the world** (`RouteWorldEditor`) changes the points of any route.
+
 `MacroPathConverter` (the "Convert to path" button of the macro editor) turns `/mopmoverelativeto` + `/mopwait` loops into this command, at the pace the waits and the global delay gave them. Commands with anything else in them are left alone. `/mopmoverelativeto` itself did not change.

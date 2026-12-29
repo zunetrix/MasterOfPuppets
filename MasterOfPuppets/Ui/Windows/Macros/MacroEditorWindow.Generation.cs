@@ -24,6 +24,10 @@ internal partial class MacroEditorWindow {
     private bool _macroGenShapeUsePath = true;
 
     private readonly RouteWorldEditor _routeEditor = new();
+    private readonly RouteWorldDrawer _routeDrawer;
+    // who takes part in the path being drawn: the formation chosen when it began, and the current character's point
+    private Formation? _drawnRouteAssignments;
+    private int _drawnRouteOriginIndex;
     /// <summary>The points as edited in the world, in place of the ones of the shape or the formation.</summary>
     private Formation? _editedRoute;
     private int _editedRouteOriginIndex;
@@ -176,6 +180,19 @@ internal partial class MacroEditorWindow {
                 ImGui.CloseCurrentPopup();
             }
         }
+        ImGui.SameLine();
+        var cannotDraw = unavailable
+            ?? (_macroGenMode != (int)FormationMacroGeneratorMode.Movement ? "A path can be drawn only in the Movement mode." : null);
+        using (ImRaii.Disabled(cannotDraw != null)) {
+            if (ImGui.Button("Draw path##macroGenDrawRoute")) {
+                _drawnRouteAssignments = assignmentFormation.Clone();
+                _drawnRouteOriginIndex = FormationMacroGenerator.TryResolveAssignedPointIndex(
+                    assignmentFormation, DalamudApi.PlayerState.ContentId, _config.CidsGroups, out var index) ? index : 0;
+                _routeDrawer.Begin();
+                ImGui.CloseCurrentPopup();
+            }
+        }
+        ImUi.HelpMarker("Draw path: draw a new route on the ground, around the current character. The other characters of the formation start spread along it, and it becomes one /moppath per character.");
         if (_editedRoute != null && UsesRelativeMoves) {
             ImGui.SameLine();
             if (ImGui.Button("Discard edits##macroGenDiscardRoute"))
@@ -185,6 +202,8 @@ internal partial class MacroEditorWindow {
         }
         if (cannotEdit != null)
             ImUi.TextMuted(cannotEdit);
+        if (cannotDraw != null && cannotDraw != cannotEdit)
+            ImUi.TextMuted(cannotDraw);
     }
 
     /// <summary>Why there is no route around the current character, null when there is one.</summary>
@@ -208,6 +227,44 @@ internal partial class MacroEditorWindow {
             return;
         _routeEditor.End();
         _openGenerator = true;
+    }
+
+    /// <summary>Like the editor above, for a path drawn from nothing. Cancelling keeps the route there was.</summary>
+    private void DrawMacroGeneratorRouteDrawer() {
+        if (!_routeDrawer.IsDrawing)
+            return;
+        if (_drawnRouteAssignments == null || DalamudApi.ObjectTable.LocalPlayer is not { } player) {
+            EndRouteDrawing();
+            return;
+        }
+
+        var result = _routeDrawer.Draw(player.Position);
+        if (result == RouteDrawingResult.Drawing)
+            return;
+        if (result == RouteDrawingResult.Done) {
+            var path = _routeDrawer.Points
+                .Select(point => FormationMath.ToMopRelative(point, 0f, player.Position, player.Rotation).Offset with { Y = 0f })
+                .ToList();
+            var assignments = _drawnRouteAssignments.Points;
+            _editedRoute = RouteDrawing.BuildRoute(
+                path,
+                assignments[_drawnRouteOriginIndex],
+                assignments.Where((_, i) => i != _drawnRouteOriginIndex));
+            _editedRouteOriginIndex = 0;
+
+            // the only way to run it: in the order it was drawn, as one /moppath
+            _macroGenExistingFormationCommandStyle = 2;
+            _macroGenShapeUsePath = true;
+            _macroGenStep = 1;
+            _macroGenReverse = false;
+        }
+        EndRouteDrawing();
+        _openGenerator = true;
+    }
+
+    private void EndRouteDrawing() {
+        _routeDrawer.End();
+        _drawnRouteAssignments = null;
     }
 
     private static void DrawMacroGeneratorCancelButton() {
