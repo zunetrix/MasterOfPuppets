@@ -3,6 +3,7 @@ using System.Linq;
 using MasterOfPuppets.Formations;
 using MasterOfPuppets.Ipc;
 using MasterOfPuppets.Movement;
+using MasterOfPuppets.Util;
 
 namespace MasterOfPuppets;
 
@@ -46,7 +47,7 @@ internal sealed partial class MovementCommands : ISubcommandGroup {
             });
 
         r.Add("move", ctx => {
-            if (!OffsetArguments.TryParse(ctx.Args, out var position, out var degrees)) {
+            if (!ArgumentParser.TryParseOffset(ctx.Args, out var position, out var degrees)) {
                 ctx.Fail(ctx.Rest(1));
                 return;
             }
@@ -75,7 +76,7 @@ internal sealed partial class MovementCommands : ISubcommandGroup {
             });
 
         r.Add("moveinput", ctx => {
-            if (!OffsetArguments.TryParse(ctx.Args, out var offset, out _)) {
+            if (!ArgumentParser.TryParseOffset(ctx.Args, out var offset, out _)) {
                 ctx.Fail(ctx.Rest(1));
                 return;
             }
