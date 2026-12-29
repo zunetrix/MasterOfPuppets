@@ -15,7 +15,7 @@ When issuing formation commands (`/mopformationgoto`, `/mopformationmove`, or `/
 | **`precise`** | Native navigation directly to fixed coordinates; halts on sub-centimeter arrival. | Temporarily switches walk/run as needed. | Static staging, grid setups, initial positioning. |
 | **`natural`** | Continuous live tracking on the framework update loop. Dynamically recalculates slot coordinates relative to moving anchors. | **Preserves character walk/run state**. Characters stay walking if walking, or running if running. | Conga lines, moving parades, dance choreography, trailing behind player/NPC anchors. |
 
-`continuous` and `forward` are obsolete: macros that use them still work, and they will be removed. To go through several points without stopping, use `/moppath`.
+`continuous` and `forward` are obsolete, and stay only so that old macros keep working. To go through several points without stopping, use `/moppath`.
 
 ---
 
