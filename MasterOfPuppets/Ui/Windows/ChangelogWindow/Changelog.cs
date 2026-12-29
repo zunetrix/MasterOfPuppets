@@ -17,6 +17,7 @@ internal static class Changelog {
                 "Formations: execute a saved formation at a point in the world. Ctrl + click its play button (or right click it), turn it with the mouse wheel and click the ground.",
                 "Auto Formation: while picking in the world, the mouse wheel rotates the formation and Ctrl + wheel changes its size; hold Shift for finer steps.",
                 "/mop movetotarget, /mop movetomytarget and /mopmovetotarget accept range, to stop as soon as the target is in interaction range.",
+                "Macro editor: saving warns about lines after a /moppath with loop, which never run. You can save anyway.",
                 "/mop move works without quotes: /mop move 0 0 4, with an angle to face at the end if you want (/mop move 0 0 4 90). With quotes it works as before.",
             ],
             Changed: [

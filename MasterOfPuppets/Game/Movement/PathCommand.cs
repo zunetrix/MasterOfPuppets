@@ -47,6 +47,9 @@ internal sealed record PathCommand {
     /// <param name="points">In place of <see cref="Points"/>: the ones of the formation.</param>
     public MovementPath ToPath(IReadOnlyList<MovementPathPoint> points) => new(points, Speed, Loop, KeepFacing);
 
+    /// <summary>Whether the command never ends. It reads the text of a macro too, where variables may stand for the other arguments.</summary>
+    public static bool HasLoop(string args) => ArgumentParser.ParseMacroArgs(args).Skip(1).Any(part => Is(part, LoopOption));
+
     public static bool TryParse(string args, out PathCommand? command, out string error) {
         command = null;
         error = string.Empty;
