@@ -142,4 +142,13 @@ public class CommandTests
 
         Assert.Equal(3, result.Length);
     }
+
+    [Fact]
+    public void SubstituteVariables_KeepsLongerNamesEscapesAndNestedValues() {
+        var variables = new Dictionary<string, string> { ["a"] = "1", ["ab"] = "$a$a", ["empty"] = "" };
+
+        var result = Command.SubstituteVariables(["$a $ab $abc $$a", @"\$a $empty| cost $", "none"], variables);
+
+        Assert.Equal(["1 11 $abc $1", "$a | cost $", "none"], result);
+    }
 }

@@ -117,17 +117,27 @@ public class Command {
             .ToList();
     }
 
+    private static readonly Regex VariableDefinitionRegex = new(
+        @"^\$(?<name>[A-Za-z_]\w*)\s*=\s*(?<value>""[^""]*""|'[^']*'|.+?)\s*$",
+        RegexOptions.Compiled
+    );
+
+    // cheap check before the regex of a variable: most lines use none of them, and there are more variables than
+    // patterns in the cache of Regex, so each one would be parsed again
+    private static bool MentionsVariable(string text, string name) {
+        for (var at = text.IndexOf('$'); at >= 0; at = text.IndexOf('$', at + 1)) {
+            if (string.CompareOrdinal(text, at + 1, name, 0, name.Length) == 0)
+                return true;
+        }
+        return false;
+    }
+
     public static Dictionary<string, string> ExtractVariables(IEnumerable<string> lines) {
         // var vars = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var vars = new Dictionary<string, string>();
 
-        var regex = new Regex(
-            @"^\$(?<name>[A-Za-z_]\w*)\s*=\s*(?<value>""[^""]*""|'[^']*'|.+?)\s*$",
-            RegexOptions.Compiled
-        );
-
         foreach (var line in lines) {
-            var match = regex.Match(line);
+            var match = VariableDefinitionRegex.Match(line);
             if (!match.Success)
                 continue;
 
@@ -163,6 +173,8 @@ public class Command {
             for (int pass = 0; pass < 5; pass++) {
                 var prev = resolved;
                 foreach (var (key, value) in variables) {
+                    if (!MentionsVariable(resolved, key))
+                        continue;
                     resolved = Regex.Replace(
                         resolved,
                         $@"(?<!\\)\${Regex.Escape(key)}\b",
@@ -204,6 +216,8 @@ public class Command {
                 for (int inner = 0; inner < 5; inner++) {
                     var prev = resolved;
                     foreach (var (k, v) in variables) {
+                        if (!MentionsVariable(resolved, k))
+                            continue;
                         resolved = Regex.Replace(resolved, $@"\${Regex.Escape(k)}\b", v);
                     }
                     if (string.Equals(resolved, prev, StringComparison.Ordinal))
