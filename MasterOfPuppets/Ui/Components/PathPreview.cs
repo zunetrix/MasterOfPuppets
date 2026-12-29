@@ -32,18 +32,27 @@ internal sealed partial class PathPreview {
     private readonly Configuration _config;
     private readonly GroundHeightCache _groundHeights = new();
 
+    /// <param name="Key">The same for paths on the same line, wherever they start on it.</param>
     /// <param name="Ground">The points on the ground, from the origin.</param>
-    private sealed record Item(MovementPath Path, ulong OriginId, Vector3 Origin, Vector3[] Ground, uint Color, bool DrawLine, bool SharedLine, string Label) {
+    private sealed record Route(int Key, MovementPath Path, ulong OriginId, Vector3 Origin, Vector3[] Ground) {
         /// <summary>The points in the world, written again every frame.</summary>
         public Vector3[] World { get; } = new Vector3[Ground.Length];
     }
+
+    /// <summary>A line on the ground.</summary>
+    private sealed record Line(Route Route, uint Color);
+
+    /// <summary>Who goes through the routes, one after the other.</summary>
+    private sealed record Walker(Route[] Routes, MovementPath[] Paths, uint Color, string Label);
 
     // the /moppath lines of the macro, read again only when something in them can have changed
     private readonly List<(ulong Cid, PathCommand Command)> _commands = [];
     private string _commandsSource = string.Empty;
     private string? _commandsProblem;
 
-    private readonly List<Item> _items = [];
+    private readonly List<Route> _routes = [];
+    private readonly List<Line> _lines = [];
+    private readonly List<Walker> _walkers = [];
     private bool _enabled;
     private long _refreshedMs;
     private long _startedMs;
@@ -56,7 +65,7 @@ internal sealed partial class PathPreview {
         get => _enabled;
         set {
             _enabled = value;
-            _items.Clear();
+            ClearRoutes();
             _commands.Clear();
             _commandsSource = string.Empty;
             _refreshedMs = 0;
@@ -85,48 +94,58 @@ internal sealed partial class PathPreview {
 
         var seconds = (now - _startedMs) / 1000d;
         var origins = new Dictionary<ulong, Vector3>();
-        foreach (var item in _items) {
-            if (!origins.TryGetValue(item.OriginId, out var origin)) {
-                origins[item.OriginId] = origin = DalamudApi.ObjectTable.SearchById(item.OriginId)?.Position ?? item.Origin;
+        foreach (var route in _routes) {
+            if (!origins.TryGetValue(route.OriginId, out var origin)) {
+                origins[route.OriginId] = origin = DalamudApi.ObjectTable.SearchById(route.OriginId)?.Position ?? route.Origin;
                 draw.Circle(origin, 0.35f, ColorOrigin, 2f, 20);
             }
-            for (var i = 0; i < item.World.Length; i++)
-                item.World[i] = origin + item.Ground[i];
-            if (item.DrawLine)
-                DrawRoute(draw, item);
+            for (var i = 0; i < route.World.Length; i++)
+                route.World[i] = origin + route.Ground[i];
         }
-        foreach (var item in _items)
-            DrawCharacter(draw, item, seconds);
+        foreach (var line in _lines) {
+            draw.Polyline(line.Route.World, line.Color, closed: line.Route.Path.Loop);
+            draw.DirectionArrows(line.Route.World, line.Color, closed: line.Route.Path.Loop);
+        }
+        foreach (var walker in _walkers)
+            DrawWalker(draw, walker, seconds);
     }
 
-    private static void DrawRoute(WorldOverlayDraw draw, Item item) {
-        var color = item.SharedLine ? ColorSharedLine : item.Color;
-        draw.Polyline(item.World, color, closed: item.Path.Loop);
-        draw.DirectionArrows(item.World, color, closed: item.Path.Loop);
-    }
+    private static void DrawWalker(WorldOverlayDraw draw, Walker walker, double seconds) {
+        draw.Circle(walker.Routes[0].World[0], 0.35f, walker.Color, 2f, 20);
 
-    private static void DrawCharacter(WorldOverlayDraw draw, Item item, double seconds) {
-        draw.Circle(item.World[0], 0.35f, item.Color, 2f, 20);
-
-        // a path that ends waits a little there, and starts again
-        if (!item.Path.Loop)
-            seconds %= item.Path.Length / item.Path.Speed + PauseAtEndSeconds;
-        var sample = item.Path.SampleAt(seconds);
-        var position = PositionAt(item, seconds);
-        var facing = item.Path.KeepFacing && sample.FacingDegrees is { } degrees
+        (var index, seconds) = PathAt(walker.Paths, seconds);
+        var route = walker.Routes[index];
+        var sample = route.Path.SampleAt(seconds);
+        var position = PositionAt(route, seconds);
+        var facing = route.Path.KeepFacing && sample.FacingDegrees is { } degrees
             ? degrees * Angle.DegToRad
             : MathF.Atan2(sample.Direction.X, sample.Direction.Y);
-        draw.FilledCircle(position, 0.3f, item.Color & 0x00FFFFFF | 0x90000000);
-        draw.Arrow(position, facing, 0.8f, item.Color);
-        draw.Text(position, item.Label, 0xFFFFFFFF, new Vector2(0f, -ImGui.GetTextLineHeight()));
+        draw.FilledCircle(position, 0.3f, walker.Color & 0x00FFFFFF | 0x90000000);
+        draw.Arrow(position, facing, 0.8f, walker.Color);
+        draw.Text(position, walker.Label, 0xFFFFFFFF, new Vector2(0f, -ImGui.GetTextLineHeight()));
     }
 
+    /// <summary>
+    /// Which path is walked at a time, and for how long already: one after the other, as in the macro. After the last one
+    /// there is a short wait and they start again, unless it loops and never ends.
+    /// </summary>
+    internal static (int Index, double Seconds) PathAt(IReadOnlyList<MovementPath> paths, double seconds) {
+        if (!paths[^1].Loop)
+            seconds %= paths.Sum(Duration) + PauseAtEndSeconds;
+        var index = 0;
+        for (; index < paths.Count - 1 && seconds >= Duration(paths[index]); index++)
+            seconds -= Duration(paths[index]);
+        return (index, seconds);
+    }
+
+    private static double Duration(MovementPath path) => path.Length / path.Speed;
+
     /// <summary>On the drawn line, so the ground under the marker is not looked for in every frame.</summary>
-    private static Vector3 PositionAt(Item item, double seconds) {
-        var points = item.World;
-        var travelled = Math.Max(0d, seconds * item.Path.Speed);
-        var left = (float)(item.Path.Loop && item.Path.Length > 0f ? travelled % item.Path.Length : Math.Min(travelled, item.Path.Length));
-        var legs = item.Path.Loop ? points.Length : points.Length - 1;
+    private static Vector3 PositionAt(Route route, double seconds) {
+        var points = route.World;
+        var travelled = Math.Max(0d, seconds * route.Path.Speed);
+        var left = (float)(route.Path.Loop && route.Path.Length > 0f ? travelled % route.Path.Length : Math.Min(travelled, route.Path.Length));
+        var legs = route.Path.Loop ? points.Length : points.Length - 1;
         for (var i = 0; i < legs; i++) {
             var (from, to) = (points[i], points[(i + 1) % points.Length]);
             var length = Vector2.Distance(new Vector2(from.X, from.Z), new Vector2(to.X, to.Z));
@@ -134,7 +153,7 @@ internal sealed partial class PathPreview {
                 return Vector3.Lerp(from, to, left / length);
             left -= length;
         }
-        return item.Path.Loop ? points[0] : points[^1];
+        return route.Path.Loop ? points[0] : points[^1];
     }
 
     private void ReadCommands(Macro macro) {
@@ -145,6 +164,7 @@ internal sealed partial class PathPreview {
         _commandsSource = source;
         _commandsProblem = null;
         _commands.Clear();
+        _startedMs = Environment.TickCount64; // the first path is only seen once when the last one loops
 
         // as when it runs: each character uses the first command that has it
         var cids = macro.Commands.SelectMany(command => command.GetEffectiveCids(_config.CidsGroups)).Distinct();
@@ -152,10 +172,13 @@ internal sealed partial class PathPreview {
             foreach (var action in macro.CreateCidExecutionPlan(cid, _config.CidsGroups, null, runtime).ResolveAllActions()) {
                 if (PathRegex().Match(action) is not { Success: true } match)
                     continue;
-                if (PathCommand.TryParse(match.Groups[1].Value, out var command, out var error))
-                    _commands.Add((cid, command!));
-                else
+                if (!PathCommand.TryParse(match.Groups[1].Value, out var command, out var error)) {
                     _commandsProblem ??= $"{GetName(cid)}: {error}";
+                    continue;
+                }
+                _commands.Add((cid, command!));
+                if (command!.Loop)
+                    break; // it never ends, so nothing after it runs
             }
         }
     }
@@ -175,8 +198,14 @@ internal sealed partial class PathPreview {
         return source.ToString();
     }
 
+    private void ClearRoutes() {
+        _routes.Clear();
+        _lines.Clear();
+        _walkers.Clear();
+    }
+
     private void Refresh(Macro macro) {
-        _items.Clear();
+        ClearRoutes();
         Status = string.Empty;
         if (DalamudApi.ObjectTable.LocalPlayer == null) {
             Status = "Log in to see the paths.";
@@ -193,7 +222,8 @@ internal sealed partial class PathPreview {
             return origin;
         }
 
-        var paths = new List<(ulong Cid, ResolvedPath Resolved, int Route, (Vector2, Vector2) Start)>();
+        var routes = new Dictionary<(int, Vector2, Vector2, float, bool), Route>();
+        var routesOf = new Dictionary<ulong, List<Route>>();
         string? problem = _commandsProblem, missingOrigin = null;
         foreach (var (cid, command) in _commands) {
             if (!PathCommandResolver.TryResolve(_config, command, cid, out var resolved, out var error, aroundMeWhenMissing: true, FindOrigin)) {
@@ -202,30 +232,40 @@ internal sealed partial class PathPreview {
             }
             if (resolved!.OriginMissing)
                 missingOrigin ??= command.OriginKind == PathOriginKind.Named ? $"\"{command.Origin}\" is not here" : "nothing is targeted";
-            var points = resolved.Path.Points;
-            paths.Add((cid, resolved, GetRouteKey(resolved), (Round(points[0].Offset), Round(points[Math.Min(1, points.Count - 1)].Offset))));
+
+            // the same path is the same object, to find who shares it
+            var path = resolved.Path;
+            var routeKey = GetRouteKey(resolved);
+            var key = (routeKey, Round(path.Points[0].Offset), Round(path.Points[Math.Min(1, path.Points.Count - 1)].Offset), path.Speed, path.KeepFacing);
+            if (!routes.TryGetValue(key, out var route)) {
+                var origin = resolved.OriginPosition;
+                routes[key] = route = new Route(routeKey, path, resolved.OriginId, origin, path.Points
+                    .Select(point => _groundHeights.Snap(origin + new Vector3(point.Offset.X, 0f, point.Offset.Y)) - origin).ToArray());
+                _routes.Add(route);
+            }
+            if (!routesOf.TryGetValue(cid, out var own))
+                routesOf[cid] = own = [];
+            own.Add(route);
         }
 
-        // characters with the very same path share a marker, and those that only start elsewhere on it share the line
-        var routes = paths.GroupBy(path => path.Route).ToDictionary(
-            group => group.Key, group => group.Select(path => path.Start).Distinct().Count());
-        var drawn = new HashSet<int>();
-        foreach (var same in paths.GroupBy(path => (path.Route, path.Start, path.Resolved.Path.Speed))) {
-            var resolved = same.First().Resolved;
-            var origin = resolved.OriginPosition;
-            var names = same.Select(path => GetName(path.Cid)).Distinct().ToList();
-            _items.Add(new Item(
-                resolved.Path,
-                resolved.OriginId,
-                origin,
-                resolved.Path.Points.Select(point => _groundHeights.Snap(origin + new Vector3(point.Offset.X, 0f, point.Offset.Y)) - origin).ToArray(),
-                Colors[_items.Count % Colors.Length],
-                drawn.Add(same.Key.Route),
-                routes[same.Key.Route] > 1,
+        // characters that do the very same share a marker
+        foreach (var same in routesOf.GroupBy(pair => string.Join(',', pair.Value.Select(route => _routes.IndexOf(route))))) {
+            var own = same.First().Value.ToArray();
+            var names = same.Select(pair => GetName(pair.Key)).ToList();
+            _walkers.Add(new Walker(
+                own,
+                own.Select(route => route.Path).ToArray(),
+                Colors[_walkers.Count % Colors.Length],
                 names.Count == 1 ? names[0] : $"{names[0]} +{names.Count - 1}"));
         }
 
-        Status = _items.Count == 0
+        // and a line is drawn once, in a neutral color when more than one marker uses it
+        foreach (var line in _routes.GroupBy(route => route.Key)) {
+            var walkers = _walkers.Where(walker => walker.Routes.Any(route => route.Key == line.Key)).ToList();
+            _lines.Add(new Line(line.First(), walkers.Count == 1 ? walkers[0].Color : ColorSharedLine));
+        }
+
+        Status = _walkers.Count == 0
             ? problem ?? "No /moppath with characters in this macro."
             : missingOrigin != null ? $"Paths shown around you: {missingOrigin}." : problem ?? string.Empty;
     }
