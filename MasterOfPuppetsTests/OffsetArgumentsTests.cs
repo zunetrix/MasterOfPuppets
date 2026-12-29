@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Numerics;
 
 using MasterOfPuppets;
@@ -19,6 +20,23 @@ public class OffsetArgumentsTests {
 
         Assert.Equal(new Vector3(1f, 0f, -4.5f), offset);
         Assert.Equal(expectedAngle, angle);
+    }
+
+    // through the chat, or from one client to another: what follows the first slash arrives as it was written
+    [Theory]
+    [InlineData("mopbr /mop move 1 1 1", 1)]
+    [InlineData("mopbr /mop move \"1 1 1\"", 1)]
+    [InlineData("mopbrn /mop move 1 1 1 90", 1)]
+    [InlineData("mopbrc \"Character Name\" /mop move 1 1 1", 2)]
+    [InlineData("mopbrg Group /mop move \"1 1 1\" 90", 2)]
+    public void ReadsTheOffset_OfAForwardedCommand(string message, int commandIndex) {
+        var forwarded = string.Join(" ", ArgumentParser.ParseChatArgs(message).Skip(commandIndex));
+        Assert.StartsWith("/mop ", forwarded);
+
+        Assert.True(OffsetArguments.TryParse(ArgumentParser.ParseCommandArgs(forwarded["/mop ".Length..]), out var offset, out var angle));
+
+        Assert.Equal(Vector3.One, offset);
+        Assert.Equal(message.EndsWith("90") ? 90f : null, angle);
     }
 
     [Theory]
