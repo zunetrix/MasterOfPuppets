@@ -18,22 +18,18 @@ internal class GeneralSettingsWidget : Widget {
     public override void Draw() {
         using (ImUi.Card(Language.SettingsGeneralTab, FontAwesomeIcon.Cog)) {
             var syncClients = _config.SyncClients;
-            if (ImGui.Checkbox(Language.SettingsWindowSyncClients, ref syncClients)) {
+            if (ImUi.SettingToggle(Language.SettingsWindowSyncClients, ref syncClients,
+                    "Allow actions to be executed in broadcast to all clients",
+                    action: new ImUiSettingAction(FontAwesomeIcon.ExchangeAlt, Language.SettingsWindowSyncConfigNow, _configSync.SyncNow, ImUiTone.Success))) {
                 _config.SyncClients = syncClients;
                 _configSync.Save();
             }
-            ImUi.HelpMarker("Allow actions to be executed in broadcast to all clients");
 
             var saveConfigAfterSync = _config.SaveConfigAfterSync;
-            if (ImGui.Checkbox(Language.SettingsWindowSaveConfigAfterSync, ref saveConfigAfterSync)) {
+            if (ImUi.SettingToggle(Language.SettingsWindowSaveConfigAfterSync, ref saveConfigAfterSync, "Enable for accounts with individual config file")) {
                 _config.SaveConfigAfterSync = saveConfigAfterSync;
                 _configSync.Save();
             }
-            ImUi.HelpMarker("Enable for accounts with individual config file");
-
-            ImGui.SameLine(ImUi.GetWindowContentRegionWidth() - ImGui.GetFrameHeightWithSpacing() - ImUi.CalcIconSize(FontAwesomeIcon.ExchangeAlt).X);
-            if (ImUi.IconButtonStyled(FontAwesomeIcon.ExchangeAlt, ImUiTone.Success, "##BtnSyncConfigNow", Language.SettingsWindowSyncConfigNow))
-                _configSync.SyncNow();
         }
 
         ImGui.Spacing();
@@ -41,13 +37,13 @@ internal class GeneralSettingsWidget : Widget {
 
         using (ImUi.Card("Plugin Window", FontAwesomeIcon.WindowMaximize)) {
             var openOnStartup = _config.OpenOnStartup;
-            if (ImGui.Checkbox(Language.SettingsWindowOpenOnStartup, ref openOnStartup)) {
+            if (ImUi.SettingToggle(Language.SettingsWindowOpenOnStartup, ref openOnStartup)) {
                 _config.OpenOnStartup = openOnStartup;
                 _configSync.Save();
             }
 
             var openOnLogin = _config.OpenOnLogin;
-            if (ImGui.Checkbox(Language.SettingsWindowOpenLogin, ref openOnLogin)) {
+            if (ImUi.SettingToggle(Language.SettingsWindowOpenLogin, ref openOnLogin)) {
                 _config.OpenOnLogin = openOnLogin;
                 _configSync.Save();
             }

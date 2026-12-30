@@ -33,28 +33,25 @@ internal class BroadcastSettingsWidget : Widget {
     public override void Draw() {
         using (ImUi.Card("Keyboard Broadcast", FontAwesomeIcon.Keyboard)) {
             var kbEnabled = _config.KeyboardBroadcastEnabled;
-            if (ImGui.Checkbox("Enabled for all clients", ref kbEnabled)) {
+            if (ImUi.SettingToggle("Enabled for all clients", ref kbEnabled,
+                    "Global feature toggle synced to all clients. When disabled, no client receives key broadcasts.",
+                    action: new ImUiSettingAction(FontAwesomeIcon.Users, Language.ShowCharactersBtn, () => _windows.OpenPage(Pages.Characters)))) {
                 _config.KeyboardBroadcastEnabled = kbEnabled;
                 _configSync.Save();
                 if (!kbEnabled) _keyboardBroadcastManager.IsReceiving = false;
             }
-            ImUi.HelpMarker("Global feature toggle synced to all clients. When disabled, no client receives key broadcasts.");
-
-            ImGui.SameLine();
-            if (ImUi.IconButton(FontAwesomeIcon.Users, $"##ShowCharactersBtn", Language.ShowCharactersBtn)) {
-                _windows.OpenPage(Pages.Characters);
-            }
 
             bool isCapturing = _keyboardBroadcastManager.IsCapturing;
-            if (ImGui.Checkbox("Broadcast my keyboard input", ref isCapturing))
+            if (ImUi.SettingToggle("Broadcast my keyboard input", ref isCapturing,
+                    "When enabled, key presses on this client are broadcast to all other clients (master mode)."))
                 _keyboardBroadcastManager.ToggleBroadcast();
-            ImUi.HelpMarker("When enabled, key presses on this client are broadcast to all other clients (master mode).");
 
-            ImGui.SameLine();
             var filteredCount = _config.KeyboardBroadcastIgnoredKeys.Count;
-            if (ImGui.Button(filteredCount > 0 ? $"Key Filter ({filteredCount})##KbFilterBtn" : "Key Filter##KbFilterBtn"))
-                ImGui.OpenPopup(KbFilterPopupId);
-            ImUi.ToolTip("Keys that are not broadcast to the other clients");
+            var openFilter = false;
+            using (ImUi.SettingRow("Key filter", "Keys that are not broadcast to the other clients"))
+                openFilter = ImGui.Button(filteredCount > 0 ? $"Edit ({filteredCount})###KbFilterBtn" : "Edit###KbFilterBtn", new Vector2(ImGui.GetContentRegionAvail().X, 0));
+            // outside the row, whose id would not match the popup's
+            if (openFilter) ImGui.OpenPopup(KbFilterPopupId);
 
             DrawKeyboardFilterPopup();
         }
@@ -64,11 +61,7 @@ internal class BroadcastSettingsWidget : Widget {
 
         using (ImUi.Card("Chat Sync", FontAwesomeIcon.Comments)) {
             var useChatSync = _config.UseChatSync;
-            if (ImGui.Checkbox(Language.SettingsWindowUseChatSync, ref useChatSync)) {
-                _config.UseChatSync = useChatSync;
-                _configSync.Save();
-            }
-            ImUi.HelpMarker("""
+            if (ImUi.SettingToggle(Language.SettingsWindowUseChatSync, ref useChatSync, """
                 Enable chat synchronization to run actions across multiple devices.
                 This turns on the chat watcher for the moprun and mopstop commands.
                 Set the same macro on both devices and trigger it via chat(party / linkshell etc).
@@ -84,22 +77,19 @@ internal class BroadcastSettingsWidget : Widget {
                 Formation chat sync uses the chat sender as the default live anchor.
                 Use the default anchor argument to use point 1's assigned character instead.
                 All clients need the same formation and the anchor character must be visible.
-                """);
-
-            ImGui.Spacing();
-            ImGui.Spacing();
+                """)) {
+                _config.UseChatSync = useChatSync;
+                _configSync.Save();
+            }
 
             var useChatCommandSenderWhitelist = _config.UseChatCommandSenderWhitelist;
-            if (ImGui.Checkbox(Language.SettingsWindowUseChatCommandSenderWhitelist, ref useChatCommandSenderWhitelist)) {
+            if (ImUi.SettingToggle(Language.SettingsWindowUseChatCommandSenderWhitelist, ref useChatCommandSenderWhitelist)) {
                 _config.UseChatCommandSenderWhitelist = useChatCommandSenderWhitelist;
                 _configSync.Save();
             }
 
-            ImGui.Spacing();
-            ImGui.Spacing();
-
             var selectedPrefix = _config.DefaultChatSyncPrefix;
-            ImGui.Text(Language.SettingsWindowDefaultChatSyncPrefix);
+            using (ImUi.SettingRow(Language.SettingsWindowDefaultChatSyncPrefix, "Default chat prefix used when running macros from the list"))
             using (var combo = ImRaii.Combo("##DefaultChatPrefix", selectedPrefix)) {
                 if (combo) {
                     foreach (var chatType in _chatWatcher.AllowedChatTypes) {
@@ -113,7 +103,6 @@ internal class BroadcastSettingsWidget : Widget {
                     }
                 }
             }
-            ImUi.HelpMarker("Default chat prefix used when running macros from the list");
 
             ImGui.Spacing();
             ImGui.Spacing();

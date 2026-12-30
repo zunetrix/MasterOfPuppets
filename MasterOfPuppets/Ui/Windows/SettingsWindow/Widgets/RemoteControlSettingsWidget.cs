@@ -23,6 +23,9 @@ internal partial class RemoteControlSettingsWidget : Widget {
     private readonly FileDialogService _fileDialogs;
     private readonly PublicBoard _board;
 
+    // the port while it is being edited: the server restarts once, when the edit ends
+    private int? _editedPort;
+
     public RemoteControlSettingsWidget(Configuration config, ConfigSync configSync, RemoteControlHost remoteControlHost, FileDialogService fileDialogs, PublicBoard board) {
         _config = config;
         _configSync = configSync;
@@ -51,32 +54,27 @@ internal partial class RemoteControlSettingsWidget : Widget {
         if (!card.Open) return;
 
         var enabled = cfg.RemoteControlEnabled;
-        if (ImGui.Checkbox("Enable Remote Control##RCEnabled", ref enabled)) {
+        if (ImUi.SettingToggle("Enable Remote Control##RCEnabled", ref enabled,
+                "Starts a local HTTP server that exposes a REST API and WebSocket endpoint.\n" +
+                "Allows controlling the plugin from a web browser")) {
             cfg.RemoteControlEnabled = enabled;
             cfg.Save();
             _remoteControlHost.RefreshServer();
         }
-        ImUi.HelpMarker(
-            "Starts a local HTTP server that exposes a REST API and WebSocket endpoint.\n" +
-            "Allows controlling the plugin from a web browser");
+        if (cfg.RemoteControlEnabled)
+            DrawStatusLine(ServerState, _remoteControlHost.ServerStatus);
 
-        if (cfg.RemoteControlEnabled) {
-            ImGui.SameLine();
-            RemoteControlUi.StatusIcon(ServerState, _remoteControlHost.ServerStatus);
-        }
-
-        ImGui.AlignTextToFramePadding();
-        ImGui.Text("Port");
-        ImGui.SameLine();
-        ImGui.SetNextItemWidth(120);
-        var port = cfg.RemoteControlPort;
-        if (ImGui.InputInt("##RCPort", ref port))
-            cfg.RemoteControlPort = port; // live clamp on deactivate
-        if (ImGui.IsItemDeactivatedAfterEdit()) {
-            cfg.RemoteControlPort = Math.Clamp(cfg.RemoteControlPort, 1024, 65535);
-            cfg.Save();
-            if (cfg.RemoteControlEnabled)
-                _remoteControlHost.RefreshServer();
+        var port = _editedPort ?? cfg.RemoteControlPort;
+        if (ImUi.SettingInt("Port##RCPort", ref port, 1024, 65535, 4782))
+            _editedPort = port;
+        if (_editedPort is { } editedPort && !ImUi.SettingFieldActive) {
+            _editedPort = null;
+            if (editedPort != cfg.RemoteControlPort) {
+                cfg.RemoteControlPort = editedPort;
+                cfg.Save();
+                if (cfg.RemoteControlEnabled)
+                    _remoteControlHost.RefreshServer();
+            }
         }
 
         var tokenHelp =
@@ -102,25 +100,27 @@ internal partial class RemoteControlSettingsWidget : Widget {
     private void DrawTunnelToggle(Configuration cfg) {
         using (ImRaii.Disabled(!cfg.RemoteControlEnabled)) {
             var tunnelEnabled = cfg.TunnelEnabled;
-            if (ImGui.Checkbox("Enable Tunnel##TunnelEnabled", ref tunnelEnabled)) {
+            if (ImUi.SettingToggle("Enable Tunnel##TunnelEnabled", ref tunnelEnabled,
+                    "Runs an external tunnel process (Cloudflare or NGROK) to expose the\n" +
+                    "local server via a public HTTPS URL. Requires the tunnel binary to be installed.\n" +
+                    "If you install the tunnel while the game is open, restart the game client.")) {
                 cfg.TunnelEnabled = tunnelEnabled;
                 cfg.Save();
                 _remoteControlHost.RefreshTunnel();
             }
         }
-        ImUi.HelpMarker(
-            "Runs an external tunnel process (Cloudflare or NGROK) to expose the\n" +
-            "local server via a public HTTPS URL. Requires the tunnel binary to be installed. (if you install the tunnel while game is open you will need restart the game client)");
 
-        if (!cfg.RemoteControlEnabled) {
-            ImGui.SameLine();
+        if (!cfg.RemoteControlEnabled)
             ImGui.TextDisabled(EnableServerFirstHint);
-        } else if (cfg.TunnelEnabled) {
-            ImGui.SameLine();
-            RemoteControlUi.StatusIcon(TunnelState, _remoteControlHost.TunnelStatus);
-            ImGui.SameLine();
-            ImGui.TextDisabled(_remoteControlHost.TunnelStatus);
-        }
+        else if (cfg.TunnelEnabled)
+            DrawStatusLine(TunnelState, _remoteControlHost.TunnelStatus);
+    }
+
+    // below the toggle it belongs to
+    private static void DrawStatusLine(ServiceState state, string status) {
+        RemoteControlUi.StatusIcon(state, status);
+        ImGui.SameLine();
+        ImGui.TextDisabled(status);
     }
 
     // Tunnel command: set once, so it sits in its own collapsed section.
@@ -151,59 +151,54 @@ internal partial class RemoteControlSettingsWidget : Widget {
         ImGui.Spacing();
 
         var clientEnabled = cfg.RemoteControlClientEnabled;
-        if (ImGui.Checkbox("Connect to server##ClientEnabled", ref clientEnabled)) {
+        if (ImUi.SettingToggle("Connect to server##ClientEnabled", ref clientEnabled,
+                "When enabled, this instance acts as a client:\n" +
+                "it connects via WebSocket to the server and executes\n" +
+                "any 'pluginCommand' messages received from it.")) {
             cfg.RemoteControlClientEnabled = clientEnabled;
             cfg.Save();
             _remoteControlHost.RefreshClient();
         }
-        ImUi.HelpMarker(
-            "When enabled, this instance acts as a client:\n" +
-            "it connects via WebSocket to the server and executes\n" +
-            "any 'pluginCommand' messages received from it.");
 
         if (cfg.RemoteControlClientEnabled) {
-            ImGui.SameLine();
             var clientState = _remoteControlHost.Client?.IsConnected == true ? ServiceState.Ok
                 : _remoteControlHost.Client != null ? ServiceState.Busy
                 : ServiceState.Off;
-            RemoteControlUi.StatusIcon(clientState, _remoteControlHost.ClientStatus);
+            DrawStatusLine(clientState, _remoteControlHost.ClientStatus);
+        }
+
+        using (ImUi.SettingBlock("Remote Server URL",
+                   "The HTTP or HTTPS URL of the master's Remote Control Server.\n" +
+                   "e.g. http://192.168.1.10:4782 or https://xxxx.trycloudflare.com")) {
+            var clientUrl = cfg.RemoteControlClientUrl ?? string.Empty;
+            ImGui.SetNextItemWidth(ImGui.GetContentRegionAvail().X);
+            if (ImGui.InputText("##ClientUrl", ref clientUrl, 512))
+                cfg.RemoteControlClientUrl = clientUrl;
+            if (ImGui.IsItemDeactivatedAfterEdit())
+                SaveClientServer(cfg);
+        }
+
+        using (ImUi.SettingBlock("Remote Server Token")) {
+            var clientToken = cfg.RemoteControlClientToken ?? string.Empty;
+            var style = ImGui.GetStyle();
+            ImGui.SetNextItemWidth(ImGui.GetContentRegionAvail().X - ImGui.CalcTextSize("Reconnect").X - style.FramePadding.X * 2 - style.ItemSpacing.X);
+            if (ImGui.InputText("##ClientToken", ref clientToken, 256, ImGuiInputTextFlags.Password))
+                cfg.RemoteControlClientToken = clientToken;
+            if (ImGui.IsItemDeactivatedAfterEdit())
+                SaveClientServer(cfg);
+
             ImGui.SameLine();
-            ImGui.TextDisabled(_remoteControlHost.ClientStatus);
+            if (ImGui.Button("Reconnect##ClientReconnect"))
+                _remoteControlHost.RefreshClient();
         }
 
         ImGui.Spacing();
+    }
 
-        ImGui.Text("Remote Server URL");
-        ImUi.HelpMarker(
-            "The HTTP or HTTPS URL of the master's Remote Control Server.\n" +
-            "e.g. http://192.168.1.10:4782 or https://xxxx.trycloudflare.com");
-
-        var clientUrl = cfg.RemoteControlClientUrl ?? string.Empty;
-        ImGui.SetNextItemWidth(ImGui.GetContentRegionAvail().X);
-        if (ImGui.InputText("##ClientUrl", ref clientUrl, 512))
-            cfg.RemoteControlClientUrl = clientUrl;
-        if (ImGui.IsItemDeactivatedAfterEdit()) {
-            _configSync.Save();
-            if (cfg.RemoteControlClientEnabled)
-                _remoteControlHost.RefreshClient();
-        }
-
-        ImGui.Text("Remote Server Token");
-        var clientToken = cfg.RemoteControlClientToken ?? string.Empty;
-        ImGui.SetNextItemWidth(ImGui.GetContentRegionAvail().X - 100);
-        if (ImGui.InputText("##ClientToken", ref clientToken, 256, ImGuiInputTextFlags.Password))
-            cfg.RemoteControlClientToken = clientToken;
-        if (ImGui.IsItemDeactivatedAfterEdit()) {
-            _configSync.Save();
-            if (cfg.RemoteControlClientEnabled)
-                _remoteControlHost.RefreshClient();
-        }
-
-        ImGui.SameLine();
-        if (ImGui.Button("Reconnect##ClientReconnect"))
+    private void SaveClientServer(Configuration cfg) {
+        _configSync.Save();
+        if (cfg.RemoteControlClientEnabled)
             _remoteControlHost.RefreshClient();
-
-        ImGui.Spacing();
     }
 
     private void DrawConnectedClientsSection(Configuration cfg) {

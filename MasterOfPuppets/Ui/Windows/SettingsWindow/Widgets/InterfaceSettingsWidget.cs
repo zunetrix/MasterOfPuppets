@@ -128,26 +128,14 @@ internal class InterfaceSettingsWidget : Widget {
     private void DrawWindowBehavior() {
         using (ImUi.Card("Window Behavior", FontAwesomeIcon.WindowRestore)) {
             var allowCloseWithEscape = _config.AllowCloseWithEscape;
-            if (ImGui.Checkbox(Language.SettingsWindowAllowCloseWithEscape, ref allowCloseWithEscape)) {
+            if (ImUi.SettingToggle(Language.SettingsWindowAllowCloseWithEscape, ref allowCloseWithEscape)) {
                 _config.AllowCloseWithEscape = allowCloseWithEscape;
                 _configSync.Save();
                 _windows.Get<MainWindow>().UpdateWindowConfig();
             }
 
-            // var allowMovement = _config.AllowMovement;
-            // if (ImGui.Checkbox("Allow Window Movement", ref allowMovement)) {
-            //     _config.AllowMovement = allowMovement;
-            //     _configSync.Save();
-            // }
-
-            // var allowResize = _config.AllowResize;
-            // if (ImGui.Checkbox("Allow Window Resize", ref allowResize)) {
-            //     _config.AllowResize = allowResize;
-            //     _configSync.Save();
-            // }
-
             var showSettingsButton = _config.ShowSettingsButton;
-            if (ImGui.Checkbox("Show Settings Title Bar Button", ref showSettingsButton)) {
+            if (ImUi.SettingToggle("Show Settings Title Bar Button", ref showSettingsButton)) {
                 _config.ShowSettingsButton = showSettingsButton;
                 _configSync.Save();
                 _windows.Get<MainWindow>().UpdateWindowConfig();
@@ -160,16 +148,15 @@ internal class InterfaceSettingsWidget : Widget {
         using (ImUi.Card("Server Info Bar", FontAwesomeIcon.Bars)) {
             // the entry follows the config through Configuration.OnConfigurationChanged
             var showServerBarEntry = _config.ShowServerBarEntry;
-            if (ImGui.Checkbox("Show MoP in the server info bar", ref showServerBarEntry)) {
-                _config.ShowServerBarEntry = showServerBarEntry;
-                _configSync.Save();
-            }
-            ImUi.HelpMarker("""
+            if (ImUi.SettingToggle("Show MoP in the server info bar", ref showServerBarEntry, """
                 Click: quick toggles
                 Ctrl + click: key broadcast on/off
                 Right click: main window
                 The letters turn green while key broadcast or shop mirror is on.
-                """);
+                """)) {
+                _config.ShowServerBarEntry = showServerBarEntry;
+                _configSync.Save();
+            }
         }
 
         ImGui.Spacing();

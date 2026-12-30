@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 
 using Dalamud.Bindings.ImGui;
+using Dalamud.Interface;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
@@ -36,76 +37,68 @@ internal class CommandsSettingsWidget : Widget {
     }
 
     public override void Draw() {
-        ImGui.TextWrapped("Enable and rename aliases for built-in commands");
-        ImUi.HelpMarker("Example: enable '/br' as alias for '/mopbr', or rename it to '/broadcast'");
-
-        ImGui.Spacing();
-        ImGui.Separator();
-        ImGui.Spacing();
+        using var card = ImUi.Card("Command Aliases", FontAwesomeIcon.Terminal);
+        ImUi.TextMuted("A second name for each command: turn it on, or type another one.");
 
         foreach (var def in PluginCommandManager.Definitions) {
-            var visibleAliases = def.DefaultAliases
-                .Where(a => !a.Equals(def.DefaultCommand, StringComparison.OrdinalIgnoreCase))
-                .ToArray();
-            if (visibleAliases.Length == 0) continue;
-
-            ImGui.TextDisabled(def.DefaultCommand);
-
             _config.EnabledCommandAliases.TryGetValue(def.Key, out var enabledAliases);
             if (!_aliasInputs.ContainsKey(def.Key)) _aliasInputs[def.Key] = new();
 
-            foreach (var alias in visibleAliases) {
-                ImGui.Indent(16);
-
-                bool enabled = enabledAliases != null && enabledAliases.Contains(alias, StringComparer.OrdinalIgnoreCase);
-                if (ImGui.Checkbox($"##chk_{def.Key}_{alias}", ref enabled)) {
-                    if (!_config.EnabledCommandAliases.ContainsKey(def.Key))
-                        _config.EnabledCommandAliases[def.Key] = new();
-                    if (enabled)
-                        _config.EnabledCommandAliases[def.Key].Add(alias);
-                    else
-                        _config.EnabledCommandAliases[def.Key].Remove(alias);
-                    SaveAndRefreshCommands();
-                }
-
-                ImGui.SameLine();
-
-                if (!_aliasInputs[def.Key].TryGetValue(alias, out var aliasInput))
-                    aliasInput = _aliasInputs[def.Key][alias] = GetEffectiveAliasName(def.Key, alias);
-
-                string stored = GetEffectiveAliasName(def.Key, alias);
-                bool inputDiffers = !aliasInput.Equals(stored, StringComparison.OrdinalIgnoreCase);
-                bool isValid = aliasInput.StartsWith('/') && aliasInput.Length >= 2 && !aliasInput.Contains(' ');
-
-                ImGui.SetNextItemWidth(120 * ImGuiHelpers.GlobalScale);
-                if (ImGui.InputText($"##inp_{def.Key}_{alias}", ref aliasInput, 64))
-                    _aliasInputs[def.Key][alias] = aliasInput;
-
-                ImGui.SameLine();
-                using (ImRaii.Disabled(!inputDiffers || !isValid)) {
-                    if (ImGui.Button($"Apply##aliasApply_{def.Key}_{alias}")) {
-                        if (!_config.CustomAliasNames.ContainsKey(def.Key))
-                            _config.CustomAliasNames[def.Key] = new();
-                        _config.CustomAliasNames[def.Key][alias] = aliasInput.Trim().ToLowerInvariant();
-                        SaveAndRefreshCommands();
-                    }
-                }
-
-                bool hasCustom = _config.CustomAliasNames.TryGetValue(def.Key, out var cn) && cn.ContainsKey(alias);
-                ImGui.SameLine();
-                using (ImRaii.Disabled(!hasCustom)) {
-                    if (ImGui.Button($"Reset##aliasReset_{def.Key}_{alias}")) {
-                        _config.CustomAliasNames.TryGetValue(def.Key, out var rn);
-                        rn?.Remove(alias);
-                        _aliasInputs[def.Key][alias] = alias;
-                        SaveAndRefreshCommands();
-                    }
-                }
-
-                ImGui.Unindent(16);
+            foreach (var alias in def.DefaultAliases) {
+                if (alias.Equals(def.DefaultCommand, StringComparison.OrdinalIgnoreCase)) continue;
+                DrawAliasRow(def, alias, enabledAliases != null && enabledAliases.Contains(alias, StringComparer.OrdinalIgnoreCase));
             }
+        }
+    }
 
-            ImGui.Spacing();
+    // the command on the left; its alias, apply / reset and the switch on the right
+    private void DrawAliasRow(PluginCommandManager.MopCommandDef def, string alias, bool enabled) {
+        var key = def.Key;
+        if (!_aliasInputs[key].TryGetValue(alias, out var aliasInput))
+            aliasInput = _aliasInputs[key][alias] = GetEffectiveAliasName(key, alias);
+
+        var stored = GetEffectiveAliasName(key, alias);
+        var inputDiffers = !aliasInput.Equals(stored, StringComparison.OrdinalIgnoreCase);
+        var isValid = aliasInput.StartsWith('/') && aliasInput.Length >= 2 && !aliasInput.Contains(' ');
+        var hasCustom = _config.CustomAliasNames.TryGetValue(key, out var customNames) && customNames.ContainsKey(alias);
+
+        var spacing = ImGui.GetStyle().ItemSpacing.X;
+        var inputWidth = 120 * ImGuiHelpers.GlobalScale;
+        var width = inputWidth + ImUi.GetIconButtonsWidth(FontAwesomeIcon.Check, FontAwesomeIcon.Undo) + ImUi.ToggleTrackSize.X + spacing * 2;
+        using var row = ImUi.SettingRow($"{def.DefaultCommand}##{alias}", def.HelpMessage, width);
+
+        ImGui.SetNextItemWidth(inputWidth);
+        if (ImGui.InputText("##name", ref aliasInput, 64))
+            _aliasInputs[key][alias] = aliasInput;
+
+        ImGui.SameLine();
+        using (ImRaii.Disabled(!inputDiffers || !isValid)) {
+            if (ImUi.IconButton(FontAwesomeIcon.Check, "##apply", "Apply the new name")) {
+                if (!_config.CustomAliasNames.ContainsKey(key))
+                    _config.CustomAliasNames[key] = new();
+                _config.CustomAliasNames[key][alias] = aliasInput.Trim().ToLowerInvariant();
+                SaveAndRefreshCommands();
+            }
+        }
+
+        ImGui.SameLine();
+        using (ImRaii.Disabled(!hasCustom)) {
+            if (ImUi.IconButton(FontAwesomeIcon.Undo, "##reset", $"Reset to {alias}")) {
+                customNames?.Remove(alias);
+                _aliasInputs[key][alias] = alias;
+                SaveAndRefreshCommands();
+            }
+        }
+
+        ImGui.SameLine();
+        if (ImUi.Toggle("##enabled", ref enabled)) {
+            if (!_config.EnabledCommandAliases.ContainsKey(key))
+                _config.EnabledCommandAliases[key] = new();
+            if (enabled)
+                _config.EnabledCommandAliases[key].Add(alias);
+            else
+                _config.EnabledCommandAliases[key].Remove(alias);
+            SaveAndRefreshCommands();
         }
     }
 

@@ -4,7 +4,6 @@ using System.Linq;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
 using Dalamud.Interface.Colors;
-using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 
 using MasterOfPuppets.Camera;
@@ -36,9 +35,8 @@ internal partial class OptimizationsSettingsWidget : Widget {
     public override void Draw() {
         using (ImUi.Card("Render Hack", FontAwesomeIcon.EyeSlash)) {
             bool enabled = _gameRenderManager.Enabled;
-            if (ImGui.Checkbox("Render Hack", ref enabled))
+            if (ImUi.SettingToggle("Render Hack", ref enabled, "Disables game render, turns windows black to save GPU resources"))
                 _gameRenderManager.SetDisableRendering(enabled);
-            ImUi.HelpMarker("Disables game render, turns windows black to save GPU resources");
         }
 
         ImGui.Spacing();
@@ -51,30 +49,17 @@ internal partial class OptimizationsSettingsWidget : Widget {
 
         using (ImUi.Card("Cam Hack", FontAwesomeIcon.Video)) {
             bool enabled = _gameCameraManager.Enabled;
-            if (ImGui.Checkbox("Cam Hack", ref enabled)) {
+            if (ImUi.SettingToggle("Cam Hack", ref enabled, "Sets game camera to a high altitude in order to save GPU resources")) {
                 if (enabled) {
                     _cameraYOffset = GameCameraManager.MaxYOffset;
                     _gameCameraManager.EnableCamHighHeight();
                 } else
                     _gameCameraManager.Disable();
             }
-            ImUi.HelpMarker("Sets game camera to a high altitude in order to save GPU resources");
 
-            ImGui.Text($"Camera Height Offset: {_gameCameraManager.YOffset}");
-            ImGui.SetNextItemWidth(150 * ImGuiHelpers.GlobalScale);
-            if (ImGui.DragFloat("##CameraYOffset", ref _cameraYOffset, 1f, 0f, GameCameraManager.MaxYOffset, "%.0f")) {
-                float YOffset = Math.Clamp(_cameraYOffset, 0f, GameCameraManager.MaxYOffset);
-                _gameCameraManager.SetHeight(YOffset, true);
-            }
-            if (ImGui.IsItemClicked(ImGuiMouseButton.Right)) {
-                _cameraYOffset = 0;
-                _gameCameraManager.SetHeight(0, false);
-            }
-            ImGui.SameLine();
-            if (ImUi.IconButton(FontAwesomeIcon.Undo, "##ResetCameraOffsetBtn", "Reset")) {
-                _cameraYOffset = GameCameraManager.MaxYOffset;
-                _gameCameraManager.SetHeight(GameCameraManager.MaxYOffset, true);
-            }
+            if (ImUi.SettingDrag("Camera Height Offset", ref _cameraYOffset, 1f, 0f, GameCameraManager.MaxYOffset, GameCameraManager.MaxYOffset, "%.0f"))
+                _gameCameraManager.SetHeight(_cameraYOffset, true);
+            ImUi.TextMuted($"Current offset: {_gameCameraManager.YOffset}");
         }
 
         ImGui.Spacing();
@@ -92,56 +77,44 @@ internal partial class OptimizationsSettingsWidget : Widget {
 
             bool enabled = weather.Enabled;
             using (ImRaii.Disabled(!weather.Available)) {
-                if (ImGui.Checkbox("Fixed Weather##FixedWeatherEnabled", ref enabled))
+                if (ImUi.SettingToggle("Fixed Weather##FixedWeatherEnabled", ref enabled, """
+                    Keeps the scene steady on this client: the time and weather chosen below.
+                    The time and weather are shared by every client, each client turns it on.
+
+                    Command: /mop weather on|off|toggle
+                    """))
                     weather.SetFixed(enabled);
             }
-            ImUi.HelpMarker("""
-                Keeps the scene steady on this client: the time and weather chosen below.
-                The time and weather are shared by every client, each client turns it on.
 
-                Command: /mop weather on|off|toggle
-                """);
-            ImGui.SameLine();
+            DrawFixedTime();
+            DrawFixedWeatherCombo();
+
             using (ImRaii.PushFont(UiBuilder.IconFont))
                 ImGui.TextColored(ImGuiColors.DalamudOrange, FontAwesomeIcon.ExclamationTriangle.ToIconString());
-            ImUi.ToolTip("""
-            Do not use together with the Weatherman plugin:
-            both change the same game code, and turning one off restores the original code under the other.
-            """);
-
-            using (ImRaii.PushIndent()) {
-                DrawFixedTime();
-                DrawFixedWeatherCombo();
-            }
+            ImGui.SameLine();
+            ImUi.TextMuted("Do not use together with the Weatherman plugin");
+            ImUi.ToolTip("Both change the same game code, and turning one off restores the original code under the other.");
         }
     }
 
     /// <summary>Time of day in 15 minute steps.</summary>
     private void DrawFixedTime() {
         var timeEnabled = _config.FixedTimeEnabled;
-        if (ImGui.Checkbox("Time##FixedTimeEnabled", ref timeEnabled)) {
+        if (ImUi.SettingToggle("Fixed time##FixedTimeEnabled", ref timeEnabled, "Off: the real Eorzea time is kept.")) {
             _config.FixedTimeEnabled = timeEnabled;
             SaveFixedWeather();
         }
 
-        ImGui.SameLine();
-        var span = TimeSpan.FromSeconds(_config.FixedTimeSeconds);
-        var step = _config.FixedTimeSeconds / (15 * 60);
-        ImGui.SetNextItemWidth(150 * ImGuiHelpers.GlobalScale);
-        using (ImRaii.Disabled(!timeEnabled)) {
-            if (ImGui.SliderInt("##FixedTimeSeconds", ref step, 0, 24 * 4 - 1, $"{span.Hours:D2}:{span.Minutes:D2}")) {
-                _config.FixedTimeSeconds = step * 15 * 60;
-                _gameWeatherManager.RefreshSettings();
+        using (ImUi.SettingDependents(timeEnabled)) {
+            const int stepSeconds = 15 * 60;
+            var span = TimeSpan.FromSeconds(_config.FixedTimeSeconds);
+            var step = _config.FixedTimeSeconds / stepSeconds;
+            if (ImUi.SettingSlider("Time of day##FixedTimeSeconds", ref step, 0, 24 * 4 - 1, GameWeatherManager.DefaultTimeSeconds / stepSeconds,
+                    $"{span.Hours:D2}:{span.Minutes:D2}", "Day starts at 06:00 and night at 18:00.")) {
+                _config.FixedTimeSeconds = step * stepSeconds;
+                SaveFixedWeather();
             }
-            if (ImGui.IsItemDeactivatedAfterEdit())
-                _configSync.Save();
         }
-        ImGui.SameLine();
-        if (ImUi.IconButton(FontAwesomeIcon.Undo, "##ResetFixedTime", "Reset (06:00)")) {
-            _config.FixedTimeSeconds = GameWeatherManager.DefaultTimeSeconds;
-            SaveFixedWeather();
-        }
-        ImUi.HelpMarker("Day starts at 06:00 and night at 18:00. Unchecked: the real Eorzea time is kept.");
     }
 
     private void DrawFixedWeatherCombo() {
@@ -151,10 +124,8 @@ internal partial class OptimizationsSettingsWidget : Widget {
             ? "Keep real weather"
             : weather.Weathers.FirstOrDefault(w => w.Id == selectedId).Name ?? $"#{selectedId}";
 
-        ImGui.AlignTextToFramePadding();
-        ImGui.Text("Weather");
-        ImGui.SameLine();
-        ImGui.SetNextItemWidth(200 * ImGuiHelpers.GlobalScale);
+        using (SettingRows.Resettable("Weather", selectedId != GameWeatherManager.ClearSkiesWeatherId, () => SetWeather(GameWeatherManager.ClearSkiesWeatherId),
+                   "Applied only in zones where this weather can occur (green in the list = current zone); elsewhere the real weather is kept."))
         using (ImUi.PushPopupBorder())
         using (var combo = ImRaii.Combo("##FixedWeatherId", selectedName)) {
             if (combo) {
@@ -171,10 +142,6 @@ internal partial class OptimizationsSettingsWidget : Widget {
                 }
             }
         }
-        ImGui.SameLine();
-        if (ImUi.IconButton(FontAwesomeIcon.Undo, "##ResetFixedWeather", "Reset (Clear Skies)"))
-            SetWeather(GameWeatherManager.ClearSkiesWeatherId);
-        ImUi.HelpMarker("Applied only in zones where this weather can occur (green in the list = current zone); elsewhere the real weather is kept.");
 
         if (selectedId != 0 && !weather.IsWeatherInCurrentZone(selectedId))
             ImUi.TextMuted("Not applied in this zone: this weather does not occur here.");

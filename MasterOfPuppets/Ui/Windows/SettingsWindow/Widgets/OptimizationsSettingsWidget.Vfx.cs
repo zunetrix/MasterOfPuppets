@@ -32,17 +32,15 @@ internal partial class OptimizationsSettingsWidget {
         var vfx = _gameVfxManager;
         using (ImRaii.Disabled(!vfx.Available)) {
             var blockAll = vfx.Enabled;
-            if (ImGui.Checkbox("Block All VFX", ref blockAll))
+            if (ImUi.SettingToggle("Block All VFX", ref blockAll,
+                    "Blocks every VFX (spells, abilities, environment effects) to save GPU resources (turns Block VFX List off)"))
                 vfx.SetBlocking(blockAll);
-        }
-        ImUi.HelpMarker("Blocks every VFX (spells, abilities, environment effects) to save GPU resources (turns Block VFX List off)");
 
-        using (ImRaii.Disabled(!vfx.Available)) {
             var blockList = vfx.ListEnabled;
-            if (ImGui.Checkbox("Block VFX List", ref blockList))
+            if (ImUi.SettingToggle("Block VFX List", ref blockList,
+                    "Blocks only the VFX in the Blocked tab below (turns Block All VFX off).\nThe list is shared by every client, each client turns it on."))
                 vfx.SetListBlocking(blockList);
         }
-        ImUi.HelpMarker("Blocks only the VFX in the Blocked tab below (turns Block All VFX off).\nThe list is shared by every client, each client turns it on.");
 
         ImGui.Spacing();
 

@@ -39,28 +39,24 @@ internal partial class RemoteControlSettingsWidget {
         ImGui.Spacing();
 
         var enabled = board.Enabled;
-        if (ImGui.Checkbox("Enable public board##BoardEnabled", ref enabled)) {
+        if (ImUi.SettingToggle("Enable public board##BoardEnabled", ref enabled)) {
             board.Enabled = enabled;
             cfg.Save();
         }
-        ImGui.SameLine();
-        if (!cfg.RemoteControlEnabled) {
-            ImGui.TextDisabled(EnableServerFirstHint);
-        } else {
-            if (ImGui.SmallButton("Open layout editor in browser##BoardEditor"))
-                WindowsApi.OpenUrl(ControllerUrl(cfg, "board"));
-            ImUi.ToolTip("Layout builder (sections, columns, blocks), per-category columns and per-button icon/text");
-        }
 
-        ImGui.AlignTextToFramePadding();
-        ImGui.Text("Title");
-        ImGui.SameLine();
-        ImGui.SetNextItemWidth(250 * ImGuiHelpers.GlobalScale);
+        using (ImUi.SettingRow("Layout editor", "Layout builder (sections, columns, blocks), per-category columns and per-button icon/text"))
+        using (ImRaii.Disabled(!cfg.RemoteControlEnabled)) {
+            if (ImGui.Button("Open in browser##BoardEditor", new Vector2(ImGui.GetContentRegionAvail().X, 0)))
+                WindowsApi.OpenUrl(ControllerUrl(cfg, "board"));
+        }
+        if (!cfg.RemoteControlEnabled)
+            ImGui.TextDisabled(EnableServerFirstHint);
+
         var title = board.Title;
-        if (ImGui.InputText("##BoardTitle", ref title, 60))
+        if (ImUi.SettingText("Title##BoardTitle", ref title, 60)) {
             board.Title = title;
-        if (ImGui.IsItemDeactivatedAfterEdit())
             cfg.Save();
+        }
 
         DrawBoardAppearance(cfg);
         DrawBoardEmbed(cfg);
@@ -79,75 +75,57 @@ internal partial class RemoteControlSettingsWidget {
     // Defaults for visitors: each one can still change columns and size on their own page
     private static void DrawBoardAppearance(Configuration cfg) {
         var board = cfg.PublicBoard;
-        var width = 120 * ImGuiHelpers.GlobalScale;
+        const string help = "What visitors see first. Each visitor can still change columns and size on their page.";
 
-        ImGui.AlignTextToFramePadding();
-        ImGui.Text("Columns");
-        ImGui.SameLine();
-        ImGui.SetNextItemWidth(width);
         var columns = Math.Max(0, Array.IndexOf(PublicBoard.ColumnChoices, board.Columns));
-        if (ImGui.Combo("##BoardColumns", ref columns, ColumnLabels, ColumnLabels.Length)) {
+        if (ImUi.SettingCombo("Columns##BoardColumns", ref columns, ColumnLabels, help)) {
             board.Columns = PublicBoard.ColumnChoices[columns];
             cfg.Save();
         }
 
-        ImGui.SameLine();
-        ImGui.Text("Size");
-        ImGui.SameLine();
-        ImGui.SetNextItemWidth(width);
         var density = Math.Max(0, Array.IndexOf(PublicBoard.DensityChoices, board.Density));
-        if (ImGui.Combo("##BoardDensity", ref density, DensityLabels, DensityLabels.Length)) {
+        if (ImUi.SettingCombo("Size##BoardDensity", ref density, DensityLabels, help)) {
             board.Density = PublicBoard.DensityChoices[density];
             cfg.Save();
         }
 
-        ImGui.SameLine();
-        ImGui.Text("Buttons");
-        ImGui.SameLine();
-        ImGui.SetNextItemWidth(width);
         var mode = Math.Max(0, Array.IndexOf(PublicBoard.DisplayModeChoices, board.DisplayMode));
-        if (ImGui.Combo("##BoardDisplayMode", ref mode, DisplayModeLabels, DisplayModeLabels.Length)) {
+        if (ImUi.SettingCombo("Buttons##BoardDisplayMode", ref mode, DisplayModeLabels, "What the buttons show.")) {
             board.DisplayMode = PublicBoard.DisplayModeChoices[mode];
             cfg.Save();
         }
-        ImUi.HelpMarker("What visitors see first. Each visitor can still change columns and size on their page.");
 
         var layout = board.Layout;
         using (ImRaii.Disabled(layout.Sections.Count == 0)) {
             var layoutOn = layout.Enabled;
-            if (ImGui.Checkbox("Show the custom layout tab##BoardLayoutOn", ref layoutOn)) {
+            if (ImUi.SettingToggle("Show the custom layout tab##BoardLayoutOn", ref layoutOn)) {
                 layout.Enabled = layoutOn;
                 cfg.Save();
             }
-            ImGui.SameLine();
-            var defaultView = layout.DefaultView;
-            if (ImGui.Checkbox("Open on it##BoardLayoutDefault", ref defaultView)) {
-                layout.DefaultView = defaultView;
-                cfg.Save();
+            using (ImUi.SettingDependents(layoutOn)) {
+                var defaultView = layout.DefaultView;
+                if (ImUi.SettingToggle("Open on it##BoardLayoutDefault", ref defaultView)) {
+                    layout.DefaultView = defaultView;
+                    cfg.Save();
+                }
             }
         }
-        ImGui.SameLine();
         ImGui.TextDisabled(layout.Sections.Count == 0 ? "(no layout yet: build one in the browser)" : $"({layout.Sections.Count} sections)");
     }
 
     // Like MidiBard's song request page: only /board can be framed, and only by these sites
     private static void DrawBoardEmbed(Configuration cfg) {
         var board = cfg.PublicBoard;
-        ImGui.AlignTextToFramePadding();
-        ImGui.Text("Embed on");
-        ImUi.HelpMarker(
-            "Sites that may show the public /board page inside an iframe, e.g. https://example.com\n" +
-            "Separate several sites with spaces or commas. Leave empty to block every iframe.\n" +
-            "Only /board is affected: the controller and token pages can never be embedded.\n" +
-            "https only (http is accepted for localhost). A wildcard such as https://*.example.com lets\n" +
-            "every site under that domain embed the page - prefer the exact address.");
-        ImGui.SameLine();
-        ImGui.SetNextItemWidth(ImGui.GetContentRegionAvail().X);
         var origins = board.EmbedOrigins;
-        if (ImGui.InputTextWithHint("##BoardEmbedOrigins", "https://example.com (empty: no site may embed the board)", ref origins, 1024))
+        if (ImUi.SettingTextWide("Embed on##BoardEmbedOrigins", ref origins, 1024, "https://example.com (empty: no site may embed the board)",
+                "Sites that may show the public /board page inside an iframe, e.g. https://example.com\n" +
+                "Separate several sites with spaces or commas. Leave empty to block every iframe.\n" +
+                "Only /board is affected: the controller and token pages can never be embedded.\n" +
+                "https only (http is accepted for localhost). A wildcard such as https://*.example.com lets\n" +
+                "every site under that domain embed the page - prefer the exact address.")) {
             board.EmbedOrigins = origins;
-        if (ImGui.IsItemDeactivatedAfterEdit())
             cfg.Save();
+        }
 
         if (string.IsNullOrWhiteSpace(board.EmbedOrigins))
             return;

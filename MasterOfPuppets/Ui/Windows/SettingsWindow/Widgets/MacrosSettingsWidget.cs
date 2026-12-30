@@ -28,27 +28,21 @@ internal class MacrosSettingsWidget : Widget {
     public override void Draw() {
         using (ImUi.Card("General Macro Settings", FontAwesomeIcon.Scroll)) {
             var autoSaveMacro = _config.AutoSaveMacro;
-            if (ImGui.Checkbox(Language.SettingsWindowAutoSaveMacro, ref autoSaveMacro)) {
+            if (ImUi.SettingToggle(Language.SettingsWindowAutoSaveMacro, ref autoSaveMacro, "Auto save macro on close editor")) {
                 _config.AutoSaveMacro = autoSaveMacro;
                 _configSync.Save();
             }
-            ImUi.HelpMarker("Auto save macro on close editor");
 
-            ImGui.Spacing();
-
-            ImGui.Text("Global delay between actions");
-            ImGui.SetNextItemWidth(150);
-            var delayBetweenActions = _config.DelayBetweenActions;
-            if (ImGui.InputDouble("##DelayBetrweenActions", ref delayBetweenActions, 0.1, 1, "%.2f", ImGuiInputTextFlags.AutoSelectAll)) {
-                delayBetweenActions = Math.Clamp(Math.Round(delayBetweenActions, 2, MidpointRounding.AwayFromZero), 0, 60);
-                _config.DelayBetweenActions = delayBetweenActions;
+            var delay = (float)_config.DelayBetweenActions;
+            if (ImUi.SettingFloat("Global delay between actions", ref delay, 0f, 60f, 0.5f, 0.1f, "%.2f s", """
+                Set 0 to disable
+                Be careful when disabling global delay along with loops to avoid spamming server actions
+                """)) {
+                _config.DelayBetweenActions = Math.Round(delay, 2, MidpointRounding.AwayFromZero);
                 _configSync.Save();
             }
-            ImUi.HelpMarker("""
-            Set 0 to disable
-            Be careful when disabling global delay along with loops to avoid spamming server actions
-            """);
 
+            ImGui.Spacing();
             if (ImUi.Section("Global delay exclusions", defaultOpen: false)) {
                 DrawGlobalDelayExclusions();
             }
@@ -63,21 +57,21 @@ internal class MacrosSettingsWidget : Widget {
     private void DrawLoginMacroGroup() {
         using (ImUi.Card("Login Macro", FontAwesomeIcon.SignInAlt)) {
             var run = _config.RunLoginMacro;
-            if (ImGui.Checkbox("Run macro on login", ref run)) {
+            if (ImUi.SettingToggle("Run macro on login", ref run, """
+                Runs on every client when its character logs in. Use it to set each client up: game settings profile, sound,
+                window layout, render / vfx hacks, getting the leader...
+
+                Use the template button for a starting point: command 1 is for the main client (the character you are
+                logged in with now) and command 2 for the other clients (the "Alts" group).
+                Lines starting with # are comments: some template lines are commented out until you create what they
+                need (Game Settings Profiles, window layout).
+                """)) {
                 _config.RunLoginMacro = run;
                 _configSync.Save();
             }
-            ImUi.HelpMarker("""
-            Runs on every client when its character logs in. Use it to set each client up: game settings profile, sound,
-            window layout, render / vfx hacks, getting the leader...
 
-            Use the template button for a starting point: command 1 is for the main client (the character you are
-            logged in with now) and command 2 for the other clients (the "Alts" group).
-            Lines starting with # are comments: some template lines are commented out until you create what they
-            need (Game Settings Profiles, window layout).
-            """);
-
-            using var indent = ImRaii.PushIndent();
+            using var row = ImUi.SettingRow("Login macro",
+                width: ImUi.GetIconButtonsWidth(FontAwesomeIcon.Edit, FontAwesomeIcon.Magic, FontAwesomeIcon.Trash));
             var macro = _config.OnLoginMacro;
 
             if (ImUi.IconButton(FontAwesomeIcon.Edit, "##EditLoginMacro", "Edit login macro"))
