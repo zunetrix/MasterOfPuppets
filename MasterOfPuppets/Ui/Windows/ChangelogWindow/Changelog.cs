@@ -8,7 +8,7 @@ internal static class Changelog {
     internal sealed record Entry(string Version, string Date, string[] Added, string[] Changed, string[] Removed);
 
     public static readonly Entry[] Entries = [
-        new("1.15.0.296", "2026-12-28",
+        new("1.15.0.296", "2026-12-29",
             Added: [
                 "Macros: /moppath runs a whole path around a character in one command, at a constant speed and without stopping at each point, so no /mopwait is needed. It can loop, and it respects the walk setting. The points can come from a saved formation (formation=\"My Formation\"), the center can be your target or focus target, and turn makes the path turn with the leader. See the Macro Commands help page.",
                 "Macro editor: the eye button previews the /moppath commands of the macro in the world, with the direction and a marker for each character moving at the speed of the command. Nobody moves, and it follows what you type before saving.",
