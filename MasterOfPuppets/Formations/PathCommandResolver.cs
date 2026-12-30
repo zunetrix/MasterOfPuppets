@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 
@@ -57,7 +58,7 @@ internal static class PathCommandResolver {
                 error = $"formation not found: \"{command.FormationName}\"";
                 return false;
             }
-            if (!TryBuildFormationPath(config, command, formation, cid, originCid, origin.Rotation, out path, out error))
+            if (!TryBuildFormationPath(config.CidsGroups, command, formation, cid, originCid, origin.Rotation, out path, out error))
                 return false;
         }
 
@@ -65,21 +66,20 @@ internal static class PathCommandResolver {
         return true;
     }
 
-    private static bool TryBuildFormationPath(
-        Configuration config, PathCommand command, Formation formation, ulong cid, ulong originCid, float originRotation,
+    internal static bool TryBuildFormationPath(
+        IReadOnlyList<CidGroup> groups, PathCommand command, Formation formation, ulong cid, ulong originCid, float originRotation,
         out MovementPath path, out string error) {
         path = null!;
         error = string.Empty;
 
-        // the same frame as /mopformationgoto: a named character on a point is that point, anything else is point 1
-        var anchorIndex = FormationPointMovement.AnchorPointIndex;
-        if (command.OriginKind == PathOriginKind.Named && originCid != 0 && !FormationAnchorRules.IsPointOneUnassigned(formation)
-            && FormationExecution.GetAssignedPointIndex(formation, originCid, config.CidsGroups) is var assigned and >= 0) {
-            anchorIndex = assigned;
-            originRotation = FormationMath.GetFormationFrameRotation(formation.Points[assigned], originRotation);
-        }
+        // the path goes around its origin, so that is always point 1, also for a character that has another point.
+        // /mopformationgoto is different: there everyone takes a place, and that character is already on its own
+        const int anchorIndex = FormationPointMovement.AnchorPointIndex;
+        if (command.OriginKind == PathOriginKind.Named && originCid != 0
+            && FormationExecution.GetAssignedPointIndex(formation, originCid, groups) == anchorIndex)
+            originRotation = FormationMath.GetFormationFrameRotation(formation.Points[anchorIndex], originRotation);
 
-        var startIndex = FormationExecution.GetAssignedPointIndex(formation, cid, config.CidsGroups);
+        var startIndex = FormationExecution.GetAssignedPointIndex(formation, cid, groups);
         if (startIndex < 0) {
             error = $"this character is not on a point of \"{formation.Name}\"";
             return false;
