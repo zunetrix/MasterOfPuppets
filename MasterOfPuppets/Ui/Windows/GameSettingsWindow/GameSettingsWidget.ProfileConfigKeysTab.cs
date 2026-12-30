@@ -16,7 +16,7 @@ internal partial class GameSettingsWidget {
 
     private void DrawProfileConfigKeysTab() {
         var selectedCount = _config.GameSettingsProfileKeys.Count;
-        ImGui.TextUnformatted("Settings saved and applied by the profiles");
+        ImGui.Text("Settings saved and applied by the profiles");
         ImGui.SameLine();
         ImUi.TextMuted($"· {selectedCount} selected");
         ImUi.HelpMarker("""

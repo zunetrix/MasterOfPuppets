@@ -127,10 +127,10 @@ internal sealed class RouteWorldEditor {
         var viewport = ImGui.GetMainViewport();
         ImGui.SetNextWindowPos(viewport.Pos + new Vector2(viewport.Size.X * 0.5f, 80f * ImGuiHelpers.GlobalScale), ImGuiCond.Appearing, new Vector2(0.5f, 0f));
         if (ImGui.Begin(ToolbarWindowName, ref keepEditing, ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.NoSavedSettings)) {
-            ImGui.TextUnformatted("Drag a point to move it.");
-            ImGui.TextUnformatted("Shift + click the ground: add a point to the nearest stretch.");
-            ImGui.TextUnformatted("Right click a grey point: remove it (blue ones are where a character starts).");
-            ImGui.TextUnformatted("Shift + wheel: rotate everything. Ctrl + wheel: size.");
+            ImGui.Text("Drag a point to move it.");
+            ImGui.Text("Shift + click the ground: add a point to the nearest stretch.");
+            ImGui.Text("Right click a grey point: remove it (blue ones are where a character starts).");
+            ImGui.Text("Shift + wheel: rotate everything. Ctrl + wheel: size.");
             ImGui.Separator();
             if (ImGui.Button("Done##routeDone"))
                 keepEditing = false;

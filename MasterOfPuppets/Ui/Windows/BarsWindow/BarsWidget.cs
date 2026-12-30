@@ -34,7 +34,7 @@ internal class BarsWidget : Widget {
         ImGui.AlignTextToFramePadding();
         ImUi.TextIcon(FontAwesomeIcon.ExclamationTriangle, ImUi.ToneColor(ImUiTone.Warning));
         ImGui.SameLine();
-        ImGui.TextUnformatted(_bars.AllVisible
+        ImGui.Text(_bars.AllVisible
             ? $"{hidden} bar(s) hidden on this client by /mop bars off \"name\"."
             : "All bars are hidden on this client by /mop bars off.");
         ImGui.SameLine();

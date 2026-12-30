@@ -129,7 +129,7 @@ internal partial class WindowLayoutWidget {
 
     private static void SizeRow(string label, float labelWidth, string id, Func<int> getW, Action<int> setW, Func<int> getH, Action<int> setH) {
         ImGui.AlignTextToFramePadding();
-        ImGui.TextUnformatted(label);
+        ImGui.Text(label);
         ImGui.SameLine(labelWidth);
         var half = (ImGui.GetContentRegionAvail().X - ShapeControls.HelpWidth - ImGui.GetStyle().ItemSpacing.X) / 2f;
         var w = getW();

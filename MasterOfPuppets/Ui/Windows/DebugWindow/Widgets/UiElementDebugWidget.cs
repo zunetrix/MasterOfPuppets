@@ -139,13 +139,13 @@ internal sealed partial class UiElementDebugWidget : Widget {
         for (var i = 0; i < names.Length; i++) {
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
-            ImGui.TextUnformatted(names[i]);
+            ImGui.Text(names[i]);
             ImGui.TableNextColumn();
             ImUi.Badge(i == 0 ? "Status A" : "Status B", i == 0 ? ImUiTone.Success : ImUiTone.Danger);
             ImGui.TableNextColumn();
             ImUi.Badge("Status A", ImUiTone.Success);
             ImGui.SameLine();
-            ImGui.TextUnformatted($"{169 + i * 100}");
+            ImGui.Text($"{169 + i * 100}");
         }
     }
 
@@ -162,7 +162,7 @@ internal sealed partial class UiElementDebugWidget : Widget {
         }
 
         using (ImUi.Card("Outlined card", FontAwesomeIcon.BorderStyle, ImUiTone.Info, style: ImUiCardStyle.Outlined)) {
-            ImGui.TextUnformatted("Transparent background, stronger border.");
+            ImGui.Text("Transparent background, stronger border.");
         }
 
         using (ImUi.Card("##noHeader")) {
@@ -172,9 +172,9 @@ internal sealed partial class UiElementDebugWidget : Widget {
         using (var collapsible = ImUi.CollapsibleCard("Collapsible card", FontAwesomeIcon.List, ImUiTone.Success,
                    trailing: $"{_demoCount} tracked", badge: "New", badgeTone: ImUiTone.Info)) {
             if (collapsible.Open) {
-                ImGui.TextUnformatted("State kept by ImUi per id.");
+                ImGui.Text("State kept by ImUi per id.");
                 using (ImUi.Card("Nested card", FontAwesomeIcon.LayerGroup)) {
-                    ImGui.TextUnformatted("Cards nest freely.");
+                    ImGui.Text("Cards nest freely.");
                     ImGui.Button("Full width button", new Vector2(-1, 0));
                 }
             }
@@ -182,7 +182,7 @@ internal sealed partial class UiElementDebugWidget : Widget {
 
         using (var collapsible = ImUi.CollapsibleCard("Collapsible card (ref bool)", ref _demoCardOpen, FontAwesomeIcon.Robot,
                    trailing: _demoCardOpen ? "On" : "Off")) {
-            if (collapsible.Open) ImGui.TextUnformatted("State owned by the caller (e.g. configuration).");
+            if (collapsible.Open) ImGui.Text("State owned by the caller (e.g. configuration).");
         }
     }
 
@@ -194,18 +194,18 @@ internal sealed partial class UiElementDebugWidget : Widget {
             ImGui.Checkbox("Auto dismount", ref _demoToggleB);
         }
         if (ImUi.Section("Advanced settings##demo", defaultOpen: false)) {
-            ImGui.TextUnformatted("Starts closed.");
+            ImGui.Text("Starts closed.");
         }
 
         ImUi.SectionLabel("Section label");
-        ImGui.TextUnformatted("Splits a card without folding.");
+        ImGui.Text("Splits a card without folding.");
         ImUi.SectionLabel("Section label with tone", ImUiTone.Primary);
     }
 
     private void DrawFeedbackGallery() {
         using var card = ImUi.Card("Feedback", FontAwesomeIcon.CommentDots, trailing: "ToolTip / HelpMarker / Banner / Progress");
 
-        ImGui.TextUnformatted("Help marker");
+        ImGui.Text("Help marker");
         ImUi.HelpMarker("ImUi.HelpMarker: tooltip on the info icon.");
         ImUi.TextMuted("ImUi.TextMuted: secondary text.");
         ImUi.DrawColoredBanner("ImUi.DrawColoredBanner", Style.Components.ButtonBlueNormal);

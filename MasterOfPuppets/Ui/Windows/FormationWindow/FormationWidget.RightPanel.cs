@@ -86,7 +86,7 @@ internal partial class FormationWidget {
 
     private void PointDrag(string label, float labelWidth, ref float value, float speed, string format, string tooltip) {
         ImGui.AlignTextToFramePadding();
-        ImGui.TextUnformatted(label);
+        ImGui.Text(label);
         ImGui.SameLine(labelWidth);
         ImGui.SetNextItemWidth(-1);
         ImGui.DragFloat($"##PointDrag{label}", ref value, speed, -500f, 500f, format);

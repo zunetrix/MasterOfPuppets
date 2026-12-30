@@ -117,7 +117,7 @@ internal partial class OptimizationsSettingsWidget {
                 ImGui.TableNextRow();
                 ImGui.TableNextColumn();
                 ImGui.AlignTextToFramePadding();
-                ImGui.TextUnformatted(isFile ? "File" : "Partial");
+                ImGui.Text(isFile ? "File" : "Partial");
                 ImUi.ToolTip(isFile ? "Blocks this file only" : "Blocks every path starting with this text");
                 DrawVfxPathCell(path);
                 ImGui.TableNextColumn();
@@ -199,7 +199,7 @@ internal partial class OptimizationsSettingsWidget {
         ImGui.TableNextColumn();
         ImGui.AlignTextToFramePadding();
         var clipped = ImGui.CalcTextSize(path).X > ImGui.GetContentRegionAvail().X;
-        ImGui.TextUnformatted(path);
+        ImGui.Text(path);
         if (clipped) ImUi.ToolTip(path);
     }
 

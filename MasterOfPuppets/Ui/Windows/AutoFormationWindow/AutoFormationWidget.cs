@@ -345,13 +345,13 @@ internal sealed class AutoFormationWidget : Widget {
         foreach (var slot in snapshot.Slots) {
             ImGui.TableNextRow();
             ImGui.TableNextColumn();
-            ImGui.TextUnformatted(slot.IsCenter ? "C" : (slot.Index + numberOffset).ToString());
+            ImGui.Text(slot.IsCenter ? "C" : (slot.Index + numberOffset).ToString());
             ImGui.TableNextColumn();
             if (slot.Cid == 0) ImUi.TextMuted("(empty)");
-            else ImGui.TextUnformatted(slot.Name);
+            else ImGui.Text(slot.Name);
             ImGui.TableNextColumn();
             if (slot.CurrentPosition is { } current)
-                ImGui.TextUnformatted($"{Vector2.Distance(new Vector2(current.X, current.Z), new Vector2(slot.Position.X, slot.Position.Z)):F1} y");
+                ImGui.Text($"{Vector2.Distance(new Vector2(current.X, current.Z), new Vector2(slot.Position.X, slot.Position.Z)):F1} y");
             else if (slot.Cid != 0)
                 ImUi.TextMuted("not visible");
         }
@@ -409,7 +409,7 @@ internal sealed class AutoFormationWidget : Widget {
     private void DrawStatus(AutoFormationSnapshot? snapshot) {
         if (snapshot == null) {
             using (ImRaii.PushColor(ImGuiCol.Text, ImGuiColors.DalamudRed))
-                ImGui.TextUnformatted(_controller.LastError);
+                ImGui.Text(_controller.LastError);
             return;
         }
 

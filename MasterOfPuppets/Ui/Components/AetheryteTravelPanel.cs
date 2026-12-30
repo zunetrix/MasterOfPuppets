@@ -178,9 +178,9 @@ internal static class AetheryteTravelPanel {
                     if (column.Index > 0) {
                         // same header text, invisible: identical line height (CJK glyphs) keeps buttons aligned with the first column
                         using (ImRaii.PushColor(ImGuiCol.Text, 0u))
-                            ImGui.TextUnformatted(header);
+                            ImGui.Text(header);
                     } else if (column.Group.Id == currentDisplayDc)
-                        ImGui.TextUnformatted(header);
+                        ImGui.Text(header);
                     else
                         ImGui.TextDisabled(header);
                     DrawWorldButtons(ipcProvider, column.Worlds, current.Value.RowId, homeWorldId, buttonWidth);

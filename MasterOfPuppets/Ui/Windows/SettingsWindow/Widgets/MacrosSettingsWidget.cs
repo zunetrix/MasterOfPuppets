@@ -165,7 +165,7 @@ internal class MacrosSettingsWidget : Widget {
                     ImGui.Text($"{i + 1:00}");
 
                     ImGui.TableNextColumn();
-                    ImGui.TextUnformatted(command);
+                    ImGui.Text(command);
 
                     ImGui.TableNextColumn();
                     if (ImUi.GuardIconButton(FontAwesomeIcon.Trash, $"##RemoveExclusion_{i}")) {

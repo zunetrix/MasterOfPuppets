@@ -97,7 +97,7 @@ internal partial class WindowLayoutWidget {
 
     private bool SlotDrag(string label, float labelWidth, ref int value, int min, int max, int reset) {
         ImGui.AlignTextToFramePadding();
-        ImGui.TextUnformatted(label);
+        ImGui.Text(label);
         ImGui.SameLine(labelWidth);
         ImGui.SetNextItemWidth(-1);
         var changed = ImGui.DragInt($"##wlslot{label}", ref value, 1f, min, max, "%d px");

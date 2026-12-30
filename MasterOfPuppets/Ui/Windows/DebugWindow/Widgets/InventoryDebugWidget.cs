@@ -45,7 +45,7 @@ internal sealed class InventoryDebugWidget : Widget {
                 if (InventoryHelper.FindGearsetItemInInventory(item) != null) itemsInBags++;
             }
         }
-        ImGui.TextUnformatted($"{DalamudApi.ObjectTable.LocalPlayer?.Name.TextValue ?? "(not logged in)"}: " +
+        ImGui.Text($"{DalamudApi.ObjectTable.LocalPlayer?.Name.TextValue ?? "(not logged in)"}: " +
             $"{validGearsets} gearsets ({gearsetCount} permitted), {gearsetItems} gearset items, {itemsInBags} of them in the bags");
         ImGui.Checkbox("Only gearset items in the bags (Move to Armoury)##onlyInBags", ref _onlyInBags);
 

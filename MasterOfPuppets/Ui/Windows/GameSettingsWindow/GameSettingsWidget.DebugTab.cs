@@ -63,9 +63,9 @@ internal partial class GameSettingsWidget {
             var entry = log[i];
             ImGui.TableNextRow();
             ImGui.TableNextColumn(); ImGui.TextDisabled($"{entry.Number}");
-            ImGui.TableNextColumn(); ImGui.TextUnformatted(entry.Source);
-            ImGui.TableNextColumn(); ImGui.TextUnformatted(entry.KeyName);
-            ImGui.TableNextColumn(); ImGui.TextUnformatted(entry.NewValue);
+            ImGui.TableNextColumn(); ImGui.Text(entry.Source);
+            ImGui.TableNextColumn(); ImGui.Text(entry.KeyName);
+            ImGui.TableNextColumn(); ImGui.Text(entry.NewValue);
         }
 
         if (log.Count == 0) {

@@ -391,7 +391,7 @@ internal partial class GameSettingsWidget {
         using var popup = ImUi.Popup("##GscLoginPopup");
         if (!popup) return;
 
-        ImGui.TextUnformatted("Login macro");
+        ImGui.Text("Login macro");
         ImGui.Separator();
 
         var run = _config.RunLoginMacro;
@@ -410,7 +410,7 @@ internal partial class GameSettingsWidget {
         } else {
             for (var c = 0; c < commands.Count; c++) {
                 var profile = LoginMacroProfiles.ActiveProfile(commands[c]);
-                ImGui.TextUnformatted($"Command {c + 1}");
+                ImGui.Text($"Command {c + 1}");
                 ImGui.SameLine();
                 ImUi.TextMuted(AssignmentEditor.Short(commands[c].Cids, commands[c].GroupIds, _config.Characters, "nobody"));
                 ImGui.SameLine();
@@ -521,7 +521,7 @@ internal partial class GameSettingsWidget {
         var editingThis = _editing == profile;
         var rows = BuildKeyRows(profile);
 
-        ImGui.TextUnformatted(profile.Name);
+        ImGui.Text(profile.Name);
         ImGui.SameLine();
         var differences = rows.Count(r => r.Applied && r.Differs);
         ImUi.TextMuted(differences == 0
@@ -616,11 +616,11 @@ internal partial class GameSettingsWidget {
         ImGui.TableNextRow();
 
         ImGui.TableNextColumn();
-        if (row.Applied) ImGui.TextUnformatted(row.Key);
+        if (row.Applied) ImGui.Text(row.Key);
         else ImUi.TextMuted(row.Key);
         if (ImGui.IsItemHovered()) {
             ImUi.ToolTip(() => {
-                ImGui.TextUnformatted(row.Key);
+                ImGui.Text(row.Key);
                 ImUi.TextMuted($"Usually in {GameSettingsCategories.Location(category, row.Source)}");
                 if (row.Missing)
                     ImGui.TextColored(ImUi.ToneColor(ImUiTone.Warning),
@@ -634,7 +634,7 @@ internal partial class GameSettingsWidget {
 
         ImGui.TableNextColumn();
         if (row.Saved == null) ImGui.TextColored(ImUi.ToneColor(ImUiTone.Warning), "not stored");
-        else if (row.Applied) ImGui.TextUnformatted(row.Saved);
+        else if (row.Applied) ImGui.Text(row.Saved);
         else ImUi.TextMuted(row.Saved);
 
         ImGui.TableNextColumn();

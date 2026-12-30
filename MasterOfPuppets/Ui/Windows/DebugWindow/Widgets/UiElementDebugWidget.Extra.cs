@@ -183,7 +183,7 @@ internal sealed partial class UiElementDebugWidget {
             _dragOrder.Handle(_demoOrder[i]);
             ImGui.SameLine();
             ImGui.AlignTextToFramePadding();
-            ImGui.TextUnformatted($"{i + 1}. {_demoOrder[i]}");
+            ImGui.Text($"{i + 1}. {_demoOrder[i]}");
         }
         if (_dragOrder.End(_demoOrder))
             DalamudApi.PluginLog.Debug($"Order: {string.Join(", ", _demoOrder)}");
@@ -213,20 +213,20 @@ internal sealed partial class UiElementDebugWidget {
         using var card = ImUi.Card("Layout & icons", FontAwesomeIcon.ObjectGroup, trailing: "GroupPanel / ItemBorder / TextIcon / ...");
 
         using (ImUi.GroupPanel("ImUi.GroupPanel")) {
-            ImGui.TextUnformatted("Framed group with a title in the border.");
+            ImGui.Text("Framed group with a title in the border.");
             ImGui.Checkbox("Option inside##groupPanel", ref _demoToggleB);
         }
 
-        ImGui.TextUnformatted("ImUi.ItemBorder around the last item");
+        ImGui.Text("ImUi.ItemBorder around the last item");
         ImUi.ItemBorder(ImUi.U32(ImUi.ToneColor(ImUiTone.Warning)), 3f * ImUi.Scale);
 
         ImUi.TextIcon(FontAwesomeIcon.Music, ImUi.ToneColor(ImUiTone.Info));
         ImGui.SameLine();
-        ImGui.TextUnformatted("ImUi.TextIcon");
+        ImGui.Text("ImUi.TextIcon");
         ImGui.SameLine(0, 20 * ImUi.Scale);
         ImUi.DrawFontawesomeIconOutlined(FontAwesomeIcon.Star, new Vector4(0, 0, 0, 1), ImUi.ToneColor(ImUiTone.Warning));
         ImGui.SameLine();
-        ImGui.TextUnformatted("ImUi.DrawFontawesomeIconOutlined");
+        ImGui.Text("ImUi.DrawFontawesomeIconOutlined");
 
         ImUi.SectionLabel("Icon grid picker");
         if (ImUi.IconGridPicker("##demoIconGrid", _demoIcon, $"Icon {_demoIcon} (click to pick, right click resets)", DemoIcons,
@@ -265,6 +265,6 @@ internal sealed partial class UiElementDebugWidget {
         var clicked = _demoNav.Draw(DemoNavItems, _demoNavSelected);
         if (clicked != null) _demoNavSelected = clicked;
         using var page = ImRaii.Child("##navDemoPage");
-        if (page) ImGui.TextUnformatted($"Page: {_demoNavSelected}");
+        if (page) ImGui.Text($"Page: {_demoNavSelected}");
     }
 }

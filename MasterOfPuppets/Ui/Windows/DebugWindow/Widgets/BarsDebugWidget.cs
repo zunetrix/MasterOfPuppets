@@ -73,7 +73,7 @@ internal sealed class BarsDebugWidget : Widget {
             if (ImUi.IconButton(FontAwesomeIcon.Trash, "clearLog", "Clear"))
                 _log.Clear();
             for (var i = _log.Count - 1; i >= 0; i--)
-                ImGui.TextUnformatted(_log[i]);
+                ImGui.Text(_log[i]);
         }
     }
 

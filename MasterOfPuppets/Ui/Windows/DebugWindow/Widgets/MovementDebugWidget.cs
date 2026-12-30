@@ -190,7 +190,7 @@ internal sealed class MovementDebugWidget : Widget {
             ImUi.StepSlider("##MovementFacing", ref _facingDegrees, -180f, 180f, 1f, 0f, "%.0f°", 260 * ImGuiHelpers.GlobalScale,
                 "Game rotation, as in /mopmove: 0 = south, 90 = east, 180 = north, -90 = west.");
             ImGui.SameLine();
-            ImGui.TextUnformatted(GetCompassName(_facingDegrees.Degrees()));
+            ImGui.Text(GetCompassName(_facingDegrees.Degrees()));
             ImGui.SameLine();
             if (ImGui.Button("Use mine##MovementFacingMine"))
                 _facingDegrees = MathF.Round(player.Rotation.Radians().Normalized().Deg);
@@ -300,7 +300,7 @@ internal sealed class MovementDebugWidget : Widget {
 
         static void Cell(string text) {
             ImGui.TableNextColumn();
-            ImGui.TextUnformatted(text);
+            ImGui.Text(text);
         }
     }
 

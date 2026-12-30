@@ -77,7 +77,7 @@ internal sealed class LogMessageDebugWidget : Widget {
 
     private static void Cell(string text) {
         ImGui.TableNextColumn();
-        ImGui.TextUnformatted(text);
+        ImGui.Text(text);
         if (text.Length > 0 && ImGui.IsItemHovered()) {
             ImGui.SetTooltip($"{text}\n\nRight-click to copy");
             if (ImGui.IsMouseClicked(ImGuiMouseButton.Right))

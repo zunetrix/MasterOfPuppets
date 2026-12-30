@@ -182,7 +182,7 @@ internal class AetheryteOverlayWindow : ThemedWindow {
         ImGui.SetNextWindowPos(new Vector2(x, y), ImGuiCond.Always, new Vector2(opensLeft ? 1f : 0f, 0f));
 
         if (ImGui.Begin(SubmenuWindowName, SubmenuFlags)) {
-            ImGui.TextUnformatted(GetLabel(_openCategory));
+            ImGui.Text(GetLabel(_openCategory));
             ImGui.Separator();
             ImGui.Spacing();
 

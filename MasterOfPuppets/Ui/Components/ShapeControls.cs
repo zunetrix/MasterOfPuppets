@@ -31,7 +31,7 @@ internal static class ShapeControls {
     /// <summary>Label, then sets the next item's width to the rest of the row (minus the help marker).</summary>
     public static void Row(string label, float labelWidth) {
         ImGui.AlignTextToFramePadding();
-        ImGui.TextUnformatted(label);
+        ImGui.Text(label);
         ImGui.SameLine(labelWidth);
         ImGui.SetNextItemWidth(MathF.Max(60f * Scale, ImGui.GetContentRegionAvail().X - HelpWidth));
     }

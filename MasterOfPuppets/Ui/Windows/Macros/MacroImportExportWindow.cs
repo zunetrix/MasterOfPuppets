@@ -64,7 +64,7 @@ internal class MacroImportExportWindow : ThemedWindow {
         using var card = ImUi.Card("Export", FontAwesomeIcon.FileExport);
 
         ImUi.TextMuted("Folder");
-        ImGui.TextUnformatted(ExportFolder.EllipsisPath(50));
+        ImGui.Text(ExportFolder.EllipsisPath(50));
         ImUi.ToolTip(ExportFolder);
 
         if (ImUi.IconButton(FontAwesomeIcon.Folder, "##SetExportFolderBtn", "Choose the export folder")) {
@@ -175,7 +175,7 @@ internal class MacroImportExportWindow : ThemedWindow {
         ImGui.Separator();
         ImGui.Spacing();
 
-        ImGui.TextUnformatted($"{Path.GetFileName(preview.FilePath)}  ·  {preview.IncomingCount} macro(s)  ·  {preview.Mode}");
+        ImGui.Text($"{Path.GetFileName(preview.FilePath)}  ·  {preview.IncomingCount} macro(s)  ·  {preview.Mode}");
 
         DrawNameList("Added", preview.Added, ImUiTone.Success);
         DrawNameList("Replaced", preview.Replaced, ImUiTone.Warning);
@@ -272,14 +272,14 @@ internal class MacroImportExportWindow : ThemedWindow {
 
             ImGui.TableNextColumn();
             ImGui.AlignTextToFramePadding();
-            ImGui.TextUnformatted(backup.CreatedLocal.ToString("yyyy-MM-dd HH:mm:ss"));
+            ImGui.Text(backup.CreatedLocal.ToString("yyyy-MM-dd HH:mm:ss"));
             ImUi.ToolTip(backup.FileName);
 
             ImGui.TableNextColumn();
-            ImGui.TextUnformatted(backup.MacroCount?.ToString() ?? "?");
+            ImGui.Text(backup.MacroCount?.ToString() ?? "?");
 
             ImGui.TableNextColumn();
-            ImGui.TextUnformatted($"{backup.SizeBytes / 1024.0:0.#} KB");
+            ImGui.Text($"{backup.SizeBytes / 1024.0:0.#} KB");
 
             ImGui.TableNextColumn();
             if (ImUi.IconButton(FontAwesomeIcon.UndoAlt, "##Restore", "Restore: replaces all your macros with this backup")) {

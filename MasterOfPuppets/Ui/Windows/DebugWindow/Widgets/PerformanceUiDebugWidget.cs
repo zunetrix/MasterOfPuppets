@@ -71,9 +71,9 @@ internal sealed class PerformanceUiDebugWidget : Widget {
     private static void Row(string name, string value, bool? ok) {
         ImGui.TableNextRow();
         ImGui.TableNextColumn();
-        ImGui.TextUnformatted(name);
+        ImGui.Text(name);
         ImGui.TableNextColumn();
-        ImGui.TextUnformatted(value);
+        ImGui.Text(value);
         ImGui.TableNextColumn();
         if (ok is { } pass)
             ImGui.TextColored(pass ? Style.Colors.Green : Style.Colors.Red, pass ? "OK" : "BLOCKS");
@@ -94,7 +94,7 @@ internal sealed class PerformanceUiDebugWidget : Widget {
             ImGui.TableNextRow();
             foreach (var cell in Cells(entry)) {
                 ImGui.TableNextColumn();
-                ImGui.TextUnformatted(cell);
+                ImGui.Text(cell);
             }
         }
     }

@@ -131,7 +131,7 @@ public sealed class UiAnimationDebugWidget : Widget {
     /// <summary>Stand-in page content, to judge readability over the animation.</summary>
     private static void DrawSampleContent(Vector2 size) {
         ImGui.SetCursorPos(new Vector2(ImGui.GetStyle().WindowPadding.X, size.Y * 0.32f));
-        ImGui.TextUnformatted("Sample page content drawn over the scene.");
+        ImGui.Text("Sample page content drawn over the scene.");
         ImGui.Button("Sample button");
         ImGui.SameLine();
         var check = true;

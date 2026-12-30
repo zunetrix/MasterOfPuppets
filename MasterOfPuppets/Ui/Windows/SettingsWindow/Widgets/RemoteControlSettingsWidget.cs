@@ -243,7 +243,7 @@ internal partial class RemoteControlSettingsWidget : Widget {
             ImGui.TextWrapped(name);
 
             ImGui.TableNextColumn();
-            ImGui.TextUnformatted(client.ConnectedAt.ToString("HH:mm:ss"));
+            ImGui.Text(client.ConnectedAt.ToString("HH:mm:ss"));
         }
 
         if (!any) {

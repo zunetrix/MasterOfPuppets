@@ -82,7 +82,7 @@ internal class MacroQueueWindow : ThemedWindow {
     private void DrawQueue(in MacroQueueSnapshot q) {
         // Title + status
         ImGui.AlignTextToFramePadding();
-        ImGui.TextUnformatted(Title(q.Kind));
+        ImGui.Text(Title(q.Kind));
         ImGui.SameLine();
         if (q.IsPaused)
             ImUi.StatusBadge("Paused", ImUiTone.Warning);

@@ -125,9 +125,9 @@ internal sealed class RouteWorldDrawer {
         var viewport = ImGui.GetMainViewport();
         ImGui.SetNextWindowPos(viewport.Pos + new Vector2(viewport.Size.X * 0.5f, 80f * ImGuiHelpers.GlobalScale), ImGuiCond.Appearing, new Vector2(0.5f, 0f));
         if (ImGui.Begin(ToolbarWindowName, ref open, ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.NoSavedSettings)) {
-            ImGui.TextUnformatted("Click the ground: add the next point. Hold and drag: draw freehand.");
-            ImGui.TextUnformatted("Hold Ctrl: use the mouse for the camera. Backspace: undo. Esc: cancel.");
-            ImGui.TextUnformatted("The path closes by itself, from the last point back to the first.");
+            ImGui.Text("Click the ground: add the next point. Hold and drag: draw freehand.");
+            ImGui.Text("Hold Ctrl: use the mouse for the camera. Backspace: undo. Esc: cancel.");
+            ImGui.Text("The path closes by itself, from the last point back to the first.");
             ImGui.Separator();
             using (ImRaii.Disabled(_drawing.InStroke || _drawing.Points.Count < 2)) {
                 if (ImGui.Button("Done##routeDrawDone"))

@@ -481,7 +481,7 @@ internal unsafe partial class GearSetWidget : Widget {
         ImGui.SetCursorPos(startPos + new Vector2(
             MathF.Max(0, (region.X - textSz.X) * 0.5f),
             (rowHeight - textSz.Y) * 0.5f));
-        ImGui.TextUnformatted(text);
+        ImGui.Text(text);
     }
 
     // Gearset Class Icon Column (col 1) - clicking equips gearset, shows tooltip on hover
@@ -587,7 +587,7 @@ internal unsafe partial class GearSetWidget : Widget {
         if (ImGui.IsItemHovered()) {
             using (ImUi.PushPopupBorder())
             using (ImRaii.Tooltip()) {
-                ImGui.TextUnformatted($"[{gsIdx + 1}] {name}");
+                ImGui.Text($"[{gsIdx + 1}] {name}");
                 if (isBc) {
                     ImGui.TextColored(new Vector4(0.4f, 1f, 0.5f, 1f), "[Broadcast Mode Active]");
                     ImGui.TextDisabled("Drag to reorder gearsets on all clients");
