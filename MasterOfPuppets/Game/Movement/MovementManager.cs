@@ -231,12 +231,20 @@ internal partial class MovementManager {
     // Object lookup
     public static Vector3? GetObjectPosition(string objectName) => FindObject(objectName)?.Position;
 
+    /// <summary>
+    /// The first object that can be targeted and has <paramref name="objectName"/> in its name. When there is none, the
+    /// player with exactly that name: players hidden on this client (by a plugin, or the game's limit) cannot be targeted,
+    /// but they are there, and their position is known.
+    /// </summary>
     internal static IGameObject? FindObject(string objectName) {
         if (string.IsNullOrWhiteSpace(objectName)) return null;
 
+        IGameObject? hidden = null;
+
         foreach (var actor in DalamudApi.ObjectTable) {
             if (actor == null) continue;
-            if (!actor.IsTargetable) continue;
+            var isTargetable = actor.IsTargetable;
+            if (!isTargetable && (hidden != null || actor.ObjectKind != ObjectKind.Pc)) continue;
 
             var name = actor.Name.TextValue;
             if (name.Length == 0) continue;
@@ -246,12 +254,18 @@ internal partial class MovementManager {
                 player.HomeWorld.ValueNullable is { } world)
                 name = $"{name}@{world.Name}";
 
+            if (!isTargetable) {
+                if (FormationCharacterName.IsSamePlayer(name, objectName))
+                    hidden = actor;
+                continue;
+            }
+
             if (!name.Contains(objectName, StringComparison.InvariantCultureIgnoreCase)) continue;
 
             return actor;
         }
 
-        return null;
+        return hidden;
     }
 
     private static IGameObject? FindObject(ulong objectId) =>

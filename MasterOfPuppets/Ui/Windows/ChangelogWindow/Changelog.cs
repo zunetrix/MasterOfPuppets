@@ -27,6 +27,7 @@ internal static class Changelog {
                 "Movement modes: continuous and forward are obsolete and gone from the screens. Macros that use them keep working, with nothing to change. For new ones use precise, or /moppath to go through several points without stopping; saving a macro with an old mode suggests it.",
                 "Auto Formation: in Natural mode the character the others follow stays free to move.",
                 "Auto Formation: picking another point in the world keeps the rotation of the preview; it used to turn with your character's facing.",
+                "Movement: moving to, or around, a player works also on clients where that player is hidden.",
                 "Picking in the world: Esc cancels it without opening the game menu.",
                 "Lines and markers drawn in the world have a dark outline, easier to see on bright ground.",
             ],

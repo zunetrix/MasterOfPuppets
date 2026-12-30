@@ -32,6 +32,14 @@ public static class FormationCharacterName {
         return -1;
     }
 
+    /// <summary>Whether <paramref name="name"/> is that player: with a world it must be the same one, without it any is.</summary>
+    public static bool IsSamePlayer(string fullName, string name) {
+        fullName = NormalizeWorldSeparator(fullName).Trim();
+        name = NormalizeWorldSeparator(name).Trim();
+        return name.Length > 0
+            && (name.Contains('@') ? fullName : GetBaseCharacterName(fullName)).Equals(name, StringComparison.OrdinalIgnoreCase);
+    }
+
     public static string GetBaseCharacterName(string fullName) {
         fullName = NormalizeWorldSeparator(fullName);
         if (fullName.Length == 0)

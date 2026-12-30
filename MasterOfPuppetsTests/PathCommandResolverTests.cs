@@ -29,4 +29,13 @@ public class PathCommandResolverTests {
         Assert.Equal(4, path.Points.Count);
         Assert.All(path.Points, point => Assert.Equal(3f, point.Offset.Length(), 3));
     }
+
+    [Theory]
+    [InlineData("Some One@Behemoth", true)]
+    [InlineData("some one", true)]
+    [InlineData("Some One@Raiden", false)]
+    [InlineData("Some", false)]
+    [InlineData("", false)]
+    public void AHiddenPlayerIsFoundOnlyByTheExactName(string name, bool expected) =>
+        Assert.Equal(expected, FormationCharacterName.IsSamePlayer("Some One@Behemoth", name));
 }
