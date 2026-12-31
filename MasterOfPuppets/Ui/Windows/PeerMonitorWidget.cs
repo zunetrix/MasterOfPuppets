@@ -120,7 +120,7 @@ internal class PeerMonitorWidget : Widget {
             peers.Select(p => ImGui.CalcTextSize(text(p)).X).Append(ImGui.CalcTextSize(header).X).Max() + 4 * scale;
 
         using var table = ImRaii.Table(
-            "##peers", 11,
+            "##peers", 12,
             ImGuiTableFlags.Borders | ImGuiTableFlags.RowBg | ImGuiTableFlags.ScrollY | ImGuiTableFlags.SizingFixedFit,
             new Vector2(0, 0));
         if (!table) return;
@@ -137,6 +137,8 @@ internal class PeerMonitorWidget : Widget {
         ImGui.TableSetupColumn("FPS", ImGuiTableColumnFlags.WidthFixed, ImGui.CalcTextSize("000 ").X + iconSize);
         ImGui.TableSetupColumn("Unlocks", ImGuiTableColumnFlags.WidthFixed, ImGui.CalcTextSize("Unlocks").X);
         ImGui.TableSetupColumn("Party", ImGuiTableColumnFlags.WidthFixed, ImGui.CalcTextSize("Party").X);
+        var actionWidth = ImGui.GetFrameHeight();
+        ImGui.TableSetupColumn("Actions", ImGuiTableColumnFlags.WidthFixed, actionWidth * 3 + ImGui.GetStyle().ItemSpacing.X * 2);
         ImGui.TableHeadersRow();
 
         for (var i = 0; i < peers.Count; i++) {
@@ -185,8 +187,49 @@ internal class PeerMonitorWidget : Widget {
 
             ImGui.TableNextColumn();
             DrawPartyCell(peer, local);
+
+            ImGui.TableNextColumn();
+            DrawActionsCell(peer, local, new Vector2(actionWidth));
         }
     }
+
+    /// <summary>Invite (from this client), leave (runs on that client) and, for a party leader, disband (every client in that party leaves).</summary>
+    private void DrawActionsCell(Peer peer, Peer? local, Vector2 size) {
+        using var id = ImRaii.PushId(peer.InstanceId);
+        var presence = peer.Presence;
+        var inParty = (presence.PartyMemberIds?.Length ?? 0) > 1;
+
+        var blocked =
+            peer.IsLocal ? "This client"
+            : !peer.IsOnline ? "The client is not answering"
+            : local == null ? "Not logged in"
+            : local.Presence.IsInPartyWith(presence.ContentId) ? "Already in your party"
+            : inParty ? "In another party: it has to leave first"
+            : null;
+        using (ImRaii.Disabled(blocked != null)) {
+            if (ImUi.IconButton(FontAwesomeIcon.UserPlus, "##peerInvite", size: size))
+                Invite(presence);
+        }
+        ImUi.ToolTip(blocked ?? $"Invite {peer.Name} to your party");
+
+        ImGui.SameLine();
+        using (ImRaii.Disabled(!inParty || !peer.IsOnline)) {
+            if (ImUi.IconButton(FontAwesomeIcon.SignOutAlt, "##peerLeave", size: size))
+                _ipcProvider.RequestLeaveParty(presence.ContentId);
+        }
+        ImUi.ToolTip(!inParty ? "Not in a party" : $"{peer.Name} leaves the party");
+
+        if (!inParty || !presence.IsPartyLeader) return;
+        ImGui.SameLine();
+        using (ImRaii.Disabled(!peer.IsOnline)) {
+            if (ImUi.GuardIconButton(FontAwesomeIcon.UsersSlash, "##peerDisband", $"Disband the party {peer.Name} leads: every client in it leaves (/mop disband, only for this party)", ImUiTone.Danger, size))
+                _ipcProvider.RequestDisbandParty(presence.PartyMemberIds!);
+        }
+    }
+
+    private static void Invite(PeerPresence target) =>
+        DalamudApi.Framework.RunOnTick(() => PartyActions.Invite(
+            target.Name, target.HomeWorldId, target.CurrentWorldId, target.ContentId, DalamudApi.PlayerState.CurrentWorld.RowId));
 
     private static string NameText(Peer peer) => peer.IsLocal ? $"{peer.Name} (you)" : peer.Name;
 

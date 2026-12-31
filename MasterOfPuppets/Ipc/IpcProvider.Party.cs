@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 using MasterOfPuppets.Extensions.Dalamud;
 
 namespace MasterOfPuppets.Ipc;
@@ -25,6 +27,17 @@ internal partial class IpcProvider {
     /// <summary>Broadcasts a request to all peers to leave their current party.</summary>
     public void RequestDisbandParty() {
         BroadCast(IpcMessage.Create(IpcMessageType.DisbandParty).Serialize(), includeSelf: true);
+    }
+
+    /// <summary>Makes one client leave its party.</summary>
+    public void RequestLeaveParty(ulong contentId) {
+        BroadCast(IpcMessage.Create(IpcMessageType.LeaveParty, contentId).Serialize(), includeSelf: true);
+    }
+
+    /// <summary>Like <see cref="RequestDisbandParty"/>, for one party: only the clients in it leave.</summary>
+    public void RequestDisbandParty(IEnumerable<ulong> memberCids) {
+        foreach (var cid in memberCids)
+            RequestLeaveParty(cid);
     }
 
     /// <summary>Requests the current party leader to promote us to leader.</summary>

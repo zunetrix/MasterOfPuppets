@@ -137,4 +137,7 @@ public enum IpcMessageType {
     // shop mirror: purchases made at an NPC by the client that has it on
     NpcPurchase,
     NpcShopClose,
+
+    // one client leaves its party (Peer Monitor)
+    LeaveParty,
 }

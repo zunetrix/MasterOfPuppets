@@ -5,9 +5,11 @@ namespace MasterOfPuppets.Ipc;
 /// <summary>Applies the party messages: invites, leaving and leader requests.</summary>
 internal sealed class PartyIpcHandler : IIpcHandler {
     private readonly IpcProvider _ipc;
+    private readonly IPartyService _party;
 
-    public PartyIpcHandler(IpcProvider ipc) {
+    public PartyIpcHandler(IpcProvider ipc, IPartyService party) {
         _ipc = ipc;
+        _party = party;
     }
 
     [IpcHandle(IpcMessageType.RequestInviteAllToParty)]
@@ -30,10 +32,21 @@ internal sealed class PartyIpcHandler : IIpcHandler {
 
     [IpcHandle(IpcMessageType.DisbandParty)]
     private void HandleDisbandParty(IpcMessage message) {
+        DalamudApi.Framework.RunOnTick(LeaveParty);
+    }
+
+    [IpcHandle(IpcMessageType.LeaveParty)]
+    private void HandleLeaveParty(IpcMessage message) {
+        var targetCid = message.DataStruct<ulong>();
         DalamudApi.Framework.RunOnTick(() => {
-            if (DalamudApi.PartyList.IsInParty())
-                Chat.SendMessage("/leave");
+            if (targetCid != 0 && targetCid == DalamudApi.PlayerState.ContentId)
+                LeaveParty();
         });
+    }
+
+    private void LeaveParty() {
+        if (_party.Current.IsInParty)
+            Chat.SendMessage("/leave");
     }
 
     [IpcHandle(IpcMessageType.RequestPartyLeader)]
