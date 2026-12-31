@@ -19,6 +19,7 @@ internal partial class WindowLayoutWidget : Widget {
     private readonly Configuration _config;
     private readonly ConfigSync _configSync;
     private readonly IpcProvider _ipcProvider;
+    private readonly PeerNetwork _peers;
 
     // list
     private string _searchFilter = string.Empty;
@@ -45,6 +46,8 @@ internal partial class WindowLayoutWidget : Widget {
     private CaptureMode _captureMode;
     private HashSet<ulong> _captureExpected = [];
     private const float CaptureTimeoutSeconds = 3f;
+    /// <summary>Minimum wait, for the clients that are running but not in the online list yet.</summary>
+    private const float CaptureMinSeconds = 0.75f;
     /// <summary>Where each character's window was at the last capture (canvas outlines, assign by position).</summary>
     private readonly Dictionary<ulong, ScreenRect> _lastCapture = [];
 
@@ -64,7 +67,8 @@ internal partial class WindowLayoutWidget : Widget {
 
     private static float Scale => ImGuiHelpers.GlobalScale;
 
-    public WindowLayoutWidget(Configuration config, ConfigSync configSync, IpcProvider ipcProvider) {
+    public WindowLayoutWidget(Configuration config, ConfigSync configSync, IpcProvider ipcProvider, PeerNetwork peers) {
+        _peers = peers;
         _config = config;
         _configSync = configSync;
         _ipcProvider = ipcProvider;
@@ -141,7 +145,7 @@ internal partial class WindowLayoutWidget : Widget {
     private Dictionary<ulong, string> IdentifyLabels(WindowLayout layout) {
         var labels = new Dictionary<ulong, string>();
         for (var i = 0; i < layout.Slots.Count; i++) {
-            foreach (var cid in layout.Slots[i].GetEffectiveCids(_config.CidsGroups))
+            foreach (var cid in layout.CidsGoingTo(i, _config.CidsGroups))
                 labels.TryAdd(cid, (i + 1).ToString());
         }
         return labels;
@@ -198,7 +202,7 @@ internal partial class WindowLayoutWidget : Widget {
         if (!_captureInProgress) return;
         _captureElapsed += Dalamud.Bindings.ImGui.ImGui.GetIO().DeltaTime;
         var answered = _ipcProvider.CapturedCids().ToHashSet();
-        var everyone = _captureExpected.Count > 0 && _captureExpected.IsSubsetOf(answered);
+        var everyone = _captureElapsed >= CaptureMinSeconds && _captureExpected.Count > 0 && _captureExpected.IsSubsetOf(answered);
         if (!everyone && _captureElapsed < CaptureTimeoutSeconds) return;
 
         _captureInProgress = false;
@@ -219,19 +223,25 @@ internal partial class WindowLayoutWidget : Widget {
             return;
         }
 
+        // this client's party first (it keeps the slots shared through a group), then in character list order, so slot numbers are stable
+        var party = _peers.Local?.Presence;
+        infos = infos
+            .OrderBy(i => _captureMode != CaptureMode.NewLayout && party?.IsInPartyWith(i.Cid) != true)
+            .ThenBy(i => _config.Characters.FindIndex(c => c.Cid == i.Cid) is var n && n >= 0 ? n : int.MaxValue)
+            .ToList();
+
         switch (_captureMode) {
             case CaptureMode.NewLayout: {
                 var layout = new WindowLayout { Name = MakeUniqueName("Captured") };
-                // in character list order, so slot numbers are stable
-                foreach (var info in infos.OrderBy(i => _config.Characters.FindIndex(c => c.Cid == i.Cid) is var n && n >= 0 ? n : int.MaxValue))
+                foreach (var info in infos)
                     layout.Slots.Add(new WindowLayoutSlot { X = info.X, Y = info.Y, Width = info.Width, Height = info.Height, Cids = [info.Cid] });
                 _config.WindowLayouts.Add(layout);
                 SelectLayout(_config.WindowLayouts.Count - 1);
                 break;
             }
             case CaptureMode.SelectedSlot: {
-                if (SelectedSlot is not { } slot) return;
-                var cids = slot.GetEffectiveCids(_config.CidsGroups);
+                if (SelectedLayout is not { } layout || SelectedSlot is not { } slot) return;
+                var cids = layout.CidsGoingTo(_selSlot, _config.CidsGroups);
                 var info = infos.FirstOrDefault(i => cids.Contains(i.Cid));
                 if (info.Cid == 0) {
                     DalamudApi.ShowNotification($"Slot {_selSlot + 1}: none of its characters answered.", NotificationType.Warning, 4000);
@@ -242,14 +252,10 @@ internal partial class WindowLayoutWidget : Widget {
             }
             default: {
                 if (SelectedLayout is not { } layout) return;
-                foreach (var info in infos) {
-                    var slot = layout.Slots.FirstOrDefault(s => s.GetEffectiveCids(_config.CidsGroups).Contains(info.Cid));
-                    if (slot == null) {
-                        slot = new WindowLayoutSlot { Cids = [info.Cid] };
-                        layout.Slots.Add(slot);
-                    }
-                    WindowLayoutTransforms.SetRect(slot, new ScreenRect(info.X, info.Y, info.Width, info.Height));
-                }
+                var added = WindowLayoutTransforms.UpdateFromWindows(layout,
+                    infos.ConvertAll(i => (i.Cid, new ScreenRect(i.X, i.Y, i.Width, i.Height))), _config.CidsGroups);
+                if (added > 0)
+                    DalamudApi.ShowNotification($"{added} new slot(s) added.", NotificationType.Success, 3000);
                 break;
             }
         }

@@ -7,7 +7,7 @@ public enum WindowLayoutIssueKind {
     NoSlots,
     /// <summary>A slot nobody is assigned to.</summary>
     EmptySlot,
-    /// <summary>A character on more than one slot (directly or through a group): it takes the first.</summary>
+    /// <summary>A character on more than one slot: see <see cref="WindowLayout.SlotIndexOf"/>. Only a note when its own slot replaces its group's.</summary>
     DuplicateCharacter,
     UnknownCharacter,
     UnknownGroup,
@@ -51,11 +51,15 @@ public static class WindowLayoutValidation {
                 issues.Add(new WindowLayoutIssue(WindowLayoutIssueKind.UnknownGroup, i, $"Slot {i + 1}: group \"{name}\" does not exist"));
 
             foreach (var cid in slot.GetEffectiveCids(groups)) {
-                if (firstSlotOf.TryGetValue(cid, out var first))
-                    issues.Add(new WindowLayoutIssue(WindowLayoutIssueKind.DuplicateCharacter, i,
-                        $"Slot {i + 1}: {Name(cid)} is also on slot {first + 1} (takes slot {first + 1})"));
-                else
+                if (!firstSlotOf.TryGetValue(cid, out var first)) {
                     firstSlotOf[cid] = i;
+                    continue;
+                }
+                var takes = layout.SlotIndexOf(cid, groups);
+                // its own slot instead of its group's is on purpose
+                var ownSlot = layout.Slots[takes].Cids.Contains(cid) && layout.Slots.Count(s => s.Cids.Contains(cid)) == 1;
+                issues.Add(new WindowLayoutIssue(WindowLayoutIssueKind.DuplicateCharacter, i,
+                    $"Slot {i + 1}: {Name(cid)} is also on slot {first + 1} (takes slot {takes + 1})", IsWarning: !ownSlot));
             }
 
             if (monitors.Count > 0) {

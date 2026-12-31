@@ -201,7 +201,7 @@ internal partial class WindowLayoutWidget {
 
         var slot = layoutIndex == _selLayout ? SelectedSlot : null;
         if (ImGui.MenuItem(slot != null ? $"Apply slot {_selSlot + 1} only ({SlotWho(slot)})" : "Apply the selected slot only", string.Empty, false, slot != null))
-            _ipcProvider.ApplyWindowLayout(layout.Name, slot!.GetEffectiveCids(_config.CidsGroups));
+            _ipcProvider.ApplyWindowLayout(layout.Name, layout.CidsGoingTo(_selSlot, _config.CidsGroups));
 
         ImGui.Separator();
         if (ImGui.MenuItem("Identify windows"))

@@ -154,6 +154,40 @@ public class WindowLayoutEditingTests {
     }
 
     [Fact]
+    public void Capture_Gives_A_New_Slot_To_The_Second_Window_Of_A_Shared_Slot() {
+        var layout = Layout(Slot(0, 0, 100, 100));
+        layout.Slots[0].GroupIds.Add("AB");
+        ScreenRect a = new(10, 0, 200, 200), b = new(300, 0, 200, 200), c = new(600, 0, 200, 200);
+
+        Assert.Equal(2, WindowLayoutTransforms.UpdateFromWindows(layout, [(2, b), (1, a), (3, c)], Groups));
+
+        // Bia came first and keeps the group's slot; Ana's own slot wins over the group's
+        Assert.Equal(3, layout.Slots.Count);
+        Assert.Equal(0, layout.SlotIndexOf(2, Groups));
+        Assert.Equal(1, layout.SlotIndexOf(1, Groups));
+        Assert.Equal(2, layout.SlotIndexOf(3, Groups));
+        Assert.True(ScreenRect.Of(layout.Slots[0]).SameAs(b));
+        Assert.True(ScreenRect.Of(layout.Slots[1]).SameAs(a));
+        Assert.Equal([2ul], layout.CidsGoingTo(0, Groups));
+        Assert.DoesNotContain(WindowLayoutValidation.Validate(layout, Characters, Groups, []), i => i.IsWarning);
+
+        // a second capture adds nothing, whatever the order
+        Assert.Equal(0, WindowLayoutTransforms.UpdateFromWindows(layout, [(1, a), (2, b), (3, c)], Groups));
+        Assert.True(ScreenRect.Of(layout.Slots[0]).SameAs(b));
+    }
+
+    [Fact]
+    public void Capture_Splits_Characters_Sharing_A_Slot_Directly() {
+        var layout = Layout(Slot(0, 0, 100, 100, 1, 2));
+
+        Assert.Equal(1, WindowLayoutTransforms.UpdateFromWindows(layout,
+            [(1, new ScreenRect(0, 0, 50, 50)), (2, new ScreenRect(50, 0, 50, 50))], Groups));
+
+        Assert.Equal([1ul], layout.Slots[0].Cids);
+        Assert.Equal([2ul], layout.Slots[1].Cids);
+    }
+
+    [Fact]
     public void Generator_Titlebar_Stacks_Bars_Under_The_Main_Window() {
         var spec = new WindowLayoutGenSpec { Pattern = WindowLayoutPattern.Titlebar };
 

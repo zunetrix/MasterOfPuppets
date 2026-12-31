@@ -101,8 +101,9 @@ internal unsafe class GameWindowManager : IDisposable {
 
         layout = WindowLayoutTransforms.ForMonitors(layout, ScreenMonitors.Areas());
         var myCid = DalamudApi.PlayerState.ContentId;
-        var slot = layout.Slots.FirstOrDefault(s => s.GetEffectiveCids(_config.CidsGroups).Contains(myCid));
-        if (slot == null) return;
+        var slotIndex = layout.SlotIndexOf(myCid, _config.CidsGroups);
+        if (slotIndex < 0) return;
+        var slot = layout.Slots[slotIndex];
 
         MoveAndResizeWindow(slot.X, slot.Y, slot.Width, slot.Height);
         DalamudApi.PluginLog.Debug($"[WindowLayout] Applied slot visually X={slot.X} Y={slot.Y} W={slot.Width} H={slot.Height}");
@@ -110,7 +111,7 @@ internal unsafe class GameWindowManager : IDisposable {
 
     /// <summary>
     /// Resolves which slot of <paramref name="layout"/> each instance takes:
-    /// instances with a character go to the slot holding their CID (unchanged behavior);
+    /// instances with a character go to the slot holding their CID (<see cref="WindowLayout.SlotIndexOf"/>);
     /// instances without a character (not logged in) fill, in launch order, the slots whose
     /// CIDs aren't online. Logged-in characters not assigned to any slot are left untouched.
     /// </summary>
@@ -127,7 +128,7 @@ internal unsafe class GameWindowManager : IDisposable {
                 withoutCharacter.Add(instance);
                 continue;
             }
-            int slotIndex = slotCids.FindIndex(cids => cids.Contains(instance.ContentId));
+            int slotIndex = layout.SlotIndexOf(instance.ContentId, groups);
             if (slotIndex < 0) continue;
             usedSlots.Add(slotIndex);
             placements.Add(ToPlacement(instance, layout.Slots[slotIndex]));

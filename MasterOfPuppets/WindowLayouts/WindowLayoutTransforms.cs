@@ -63,6 +63,31 @@ public static class WindowLayoutTransforms {
         return assigned;
     }
 
+    /// <summary>
+    /// Every window updates the slot of its character. A slot takes one window: when several characters share it (e.g. a
+    /// group with more than one of them running), the first keeps it and the others get a slot of their own, like the
+    /// characters without a slot. Characters on a slot by themselves come before those on it through a group; the rest
+    /// is the order of <paramref name="windows"/>. Returns how many slots were added.
+    /// </summary>
+    public static int UpdateFromWindows(WindowLayout layout, IReadOnlyList<(ulong Cid, ScreenRect Rect)> windows, IReadOnlyList<CidGroup>? groups) {
+        var taken = new HashSet<WindowLayoutSlot>();
+        var added = 0;
+        foreach (var (cid, rect) in windows.OrderBy(w => layout.Slots.Any(s => s.Cids.Contains(w.Cid)) ? 0 : 1).ToList()) {
+            var index = layout.SlotIndexOf(cid, groups);
+            var slot = index >= 0 ? layout.Slots[index] : null;
+            if (slot == null || !taken.Add(slot)) {
+                foreach (var other in layout.Slots)
+                    other.Cids.Remove(cid);
+                slot = new WindowLayoutSlot { Cids = [cid] };
+                layout.Slots.Add(slot);
+                taken.Add(slot);
+                added++;
+            }
+            SetRect(slot, rect);
+        }
+        return added;
+    }
+
     /// <summary>The same place and size proportionally on another monitor.</summary>
     public static ScreenRect MapRect(ScreenRect rect, ScreenRect from, ScreenRect to) {
         if (from.Width <= 0 || from.Height <= 0)

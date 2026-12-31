@@ -69,7 +69,7 @@ internal partial class WindowLayoutWidget {
             if (popup) {
                 if (ImGui.MenuItem("Update this layout's slots", string.Empty, false, layout != null))
                     BeginCapture(CaptureMode.Update);
-                ImUi.ToolTip("Each window updates the slot of its character; characters without a slot get a new one");
+                ImUi.ToolTip("Each window updates the slot of its character; characters without a slot get a new one.\nWhen several running characters share a slot (a group), one keeps it, your party first, and the others get a new one");
                 if (ImGui.MenuItem("Into a new layout"))
                     BeginCapture(CaptureMode.NewLayout);
                 if (ImGui.MenuItem("Selected slot only", string.Empty, false, SelectedSlot != null))
