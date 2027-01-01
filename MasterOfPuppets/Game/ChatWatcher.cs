@@ -5,7 +5,6 @@ using System.Linq;
 using Dalamud.Game.Text;
 
 using MasterOfPuppets.Formations;
-using MasterOfPuppets.Ipc;
 using MasterOfPuppets.Movement;
 using MasterOfPuppets.Util;
 
@@ -15,7 +14,6 @@ internal class ChatWatcher : IDisposable {
     private readonly Configuration _config;
     private readonly MacroManager _macroManager;
     private readonly MacroHandler _macroHandler;
-    private readonly IpcProvider _ipcProvider;
     private readonly FormationLocalMovementExecutor _formationExecutor;
     // private bool _isRegistered;
 
@@ -50,12 +48,10 @@ internal class ChatWatcher : IDisposable {
         Configuration config,
         MacroManager macroManager,
         MacroHandler macroHandler,
-        IpcProvider ipcProvider,
         FormationLocalMovementExecutor formationExecutor) {
         _config = config;
         _macroManager = macroManager;
         _macroHandler = macroHandler;
-        _ipcProvider = ipcProvider;
         _formationExecutor = formationExecutor;
         _router = new ChatCommandRouter(DalamudApi.ChatGui, DalamudApi.PluginLog) {
             Enabled = () => _config.UseChatSync,
@@ -109,8 +105,10 @@ internal class ChatWatcher : IDisposable {
         Chat.SendMessage(message);
     }
 
+    // This client only: the chat already reaches the others. Sending it on by IPC gave each client one stop per
+    // client, and a late one cancelled the moprun that came after the mopstop.
     private void HandleStopMacroExecution(string[] args, string senderName) {
-        _ipcProvider.StopMacroExecution();
+        _macroHandler.StopMacroQueueExecution();
     }
 
     private void HandleBroadcastCommandExecution(string[] args, string senderName) {
